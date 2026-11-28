@@ -1,6 +1,8 @@
 package dev.wristlink
 
 import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.mutableIntStateOf
 import java.time.LocalTime
 
 /** Small settings store. */
@@ -31,7 +33,22 @@ object Prefs {
 
     private val DEFAULT_APPS = setOf("com.whatsapp", "com.google.android.apps.messaging")
 
-    private fun sp(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    /**
+     * Bumped whenever a setting changes. Every read goes through [sp], which reads this value,
+     * so Compose redraws anything showing a setting as soon as it changes.
+     */
+    private val version = mutableIntStateOf(0)
+    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> version.intValue++ }
+    @Volatile private var listening = false
+
+    private fun sp(c: Context): SharedPreferences {
+        val p = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        if (!listening) synchronized(this) {
+            if (!listening) { p.registerOnSharedPreferenceChangeListener(listener); listening = true }
+        }
+        version.intValue
+        return p
+    }
 
     fun forwarding(c: Context) = sp(c).getBoolean("forwarding", false)
     fun setForwarding(c: Context, on: Boolean) = sp(c).edit().putBoolean("forwarding", on).apply()

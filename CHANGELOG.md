@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.1
+- Fix: switches and settings now update right away, instead of only after leaving and returning to the screen
+
 ## 0.9.0
 - **Automatic sync**: syncs when you open the app, and in the background at an interval you choose (15 min, 30 min, 1 h, 2 h or manual only)
 - **Move reminder**: the watch's own "you've been sitting too long" reminder, with your times, days and interval
