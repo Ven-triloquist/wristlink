@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+*.apk
+*.keystore
+# Bluetooth captures and bug reports can contain personal data
+*.log
+bugreport*.zip
