@@ -173,7 +173,8 @@ class MainActivity : Activity() {
             WatchLink.State.CONNECTING -> "Connecting…"
             WatchLink.State.DISCONNECTED -> "Not connected"
         }
-        statusView.text = "Watch: $state"
+        statusView.text = "Watch: $state" +
+            if (WatchLink.otherAppActive) "\n⚠ VeryFit is also using the watch (force-stop it)" else ""
 
         val forwarding = Prefs.forwarding(this)
         forwardSwitch.isChecked = forwarding

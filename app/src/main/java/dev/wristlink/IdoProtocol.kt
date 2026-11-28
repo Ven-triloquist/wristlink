@@ -45,6 +45,9 @@ object Ido {
         0x00, 0x00, 0x00, 0x00, 0xDC, 0x05,
     )
 
+    /** Watch event sent right after a notification whose icon the watch doesn't have. */
+    const val EVENT_ICON_MISSING: Byte = 0x0D
+
     /** The watch reports events as 07 40 xx; the official app acks by echoing with 14 zero bytes. */
     fun isEvent(b: ByteArray) = b.size >= 3 && b[0] == 0x07.toByte() && b[1] == 0x40.toByte()
     fun ackEvent(key: Byte) = byteArrayOf(0x07, 0x40, key) + ByteArray(14)
@@ -63,7 +66,8 @@ object Ido {
             cmd == 0x02 && key == 0xF0 && b.size >= 4 ->
                 "max packet ${((b[2].toInt() and 0xFF) shl 8) or (b[3].toInt() and 0xFF)} bytes"
             cmd == 0x03 && key == 0x01 -> "time set OK"
-            cmd == 0x07 && key == 0x40 && b.size >= 3 -> "watch event 0x%02x (auto-acked)".format(b[2])
+            cmd == 0x07 && key == 0x40 && b.size >= 3 -> "watch event 0x%02x (auto-acked)".format(b[2]) +
+                if (b[2] == EVENT_ICON_MISSING) ": watch has no picture for that icon" else ""
             cmd == 0x33 && b.size >= 10 && b[1] == 0xDA.toByte() && b[2] == 0xAD.toByte() -> {
                 val v3cmd = (b[8].toInt() and 0xFF) or ((b[9].toInt() and 0xFF) shl 8)
                 "V3 reply to command 0x%04x".format(v3cmd) +
@@ -95,15 +99,27 @@ object IdoV3 {
     val ICON_LIST_REQUEST = byteArrayOf(0x00, 0x00, 0x00, 0x03, 0x00, 0x00)
 
     /**
-     * Icon list reply: 4 header bytes, a count, then per icon notify_type (u16 LE) + 2 flag bytes.
-     * Returns the notify_type values, or null if the payload doesn't fit that layout.
+     * One entry of the watch's icon list. [missing] = second flag byte is 2: the watch has no
+     * picture for it and sends event 0x0d asking the phone app to supply one.
      */
-    fun parseIconList(p: ByteArray): List<Int>? {
+    data class IconInfo(val id: Int, val missing: Boolean)
+
+    /**
+     * Icon list reply: 4 header bytes, a count, then per icon notify_type (u16 LE) + 2 flag bytes.
+     * Returns null if the payload doesn't fit that layout.
+     */
+    fun parseIconList(p: ByteArray): List<IconInfo>? {
         if (p.size < 5) return null
         val n = p[4].toInt() and 0xFF
         if (p.size < 5 + 4 * n) return null
-        return List(n) { i -> (p[5 + 4 * i].toInt() and 0xFF) or ((p[6 + 4 * i].toInt() and 0xFF) shl 8) }
+        return List(n) { i ->
+            val o = 5 + 4 * i
+            IconInfo((p[o].toInt() and 0xFF) or ((p[o + 1].toInt() and 0xFF) shl 8), p[o + 3].toInt() == 2)
+        }
     }
+
+    /** Sequence number of the last frame we built (to tell our replies from another app's). */
+    val lastSeq get() = (seq - 1) and 0xFFFF
 
     private var seq = 1
 

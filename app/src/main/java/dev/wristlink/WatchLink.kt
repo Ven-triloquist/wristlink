@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -37,6 +38,17 @@ object WatchLink {
     /** Notification icon IDs (IDO notify_type) the watch reported, in the watch's order. */
     var icons: List<Int> = emptyList()
         private set
+
+    /** Icon IDs the watch listed but has no picture for. */
+    var missingIcons: Set<Int> = emptySet()
+        private set
+
+    /** Last time we saw watch replies to another app (usually VeryFit); 0 = never. */
+    var otherAppSeenAt = 0L
+        private set
+    val otherAppActive get() = otherAppSeenAt != 0L && SystemClock.elapsedRealtime() - otherAppSeenAt < 3 * 60_000
+    private var lastStatusSentAt = 0L
+    private var lastOtherAppWarning = 0L
 
     /** When true (background forwarding on), the link reconnects by itself after a drop. */
     var keepConnected = false
@@ -103,7 +115,7 @@ object WatchLink {
         retryMs = RETRY_MIN
         reconnecting = false
         conn?.send(Ido.setTime(), "set time")
-        conn?.send(Ido.getStatus(), "status")
+        sendStatus()
         conn?.sendV3(IdoV3.CMD_ICON_LIST, IdoV3.ICON_LIST_REQUEST, "icon list")
         main.removeCallbacks(poll)
         main.postDelayed(poll, POLL_MS)
@@ -122,11 +134,30 @@ object WatchLink {
         when {
             v.size >= 8 && v[0] == 0x02.toByte() && v[1] == 0x01.toByte() -> {
                 battery = v[7].toInt() and 0xFF
+                // A status reply we didn't ask for: another app polled the watch.
+                if (SystemClock.elapsedRealtime() - lastStatusSentAt > 3_000) otherAppSeen()
                 changed()
             }
+            Ido.isEvent(v) && v[2] == Ido.EVENT_ICON_MISSING -> Unit // explained in the line above
             Ido.isEvent(v) -> log("WATCH EVENT 0x%02x (unknown so far; note what you just did on the watch)".format(v[2]))
             v.isNotEmpty() && v[0] == 0x33.toByte() -> collectV3(v)
         }
+    }
+
+    private fun sendStatus() {
+        lastStatusSentAt = SystemClock.elapsedRealtime()
+        conn?.send(Ido.getStatus(), "status")
+    }
+
+    private fun otherAppSeen() {
+        val now = SystemClock.elapsedRealtime()
+        otherAppSeenAt = now
+        if (now - lastOtherAppWarning > 10 * 60_000) {
+            lastOtherAppWarning = now
+            log("⚠ Another app (probably VeryFit) is also using the watch. Force-stop VeryFit and turn off " +
+                "its notification access, or notifications arrive twice.")
+        }
+        changed()
     }
 
     /** Reassembles V3 frames that arrive split over several notifications. */
@@ -140,12 +171,20 @@ object WatchLink {
         val frame = buf.copyOfRange(0, len)
         if (len < 11) return
         val cmd = (frame[5].toInt() and 0xFF) or ((frame[6].toInt() and 0xFF) shl 8)
+        val seq = (frame[7].toInt() and 0xFF) or ((frame[8].toInt() and 0xFF) shl 8)
         val payload = frame.copyOfRange(9, len - 2)
+        // Replies carry the request's sequence number; one far from ours answers another app.
+        val distance = (seq - IdoV3.lastSeq) and 0xFFFF
+        val ours = distance == 0 || distance > 0xFFFF - 50
+        if (!ours) { otherAppSeen(); return }
         if (cmd == IdoV3.CMD_ICON_LIST) {
-            val ids = IdoV3.parseIconList(payload)
-            if (ids != null) {
-                icons = ids
-                log("Watch knows ${ids.size} notification icons: " + ids.joinToString(" ") { "%04x".format(it) })
+            val list = IdoV3.parseIconList(payload)
+            if (list != null) {
+                icons = list.map { it.id }
+                missingIcons = list.filter { it.missing }.map { it.id }.toSet()
+                log("Watch knows ${list.size} notification icons: " + list.joinToString(" ") {
+                    "%04x".format(it.id) + if (it.missing) "*" else ""
+                } + "\n     * = listed, but the watch has no picture for it")
                 changed()
             }
         }
@@ -163,7 +202,7 @@ object WatchLink {
     /** Status poll every few minutes: keeps the battery reading fresh and the link alive. */
     private val poll = object : Runnable {
         override fun run() {
-            conn?.send(Ido.getStatus(), "status")
+            sendStatus()
             main.postDelayed(this, POLL_MS)
         }
     }
@@ -215,7 +254,8 @@ object WatchLink {
             if (i < 0) return
             if (i >= icons.size) { tourIndex = -1; log("Icon tour finished"); changed(); return }
             val id = icons[i]
-            forward("Icon tour", "Icon %04x".format(id), "Icon %04x (%d of %d)".format(id, i + 1, icons.size), id)
+            val note = if (id in missingIcons) ", watch says no picture" else ""
+            forward("Icon tour", "Icon %04x".format(id), "Icon %04x (%d of %d%s)".format(id, i + 1, icons.size, note), id)
             tourIndex = i + 1
             main.postDelayed(this, TOUR_STEP_MS)
         }

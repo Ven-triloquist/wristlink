@@ -82,7 +82,8 @@ class AppsActivity : Activity() {
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(field, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             if (known.isNotEmpty()) addView(TextView(this@AppsActivity).apply {
-                text = "IDs your watch knows: " + known.joinToString(" ") { "%04x".format(it) }
+                text = "IDs your watch knows (* = no picture on the watch): " +
+                    known.joinToString(" ") { "%04x".format(it) + if (it in WatchLink.missingIcons) "*" else "" }
                 typeface = Typeface.MONOSPACE; textSize = 12f
             })
         }
