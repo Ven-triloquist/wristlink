@@ -116,7 +116,7 @@ object WatchLink {
         val device = bonded.firstOrNull { it.address.equals(Ido.DEFAULT_ADDRESS, true) }
             ?: bonded.firstOrNull { it.name?.contains(Ido.DEVICE_NAME, true) == true }
             ?: adapter.getRemoteDevice(Ido.DEFAULT_ADDRESS)
-        setState(State.CONNECTING)
+        updateState(State.CONNECTING)
         conn = WatchConnection(app, ::log, ::onReady, ::onClosed, ::onValue)
             .also { it.connect(device, autoConnect = reconnecting) }
     }
@@ -135,12 +135,12 @@ object WatchLink {
         keepConnected = false
         reconnecting = false
         stopIconTour()
-        conn?.close() ?: setState(State.DISCONNECTED)
+        conn?.close() ?: updateState(State.DISCONNECTED)
     }
 
     private fun onReady() {
         log("Ready.")
-        setState(State.CONNECTED)
+        updateState(State.CONNECTED)
         retryMs = RETRY_MIN
         reconnecting = false
         conn?.send(Ido.setTime(), "set time")
@@ -172,7 +172,7 @@ object WatchLink {
         MusicBridge.detach()
         main.removeCallbacks(healthTimer)
         HealthSync.cancel()
-        setState(State.DISCONNECTED)
+        updateState(State.DISCONNECTED)
         if (keepConnected) scheduleRetry()
     }
 
@@ -266,7 +266,7 @@ object WatchLink {
         }
     }
 
-    private fun setState(s: State) { state = s; changed() }
+    private fun updateState(s: State) { state = s; changed() }
 
     // ---- sending ----
 
