@@ -111,8 +111,8 @@ fun LineChart(
         val runs = mutableListOf<MutableList<Offset>>()
         var prev: HealthParser.Sample? = null
         points.forEach { s ->
-            if (prev == null || s.time - prev!!.time > 3600) runs += mutableListOf()
-            runs.last() += pt(s)
+            if (prev == null || s.time - prev!!.time > 3600) runs.add(mutableListOf())
+            runs.last().add(pt(s))
             prev = s
         }
         runs.forEach { run ->
