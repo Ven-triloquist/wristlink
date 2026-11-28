@@ -14,42 +14,46 @@ import android.os.Looper
 import java.util.UUID
 
 /**
- * BLE link to the watch. Android only allows one GATT operation at a time,
+ * One BLE link to the watch. Android only allows one GATT operation at a time,
  * so every operation goes through a small queue that waits for its callback.
- * Permission (BLUETOOTH_CONNECT) is checked by MainActivity before use.
+ * Callers check the BLUETOOTH_CONNECT permission before using this.
  */
 @SuppressLint("MissingPermission")
 class WatchConnection(
     private val context: Context,
     private val log: (String) -> Unit,
-    private val onStateChange: (connected: Boolean) -> Unit,
+    private val onReady: () -> Unit,
+    private val onClosed: () -> Unit,
+    private val onValue: (ByteArray) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private var gatt: BluetoothGatt? = null
     private val ops = ArrayDeque<Pair<String, () -> Boolean>>()
     private var busy = false
+    private var current: String? = null
     private var opGeneration = 0
+    private var closed = false
 
-    val isConnected get() = gatt != null
-
-    fun connect(device: BluetoothDevice) {
-        if (gatt != null) { log("Already connected"); return }
+    fun connect(device: BluetoothDevice, autoConnect: Boolean) {
         val bond = when (device.bondState) {
             BluetoothDevice.BOND_BONDED -> "paired"
             BluetoothDevice.BOND_BONDING -> "pairing in progress"
             else -> "NOT paired with this phone"
         }
-        log("Connecting to ${device.address} ($bond)…")
-        gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
+        log(if (autoConnect) "Waiting for the watch (${device.address})…" else "Connecting to ${device.address} ($bond)…")
+        gatt = device.connectGatt(context, autoConnect, callback, BluetoothDevice.TRANSPORT_LE)
     }
 
-    fun disconnect() {
-        main.post {
-            ops.clear(); busy = false
-            gatt?.disconnect(); gatt?.close(); gatt = null
-            log("Disconnected")
-            onStateChange(false)
-        }
+    /** Closes the link; [onClosed] is called once. */
+    fun close() = main.post { shutdown() }
+
+    private fun shutdown() {
+        if (closed) return
+        closed = true
+        ops.clear(); busy = false
+        gatt?.let { it.disconnect(); it.close() }
+        gatt = null
+        onClosed()
     }
 
     fun send(data: ByteArray, label: String = "") {
@@ -73,14 +77,12 @@ class WatchConnection(
 
     // ---- queue ----
 
-    private var current: String? = null
-
     private fun enqueue(name: String, op: () -> Boolean) {
-        main.post { ops.addLast(name to op); next() }
+        main.post { if (!closed) { ops.addLast(name to op); next() } }
     }
 
     private fun next() {
-        if (busy) return
+        if (busy || closed) return
         val (name, op) = ops.removeFirstOrNull() ?: return
         busy = true
         current = name
@@ -114,11 +116,7 @@ class WatchConnection(
                 main.post { g.discoverServices() }
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 log("Link closed (status $status)")
-                main.post {
-                    ops.clear(); busy = false
-                    if (gatt === g) { g.close(); gatt = null }
-                    onStateChange(false)
-                }
+                main.post { shutdown() }
             }
         }
 
@@ -128,7 +126,7 @@ class WatchConnection(
             if (svc == null) return
             enqueue("request MTU") { g.requestMtu(247) }
             Ido.NOTIFY_CHANNELS.forEach { enableNotify(it) }
-            enqueue("ready") { log("Ready. Try “Get status”."); main.post { onStateChange(true) }; false }
+            enqueue("ready") { main.post { onReady() }; false }
         }
 
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
@@ -139,7 +137,7 @@ class WatchConnection(
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
-            log("Subscribed to ${short(d.characteristic.uuid)}" + if (status != 0) " — FAILED, status ${gattStatus(status)}" else "")
+            log("Subscribed to ${short(d.characteristic.uuid)}" + if (status != 0) " — FAILED, ${gattStatus(status)}" else "")
             opDone()
         }
 
@@ -152,6 +150,7 @@ class WatchConnection(
             val note = Ido.describe(value)
             log("← [${short(ch.uuid)}] ${value.hex()}" + if (note != null) "\n     = $note" else "")
             if (ch.uuid == Ido.NOTIFY && Ido.isEvent(value)) send(Ido.ackEvent(value[2]), "ack")
+            if (ch.uuid == Ido.NOTIFY) main.post { onValue(value) }
         }
     }
 

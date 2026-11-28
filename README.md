@@ -3,8 +3,12 @@
 An ad-free Android companion app for IDO-based smartwatches (tested with the Fitpolo AR-01),
 as an alternative to the official VeryFit app.
 
-**Status: test build.** The current app is a single-screen test bench. It connects to the watch,
-sends known commands and shows the raw replies. It is not a full companion app yet.
+**Status: early test build.** Working so far:
+- forwarding notifications from apps you choose to the watch, in the background, with auto-reconnect
+- setting the watch clock on every connect, and reading the battery level
+- test tools: send known commands or raw hex, and view the log
+
+Not yet: health data (steps, heart rate, sleep), weather, per-app icons (every app shows the WhatsApp icon for now).
 
 Not affiliated with Fitpolo, IDO or VeryFit.
 
