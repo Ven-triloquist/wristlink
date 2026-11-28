@@ -89,6 +89,22 @@ object Ido {
  */
 object IdoV3 {
     const val CMD_NOTIFICATION = 0x0060
+    const val CMD_ICON_LIST = 0x003C
+
+    /** Request payload the official app sends for the icon list. */
+    val ICON_LIST_REQUEST = byteArrayOf(0x00, 0x00, 0x00, 0x03, 0x00, 0x00)
+
+    /**
+     * Icon list reply: 4 header bytes, a count, then per icon notify_type (u16 LE) + 2 flag bytes.
+     * Returns the notify_type values, or null if the payload doesn't fit that layout.
+     */
+    fun parseIconList(p: ByteArray): List<Int>? {
+        if (p.size < 5) return null
+        val n = p[4].toInt() and 0xFF
+        if (p.size < 5 + 4 * n) return null
+        return List(n) { i -> (p[5 + 4 * i].toInt() and 0xFF) or ((p[6 + 4 * i].toInt() and 0xFF) shl 8) }
+    }
+
     private var seq = 1
 
     fun packets(command: Int, payload: ByteArray, maxPacket: Int = 244): List<ByteArray> {
@@ -114,11 +130,11 @@ object IdoV3 {
     }
 
     /**
-     * Phone notification, layout copied from a captured WhatsApp message:
-     * 01 01 00 01 | app id (u16 LE, 0x038d for WhatsApp) | 00 00 00 00
-     * | title length (u16 LE) | 00 00 | message length (u16 LE) | 01 | app-name length (u8) | 02
-     * | app name | title | message   (all UTF-8)
-     * Meaning of the fixed bytes is not known yet; they are sent as captured.
+     * Phone notification ("dynamic notification" in IDO's SDK docs), layout from a captured WhatsApp message:
+     * version 01 | os_platform 01 (Android) | 00 | evt_type 01 (message) | notify_type (u16 LE; picks the
+     * icon, 0x038d = WhatsApp) | msg_ID (u32, 0) | contact length (u16) | phone length (u16, 0)
+     * | message length (u16) | app name items 01 | name length (u8) | language 02
+     * | app name | contact (title) | message   (all UTF-8)
      */
     fun notification(app: String, title: String, message: String, appId: Int = 0x038D): ByteArray {
         val a = app.toByteArray(Charsets.UTF_8).take(32).toByteArray()

@@ -5,10 +5,13 @@ as an alternative to the official VeryFit app.
 
 **Status: early test build.** Working so far:
 - forwarding notifications from apps you choose to the watch, in the background, with auto-reconnect
+- per-app watch icons (long-press an app in the picker), plus an "icon tour" to find which ID is which app
+- quiet hours, and optional forwarding of incoming calls
 - setting the watch clock on every connect, and reading the battery level
-- test tools: send known commands or raw hex, and view the log
+- a log of everything the watch sends (also while the official app uses it), savable to Downloads
+- test tools: send known commands or raw hex
 
-Not yet: health data (steps, heart rate, sleep), weather, per-app icons (every app shows the WhatsApp icon for now).
+Not yet: health data (steps, heart rate, sleep), weather, alarms, find phone / music / camera control.
 
 Not affiliated with Fitpolo, IDO or VeryFit.
 
@@ -49,7 +52,8 @@ over everything after the `0x33` except the CRC. Frames longer than 243 bytes co
 
 | V3 cmd | Meaning |
 |---|---|
-| `0x0060` | Phone notification: `01 01 00 01 appId(u16) 00×4 titleLen(u16) 00 00 msgLen(u16) 01 appNameLen 02` + app name + title + message (UTF-8). WhatsApp appId = `0x038d`. The watch replies `01 00` |
+| `0x0060` | Phone notification: `01 01 00 01 notifyType(u16) msgId(u32) contactLen(u16) phoneLen(u16) msgLen(u16) 01 appNameLen 02` + app name + contact + message (UTF-8). `notifyType` picks the icon (WhatsApp = `0x038d`). The watch replies `01 00` |
+| `0x003c` | Icon list: request `00 00 00 03 00 00`; reply has a count at byte 4, then per icon `notifyType(u16) flag flag` |
 | `0x003b` | Weather / world clock for several cities |
 | `0x4001` | Music file list (sub-command `10`) |
 

@@ -27,10 +27,15 @@ object WatchLink {
     private val fmt = DateTimeFormatter.ofPattern("HH:mm:ss")
     private var retryMs = RETRY_MIN
     private var reconnecting = false
+    private var v3Buffer: ByteArray? = null
 
     var state = State.DISCONNECTED
         private set
     var battery: Int? = null
+        private set
+
+    /** Notification icon IDs (IDO notify_type) the watch reported, in the watch's order. */
+    var icons: List<Int> = emptyList()
         private set
 
     /** When true (background forwarding on), the link reconnects by itself after a drop. */
@@ -51,12 +56,15 @@ object WatchLink {
         val line = "${LocalTime.now().format(fmt)}  $msg"
         synchronized(lines) {
             lines.addLast(line)
-            while (lines.size > 400) lines.removeFirst()
+            while (lines.size > MAX_LOG_LINES) lines.removeFirst()
         }
         changed()
     }
 
-    fun logText(): String = synchronized(lines) { lines.joinToString("\n") }
+    fun logText(lastLines: Int = Int.MAX_VALUE): String = synchronized(lines) {
+        lines.toList().takeLast(lastLines).joinToString("\n")
+    }
+
     fun clearLog() { synchronized(lines) { lines.clear() }; changed() }
 
     fun hasPermission() =
@@ -85,6 +93,7 @@ object WatchLink {
     fun disconnect() = main.post {
         keepConnected = false
         reconnecting = false
+        stopIconTour()
         conn?.close() ?: setState(State.DISCONNECTED)
     }
 
@@ -95,21 +104,50 @@ object WatchLink {
         reconnecting = false
         conn?.send(Ido.setTime(), "set time")
         conn?.send(Ido.getStatus(), "status")
+        conn?.sendV3(IdoV3.CMD_ICON_LIST, IdoV3.ICON_LIST_REQUEST, "icon list")
         main.removeCallbacks(poll)
         main.postDelayed(poll, POLL_MS)
     }
 
     private fun onClosed() {
         conn = null
+        v3Buffer = null
         main.removeCallbacks(poll)
+        stopIconTour()
         setState(State.DISCONNECTED)
         if (keepConnected) scheduleRetry()
     }
 
     private fun onValue(v: ByteArray) {
-        if (v.size >= 8 && v[0] == 0x02.toByte() && v[1] == 0x01.toByte()) {
-            battery = v[7].toInt() and 0xFF
-            changed()
+        when {
+            v.size >= 8 && v[0] == 0x02.toByte() && v[1] == 0x01.toByte() -> {
+                battery = v[7].toInt() and 0xFF
+                changed()
+            }
+            Ido.isEvent(v) -> log("WATCH EVENT 0x%02x (unknown so far; note what you just did on the watch)".format(v[2]))
+            v.isNotEmpty() && v[0] == 0x33.toByte() -> collectV3(v)
+        }
+    }
+
+    /** Reassembles V3 frames that arrive split over several notifications. */
+    private fun collectV3(v: ByteArray) {
+        val buf = if (v.size >= 3 && v[1] == 0xDA.toByte() && v[2] == 0xAD.toByte()) v.copyOfRange(3, v.size)
+        else (v3Buffer ?: return) + v.copyOfRange(1, v.size)
+        if (buf.size < 5) { v3Buffer = buf; return }
+        val len = (buf[3].toInt() and 0xFF) or ((buf[4].toInt() and 0xFF) shl 8)
+        if (buf.size < len) { v3Buffer = buf; return }
+        v3Buffer = null
+        val frame = buf.copyOfRange(0, len)
+        if (len < 11) return
+        val cmd = (frame[5].toInt() and 0xFF) or ((frame[6].toInt() and 0xFF) shl 8)
+        val payload = frame.copyOfRange(9, len - 2)
+        if (cmd == IdoV3.CMD_ICON_LIST) {
+            val ids = IdoV3.parseIconList(payload)
+            if (ids != null) {
+                icons = ids
+                log("Watch knows ${ids.size} notification icons: " + ids.joinToString(" ") { "%04x".format(it) })
+                changed()
+            }
         }
     }
 
@@ -141,14 +179,51 @@ object WatchLink {
     /** Forwards one phone notification. Returns false if the watch isn't connected right now. */
     fun forward(appName: String, title: String, text: String, iconId: Int): Boolean {
         if (state != State.CONNECTED) { log("Not forwarded (watch not connected): $appName"); return false }
-        log("Forwarding from $appName")
+        log("Forwarding from $appName (icon %04x)".format(iconId))
         main.post {
             conn?.sendV3(IdoV3.CMD_NOTIFICATION, IdoV3.notification(appName, title, text, iconId), "notification")
         }
         return true
     }
 
+    // ---- icon tour ----
+
+    private var tourIndex = -1
+    val tourRunning get() = tourIndex >= 0
+
+    /** Sends one test notification per icon the watch knows, a few seconds apart, labelled with its ID. */
+    fun startIconTour() {
+        if (icons.isEmpty()) { log("Icon list not received yet. Reconnect and try again."); return }
+        if (state != State.CONNECTED) { log("Not connected"); return }
+        tourIndex = 0
+        log("Icon tour: ${icons.size} icons, one every ${TOUR_STEP_MS / 1000} s. Note which ID shows which app.")
+        main.post(tourStep)
+        changed()
+    }
+
+    fun stopIconTour() {
+        if (tourIndex < 0) return
+        tourIndex = -1
+        main.removeCallbacks(tourStep)
+        log("Icon tour stopped")
+        changed()
+    }
+
+    private val tourStep = object : Runnable {
+        override fun run() {
+            val i = tourIndex
+            if (i < 0) return
+            if (i >= icons.size) { tourIndex = -1; log("Icon tour finished"); changed(); return }
+            val id = icons[i]
+            forward("Icon tour", "Icon %04x".format(id), "Icon %04x (%d of %d)".format(id, i + 1, icons.size), id)
+            tourIndex = i + 1
+            main.postDelayed(this, TOUR_STEP_MS)
+        }
+    }
+
     private const val RETRY_MIN = 5_000L
     private const val RETRY_MAX = 60_000L
     private const val POLL_MS = 5 * 60_000L
+    private const val TOUR_STEP_MS = 6_000L
+    private const val MAX_LOG_LINES = 3000
 }

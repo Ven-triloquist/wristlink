@@ -1,12 +1,13 @@
 package dev.wristlink
 
 import android.content.Context
+import java.time.LocalTime
 
 /** Small settings store. */
 object Prefs {
     private const val FILE = "wristlink"
 
-    /** Icon IDs the watch knows. Only WhatsApp is confirmed so far (from a capture). */
+    /** Icon IDs (IDO notify_type) confirmed so far. Users can set others per app in the app picker. */
     private val KNOWN_ICONS = mapOf(
         "com.whatsapp" to 0x038D,
         "com.whatsapp.w4b" to 0x038D,
@@ -26,9 +27,42 @@ object Prefs {
         sp(c).edit().putStringSet("apps", s).apply()
     }
 
-    /** Icon used for apps without a known ID. Starts as WhatsApp's, the only ID confirmed so far. */
+    // ---- icons ----
+
+    /** Icon used for apps without their own ID. Starts as WhatsApp's, the only ID confirmed at first. */
     fun defaultIcon(c: Context) = sp(c).getInt("defaultIcon", 0x038D)
     fun setDefaultIcon(c: Context, id: Int) = sp(c).edit().putInt("defaultIcon", id).apply()
 
-    fun iconFor(c: Context, pkg: String) = KNOWN_ICONS[pkg] ?: defaultIcon(c)
+    /** Icon chosen by the user for one app, or null. */
+    fun appIcon(c: Context, pkg: String): Int? =
+        sp(c).getInt("icon:$pkg", -1).takeIf { it >= 0 }
+
+    fun setAppIcon(c: Context, pkg: String, id: Int?) =
+        sp(c).edit().apply { if (id == null) remove("icon:$pkg") else putInt("icon:$pkg", id) }.apply()
+
+    fun iconFor(c: Context, pkg: String) = appIcon(c, pkg) ?: KNOWN_ICONS[pkg] ?: defaultIcon(c)
+
+    // ---- quiet hours ----
+
+    fun quietOn(c: Context) = sp(c).getBoolean("quietOn", false)
+    fun setQuietOn(c: Context, on: Boolean) = sp(c).edit().putBoolean("quietOn", on).apply()
+
+    /** Minutes after midnight. Default 22:00–07:00. */
+    fun quietStart(c: Context) = sp(c).getInt("quietStart", 22 * 60)
+    fun quietEnd(c: Context) = sp(c).getInt("quietEnd", 7 * 60)
+    fun setQuietHours(c: Context, start: Int, end: Int) =
+        sp(c).edit().putInt("quietStart", start).putInt("quietEnd", end).apply()
+
+    fun isQuietNow(c: Context, now: LocalTime = LocalTime.now()): Boolean {
+        if (!quietOn(c)) return false
+        val m = now.hour * 60 + now.minute
+        val s = quietStart(c)
+        val e = quietEnd(c)
+        return if (s <= e) m in s until e else m >= s || m < e // window may run past midnight
+    }
+
+    // ---- calls ----
+
+    fun forwardCalls(c: Context) = sp(c).getBoolean("forwardCalls", false)
+    fun setForwardCalls(c: Context, on: Boolean) = sp(c).edit().putBoolean("forwardCalls", on).apply()
 }
