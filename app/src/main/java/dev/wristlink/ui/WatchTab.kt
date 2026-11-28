@@ -25,8 +25,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -115,7 +117,7 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
                     },
                 )
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                NavRow(null, "Apps", "${Prefs.apps(ctx).size} apps send notifications to the watch", onOpenApps)
+                NavRow(Icons.AutoMirrored.Filled.List, "Apps", "${Prefs.apps(ctx).size} apps send notifications to the watch", onOpenApps)
                 ToggleRow(
                     Icons.Filled.Call, MetricColors.battery, "Incoming calls", "Show the caller on the watch",
                     Prefs.forwardCalls(ctx),
@@ -203,17 +205,23 @@ private fun WatchHero(forwarding: Boolean) {
         }
         Spacer(Modifier.height(0.dp))
         if (WatchLink.otherAppActive) {
+            val doubles = Setup.veryFitForwards(ctx)
+            val bg = if (doubles) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+            val fg = if (doubles) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
             Spacer(Modifier.height(12.dp))
             Row(
-                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(20.dp)).padding(16.dp),
+                Modifier.fillMaxWidth().background(bg, RoundedCornerShape(20.dp)).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.Warning, null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                Icon(if (doubles) Icons.Filled.Warning else Icons.Filled.Info, null, tint = fg)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    "VeryFit is also using the watch. Force-stop it so notifications don’t arrive twice.",
-                    color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Start,
+                    if (doubles) "VeryFit is also using the watch and can read notifications, so they arrive twice. " +
+                        "Turn off its notification access or force-stop it."
+                    else "VeryFit is still running in the background. Notifications won’t double, but it may take " +
+                        "last night’s sleep before WristLink does (the watch hands sleep out once). Force-stop or " +
+                        "uninstall VeryFit when you no longer need it.",
+                    color = fg, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Start,
                 )
             }
         }

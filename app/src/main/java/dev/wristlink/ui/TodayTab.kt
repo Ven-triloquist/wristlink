@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -76,7 +77,8 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
                 Column(Modifier.weight(1f)) {
                     Text("Today", style = MaterialTheme.typography.displaySmall)
                     Text(
-                        LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM")) + " · " + syncLabel(ctx),
+                        LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM")) + " · " +
+                            if (HealthSync.running) "syncing…" else syncLabel(ctx).replaceFirstChar { it.lowercase() },
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -118,7 +120,7 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
                         value = hr.lastOrNull()?.value?.toString() ?: "–", unit = "bpm",
                         detail = if (hr.isEmpty()) "No readings yet" else "${hr.minOf { it.value }}–${hr.maxOf { it.value }} today",
                         onClick = onOpenDetails) {
-                        if (hr.size > 1) LineChart(hr.takeLast(300), Color.White, height = 40.dp, fullDay = false, showGrid = false)
+                        if (hr.size > 1) LineChart(hr.takeLast(300), Color.White, height = 40.dp, fullDay = false, showGrid = false, showDots = false)
                     }
                 },
                 {
@@ -140,7 +142,7 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
                         value = s.lastOrNull()?.value?.toString() ?: "–", unit = "%",
                         detail = if (s.isEmpty()) "No readings yet" else "Lowest ${s.minOf { it.value }}%",
                         onClick = onOpenDetails) {
-                        if (s.size > 1) LineChart(s, Color.White, height = 40.dp, fixedMin = 85, fixedMax = 100, fullDay = false, showGrid = false)
+                        if (s.size > 1) LineChart(s, Color.White, height = 40.dp, fixedMin = 80, fixedMax = 100, fullDay = false, showGrid = false, showDots = false)
                     }
                 },
                 {
@@ -190,7 +192,8 @@ fun GradientCard(colors: List<Color>, onClick: () -> Unit, modifier: Modifier = 
         colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = Color.White),
         modifier = modifier.shadow(10.dp, shape, ambientColor = colors.last(), spotColor = colors.last()),
     ) {
-        Box(Modifier.background(Brush.linearGradient(colors))) { content() }
+        // fillMaxSize: fill the whole card, not just the content's width (no effect on unbounded height).
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(colors))) { content() }
     }
 }
 

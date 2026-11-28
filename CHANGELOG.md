@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.3
+- Fix: tiles without a chart (sleep, HRV, breathing) were only partly coloured
+- The VeryFit notice is calmer when VeryFit can no longer read notifications, and explains it may still take last night's sleep
+- Smoother mini charts on the tiles, shorter "syncing…" text, own icon for Apps
+
 ## 0.8.2
 - Fix: the Watch page could keep showing "Searching for the watch" while it was actually connected (the status didn't refresh)
 - Fix: switching notifications on while already connected could silently drop the connection without reconnecting

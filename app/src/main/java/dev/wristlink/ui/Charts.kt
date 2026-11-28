@@ -91,6 +91,7 @@ fun BarChart(values: IntArray, color: Color, height: Dp = 96.dp) {
 fun LineChart(
     points: List<HealthParser.Sample>, color: Color, height: Dp = 120.dp,
     fixedMin: Int? = null, fixedMax: Int? = null, fullDay: Boolean = true, showGrid: Boolean = true,
+    showDots: Boolean = true,
 ) {
     if (points.isEmpty()) return
     val lo = fixedMin ?: (points.minOf { it.value } - 5)
@@ -125,7 +126,7 @@ fun LineChart(
             drawPath(fill, Brush.verticalGradient(listOf(color.copy(alpha = 0.28f), Color.Transparent)))
             drawPath(line, color, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
-        if (points.size < 40) points.forEach { drawCircle(color, 3.dp.toPx(), pt(it)) }
+        if (showDots && points.size < 40) points.forEach { drawCircle(color, 3.dp.toPx(), pt(it)) }
     }
 }
 
