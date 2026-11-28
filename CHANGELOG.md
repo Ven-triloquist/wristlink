@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.2
+- Fix: the Watch page could keep showing "Searching for the watch" while it was actually connected (the status didn't refresh)
+- Fix: switching notifications on while already connected could silently drop the connection without reconnecting
+- The background link now always reconnects when the app opens, and every disconnect is written to the log with its reason
+
 ## 0.8.1
 - Much more colourful: a bright activity card, and each measurement in its own colour gradient with icons
 - Watch page with a colour header, battery ring and a "Connect now" button

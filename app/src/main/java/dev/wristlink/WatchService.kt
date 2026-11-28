@@ -26,11 +26,13 @@ class WatchService : Service() {
 
         /** Starts the background link if forwarding is on but the service isn't running (e.g. after an app update). */
         fun ensureRunning(ctx: Context) {
-            if (Prefs.forwarding(ctx) && !running) {
-                WatchLink.init(ctx)
+            if (!Prefs.forwarding(ctx)) return
+            WatchLink.init(ctx)
+            if (!running) {
                 WatchLink.log("Background link wasn't running; starting it")
                 start(ctx)
             }
+            WatchLink.ensureConnected()
         }
 
         fun start(ctx: Context) {
@@ -66,18 +68,20 @@ class WatchService : Service() {
         }
         running = true
         WatchLink.addListener(onChange)
-        WatchLink.keepConnected = true
         WatchLink.log("Background link started")
-        WatchLink.connect()
+        WatchLink.ensureConnected()
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (running) WatchLink.ensureConnected() // started again while running: make sure we're connected
+        return START_STICKY
+    }
 
     override fun onDestroy() {
         running = false
         WatchLink.removeListener(onChange)
         WatchLink.log("Background link stopped")
-        WatchLink.disconnect()
+        WatchLink.disconnect("background link stopped")
         super.onDestroy()
     }
 

@@ -34,8 +34,10 @@ object HealthSync {
     private var requestedOffset = 0
     private var stored = 0
 
-    var running = false
-        private set
+    private val runningValue = androidx.compose.runtime.mutableStateOf(false)
+    var running: Boolean
+        get() = runningValue.value
+        private set(v) { runningValue.value = v }
 
     /** Called after a sync finished and data was stored. */
     var onUpdated: (() -> Unit)? = null
@@ -52,7 +54,8 @@ object HealthSync {
 
     fun start(ctx: Context) {
         app = ctx.applicationContext
-        if (running || WatchLink.state != WatchLink.State.CONNECTED) return
+        if (running) return
+        if (WatchLink.state != WatchLink.State.CONNECTED) { WatchLink.log("Health sync skipped: watch not connected"); return }
         running = true
         stored = 0
         queue.clear(); queue.addAll(ORDER)

@@ -192,8 +192,7 @@ private fun WatchHero(forwarding: Boolean) {
                     Spacer(Modifier.height(14.dp))
                     androidx.compose.material3.Button(
                         onClick = {
-                            if (forwarding) WatchService.ensureRunning(ctx)
-                            WatchLink.connect()
+                            if (forwarding) WatchService.ensureRunning(ctx) else WatchLink.connect()
                         },
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                             containerColor = Color.White, contentColor = Gradients.watch.first(),

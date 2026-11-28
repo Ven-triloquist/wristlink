@@ -8,6 +8,9 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import dev.wristlink.health.HealthSync
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -15,7 +18,8 @@ import java.time.format.DateTimeFormatter
 /**
  * App-wide link to the watch, shared by the screen, the background service and the
  * notification listener. Keeps a log, tracks state and reconnects when asked to.
- * All state changes happen on the main thread.
+ * All state changes happen on the main thread. Fields the screens show are Compose state,
+ * so every screen that reads them redraws when they change.
  */
 @SuppressLint("StaticFieldLeak", "MissingPermission")
 object WatchLink {
@@ -31,22 +35,33 @@ object WatchLink {
     private var reconnecting = false
     private var v3Buffer: ByteArray? = null
 
-    var state = State.DISCONNECTED
-        private set
-    var battery: Int? = null
-        private set
+    private val stateValue = mutableStateOf(State.DISCONNECTED)
+    var state: State
+        get() = stateValue.value
+        private set(v) { stateValue.value = v }
+
+    private val batteryValue = mutableStateOf<Int?>(null)
+    var battery: Int?
+        get() = batteryValue.value
+        private set(v) { batteryValue.value = v }
 
     /** Notification icon IDs (IDO notify_type) the watch reported, in the watch's order. */
-    var icons: List<Int> = emptyList()
-        private set
+    private val iconsValue = mutableStateOf<List<Int>>(emptyList())
+    var icons: List<Int>
+        get() = iconsValue.value
+        private set(v) { iconsValue.value = v }
 
     /** Icon IDs the watch listed but has no picture for. */
-    var missingIcons: Set<Int> = emptySet()
-        private set
+    private val missingValue = mutableStateOf<Set<Int>>(emptySet())
+    var missingIcons: Set<Int>
+        get() = missingValue.value
+        private set(v) { missingValue.value = v }
 
     /** Last time we saw watch replies to another app (usually VeryFit); 0 = never. */
-    var otherAppSeenAt = 0L
-        private set
+    private val otherAppValue = mutableLongStateOf(0L)
+    var otherAppSeenAt: Long
+        get() = otherAppValue.longValue
+        private set(v) { otherAppValue.longValue = v }
     val otherAppActive get() = otherAppSeenAt != 0L && SystemClock.elapsedRealtime() - otherAppSeenAt < 3 * 60_000
     private var lastStatusSentAt = 0L
     private var lastOtherAppWarning = 0L
@@ -106,7 +121,17 @@ object WatchLink {
             .also { it.connect(device, autoConnect = reconnecting) }
     }
 
-    fun disconnect() = main.post {
+    /** Background mode: stay connected, and connect now if nothing is connected or pending. */
+    fun ensureConnected() = main.post {
+        keepConnected = true
+        if (conn == null) {
+            main.removeCallbacks(retry)
+            connect()
+        }
+    }
+
+    fun disconnect(reason: String) = main.post {
+        if (conn != null) log("Disconnecting: $reason")
         keepConnected = false
         reconnecting = false
         stopIconTour()
@@ -139,6 +164,7 @@ object WatchLink {
     fun syncHealthNow() = main.post { HealthSync.start(app) }
 
     private fun onClosed() {
+        log("Watch disconnected")
         conn = null
         v3Buffer = null
         main.removeCallbacks(poll)
@@ -260,7 +286,10 @@ object WatchLink {
 
     // ---- icon tour ----
 
-    private var tourIndex = -1
+    private val tourValue = mutableIntStateOf(-1)
+    private var tourIndex: Int
+        get() = tourValue.intValue
+        set(v) { tourValue.intValue = v }
     val tourRunning get() = tourIndex >= 0
 
     /** Sends one test notification per icon the watch knows, a few seconds apart, labelled with its ID. */

@@ -32,8 +32,9 @@ object Setup {
     fun setForwarding(c: Context, on: Boolean) {
         Prefs.setForwarding(c, on)
         if (on) {
-            if (WatchLink.state != WatchLink.State.DISCONNECTED) WatchLink.disconnect() // the service takes over
+            // The service keeps the link; an existing connection is simply kept (no reconnect).
             WatchService.start(c)
+            WatchLink.ensureConnected()
         } else {
             WatchService.stop(c)
         }
