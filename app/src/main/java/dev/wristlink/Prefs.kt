@@ -140,4 +140,16 @@ object Prefs {
 
     fun forwardCalls(c: Context) = sp(c).getBoolean("forwardCalls", false)
     fun setForwardCalls(c: Context, on: Boolean) = sp(c).edit().putBoolean("forwardCalls", on).apply()
+
+    // ---- guided exercise cues ----
+
+    fun cueVoice(c: Context) = sp(c).getBoolean("cueVoice", true)
+    fun setCueVoice(c: Context, on: Boolean) = sp(c).edit().putBoolean("cueVoice", on).apply()
+    fun cueSound(c: Context) = sp(c).getBoolean("cueSound", true)
+    fun setCueSound(c: Context, on: Boolean) = sp(c).edit().putBoolean("cueSound", on).apply()
+    fun cueWatch(c: Context) = sp(c).getBoolean("cueWatch", false)
+    fun setCueWatch(c: Context, on: Boolean) = sp(c).edit().putBoolean("cueWatch", on).apply()
+
+    /** Weekly exercise goal in minutes (WHO: 150 minutes of moderate activity). */
+    fun exerciseGoal(c: Context) = sp(c).getInt("exerciseGoal", 150)
 }

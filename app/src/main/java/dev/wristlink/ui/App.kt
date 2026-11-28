@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,10 +26,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import dev.wristlink.R
 import dev.wristlink.WatchLink
+import dev.wristlink.exercise.Library
 import dev.wristlink.health.HealthSync
 
-enum class Tab { TODAY, WATCH, SETTINGS }
-enum class Screen { TABS, APPS, ADVANCED, HEALTH }
+enum class Tab { TODAY, EXERCISE, WATCH, SETTINGS }
 
 @Composable
 fun WristLinkApp(resumeTick: Int) {
@@ -50,22 +49,47 @@ fun WristLinkApp(resumeTick: Int) {
     val changed: () -> Unit = { localTick++ }
 
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
-    var screen by rememberSaveable { mutableStateOf(Screen.TABS) }
-    BackHandler(enabled = screen != Screen.TABS || tab != Tab.TODAY) {
-        if (screen != Screen.TABS) screen = Screen.TABS else tab = Tab.TODAY
+    // Full-screen pages on top of the tabs: "apps", "advanced", "metric/HEART", "exercise/<id>", "workout/<id>",
+    // "play/<workout id>", "practice/<exercise id>", "breathe/<id>". Empty = the tabs.
+    var stackText by rememberSaveable { mutableStateOf("") }
+    val stack = stackText.split('|').filter { it.isNotEmpty() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Library.init(ctx)
+    fun open(route: String) { stackText = (stack + route).joinToString("|") }
+    fun back() { stackText = stack.dropLast(1).joinToString("|"); changed() }
+    BackHandler(enabled = stack.isNotEmpty() || tab != Tab.TODAY) {
+        if (stack.isNotEmpty()) back() else tab = Tab.TODAY
     }
 
-    when (screen) {
-        Screen.APPS -> AppsScreen(onBack = { screen = Screen.TABS; changed() })
-        Screen.ADVANCED -> AdvancedScreen(refresh, onBack = { screen = Screen.TABS })
-        Screen.HEALTH -> HealthScreen(refresh, onBack = { screen = Screen.TABS })
-        Screen.TABS -> Scaffold(
+    val route = stack.lastOrNull()
+    val arg = route?.substringAfter('/', "").orEmpty()
+    when {
+        route == "apps" -> AppsScreen(onBack = ::back)
+        route == "advanced" -> AdvancedScreen(refresh, onBack = ::back)
+        route?.startsWith("metric/") == true ->
+            MetricScreen(Metric.valueOf(arg), refresh, onBack = ::back, onOpen = ::open)
+        route?.startsWith("exercise/") == true -> Library.exercise(arg)?.let { e ->
+            ExerciseDetailScreen(e, onBack = ::back, onPractice = { open("practice/" + e.id) })
+        } ?: back()
+        route?.startsWith("workout/") == true -> Library.workout(arg)?.let { w ->
+            WorkoutScreen(w, onBack = ::back, onStart = { open("play/" + w.id) }, onOpenExercise = { open("exercise/$it") })
+        } ?: back()
+        route?.startsWith("play/") == true -> Library.workout(arg)?.let { w -> WorkoutPlayer(w, onClose = ::back) } ?: back()
+        route?.startsWith("practice/") == true -> Library.exercise(arg)?.let { e ->
+            WorkoutPlayer(Library.practice(e), onClose = ::back)
+        } ?: back()
+        route?.startsWith("breathe/") == true -> Library.breathingPattern(arg)?.let { b -> BreathingPlayer(b, onClose = ::back) } ?: back()
+        else -> Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                     NavigationBarItem(
                         selected = tab == Tab.TODAY, onClick = { tab = Tab.TODAY },
-                        icon = { Icon(Icons.Filled.Favorite, null) }, label = { Text(stringResource(R.string.tab_today)) }, colors = navColors(),
+                        icon = { Icon(painterResource(R.drawable.ic_heart), null, Modifier.size(24.dp)) }, label = { Text(stringResource(R.string.tab_today)) }, colors = navColors(),
+                    )
+                    NavigationBarItem(
+                        selected = tab == Tab.EXERCISE, onClick = { tab = Tab.EXERCISE },
+                        icon = { Icon(painterResource(R.drawable.ic_fitness), null, Modifier.size(24.dp)) }, label = { Text(stringResource(R.string.tab_exercise)) }, colors = navColors(),
                     )
                     NavigationBarItem(
                         selected = tab == Tab.WATCH, onClick = { tab = Tab.WATCH },
@@ -80,9 +104,11 @@ fun WristLinkApp(resumeTick: Int) {
         ) { pad ->
             val m = Modifier.padding(pad)
             when (tab) {
-                Tab.TODAY -> TodayTab(refresh, m, onOpenDetails = { screen = Screen.HEALTH }, onOpenWatch = { tab = Tab.WATCH })
-                Tab.WATCH -> WatchTab(refresh, changed, m, onOpenApps = { screen = Screen.APPS })
-                Tab.SETTINGS -> SettingsTab(refresh, changed, m, onOpenAdvanced = { screen = Screen.ADVANCED })
+                Tab.TODAY -> TodayTab(refresh, m, onOpenMetric = { open("metric/" + it.name) }, onOpenWatch = { tab = Tab.WATCH },
+                    onOpenExercise = { tab = Tab.EXERCISE })
+                Tab.EXERCISE -> ExerciseTab(refresh, m, onOpen = ::open)
+                Tab.WATCH -> WatchTab(refresh, changed, m, onOpenApps = { open("apps") })
+                Tab.SETTINGS -> SettingsTab(refresh, changed, m, onOpenAdvanced = { open("advanced") })
             }
         }
     }

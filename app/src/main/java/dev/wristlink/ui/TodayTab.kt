@@ -61,10 +61,14 @@ private val White70 = Color.White.copy(alpha = 0.78f)
 
 /** Dashboard: a bright activity card for steps, then a colour tile per measurement. */
 @Composable
-fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpenWatch: () -> Unit) {
+fun TodayTab(refresh: Int, modifier: Modifier, onOpenMetric: (Metric) -> Unit, onOpenWatch: () -> Unit, onOpenExercise: () -> Unit) {
     val ctx = LocalContext.current
     var d by remember { mutableStateOf<DayHealth?>(null) }
-    LaunchedEffect(refresh) { d = withContext(Dispatchers.IO) { loadDay(ctx, LocalDate.now()) } }
+    var week by remember { mutableStateOf<ExerciseWeek?>(null) }
+    LaunchedEffect(refresh) {
+        d = withContext(Dispatchers.IO) { loadDay(ctx, LocalDate.now()) }
+        week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) }
+    }
     val connected = WatchLink.state == WatchLink.State.CONNECTED
     val goal = Prefs.stepGoal(ctx)
 
@@ -111,7 +115,7 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
 
         val day = d ?: return@LazyColumn
 
-        item { ActivityCard(day, goal, onOpenDetails) }
+        item { ActivityCard(day, goal) { onOpenMetric(Metric.STEPS) } }
 
         item {
             TileRow(
@@ -120,7 +124,7 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
                     GradientTile(stringResource(R.string.heart_rate), Gradients.heart, vector = Icons.Filled.Favorite,
                         value = hr.lastOrNull()?.value?.toString() ?: "–", unit = "bpm",
                         detail = if (hr.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.hr_range_today, hr.minOf { it.value }, hr.maxOf { it.value }),
-                        onClick = onOpenDetails) {
+                        onClick = { onOpenMetric(Metric.HEART) }) {
                         if (hr.size > 1) LineChart(hr.takeLast(300), Color.White, height = 40.dp, fullDay = false, showGrid = false, showDots = false)
                     }
                 },
@@ -129,7 +133,7 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
                     GradientTile(stringResource(R.string.sleep), Gradients.sleep, icon = R.drawable.ic_moon,
                         value = s?.let { "${it.totalMin / 60}h %02d".format(it.totalMin % 60) } ?: "–", unit = if (s != null) "m" else "",
                         detail = s?.let { "${clock(it.start)} – ${clock(it.end)}" } ?: stringResource(R.string.no_sleep),
-                        onClick = onOpenDetails) {
+                        onClick = { onOpenMetric(Metric.SLEEP) }) {
                         if (s != null && s.stages.isNotEmpty()) StageBar(s.stages, height = 14.dp, colorFor = ::stageColorOnPurple)
                     }
                 },
@@ -142,7 +146,7 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
                     GradientTile(stringResource(R.string.blood_oxygen), Gradients.spo2, icon = R.drawable.ic_drop,
                         value = s.lastOrNull()?.value?.toString() ?: "–", unit = "%",
                         detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.lowest_pct, s.minOf { it.value }),
-                        onClick = onOpenDetails) {
+                        onClick = { onOpenMetric(Metric.SPO2) }) {
                         if (s.size > 1) LineChart(s, Color.White, height = 40.dp, fixedMin = 80, fixedMax = 100, fullDay = false, showGrid = false, showDots = false)
                     }
                 },
@@ -152,7 +156,7 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
                     GradientTile(stringResource(R.string.stress), Gradients.stress, icon = R.drawable.ic_bolt,
                         value = v?.toString() ?: "–", unit = v?.let { stressLabel(it) } ?: "",
                         detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.average_n, s.map { it.value }.average().toInt()),
-                        onClick = onOpenDetails) {
+                        onClick = { onOpenMetric(Metric.STRESS) }) {
                         if (v != null) StressGauge(v)
                     }
                 },
@@ -163,15 +167,16 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
                 {
                     GradientTile(stringResource(R.string.hrv), Gradients.hrv, icon = R.drawable.ic_wave,
                         value = day.hrv.takeIf { it.isNotEmpty() }?.let { "${it.map { s -> s.value }.average().toInt()}" } ?: "–",
-                        unit = "ms", detail = stringResource(R.string.hrv_long), onClick = onOpenDetails) {}
+                        unit = "ms", detail = stringResource(R.string.hrv_long), onClick = { onOpenMetric(Metric.HRV) }) {}
                 },
                 {
                     GradientTile(stringResource(R.string.breathing), Gradients.breathing, icon = R.drawable.ic_air,
                         value = day.breathing.takeIf { it.isNotEmpty() }?.let { "${it.map { s -> s.value }.average().toInt()}" } ?: "–",
-                        unit = "/min", detail = stringResource(R.string.during_sleep), onClick = onOpenDetails) {}
+                        unit = "/min", detail = stringResource(R.string.during_sleep), onClick = { onOpenMetric(Metric.BREATHING) }) {}
                 },
             )
         }
+        item { WeekCard(week, Prefs.exerciseGoal(ctx), onOpenExercise) }
         item {
             Text(
                 stringResource(R.string.data_local),

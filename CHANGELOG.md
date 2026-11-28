@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0
+- **Details per measurement**: tap a tile on Today for its own screen with day, week and month views, a chart you can tap for each hour or day, a breakdown and personal insights
+- **Exercise tab** with 27 exercises, each with an animated illustration and step-by-step instructions (cardio, strength, stretching)
+- **Guided workouts**: 5-minute energizer, desk break, legs, cardio blast, full body, core, morning stretch and evening wind-down, with timer, rest breaks, spoken cues, beeps and an optional buzz on the watch
+- **Breathing sessions**: box breathing, 4-7-8, coherent breathing, calming sigh and belly breathing with an animated guide
+- Weekly exercise minutes on Today and in the Exercise tab
+- Insights link to a fitting exercise, for example breathing when stress is high
+
 ## 0.9.1
 - Fix: switches and settings now update right away, instead of only after leaving and returning to the screen
 

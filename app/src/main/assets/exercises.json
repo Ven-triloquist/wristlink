@@ -1,0 +1,1243 @@
+{
+ "exercises": [
+  {
+   "id": "jumping_jacks",
+   "cat": "cardio",
+   "view": "front",
+   "anchor": "hip",
+   "prop": "",
+   "beat": 450,
+   "hold": 0.1,
+   "frames": [
+    "a=-8,-5 b=8,5 l=-2,-2 r=2,2",
+    "a=-150,-165 b=150,165 l=-18,-18 r=18,18 y=3"
+   ],
+   "en": {
+    "name": "Jumping jacks",
+    "steps": [
+     "Stand with your feet together and arms at your sides.",
+     "Jump your feet out wide while swinging your arms overhead.",
+     "Jump back to the start and repeat at a steady pace."
+    ],
+    "tip": "Land softly on the balls of your feet.",
+    "muscles": "Whole body, heart and lungs"
+   },
+   "nl": {
+    "name": "Jumping jacks",
+    "steps": [
+     "Sta met je voeten bij elkaar en je armen langs je lichaam.",
+     "Spring met je voeten wijd en zwaai je armen boven je hoofd.",
+     "Spring terug naar het begin en herhaal in een rustig tempo."
+    ],
+    "tip": "Land zacht op je voorvoeten.",
+    "muscles": "Hele lichaam, hart en longen"
+   }
+  },
+  {
+   "id": "high_knees",
+   "cat": "cardio",
+   "view": "side",
+   "anchor": "hip",
+   "prop": "",
+   "beat": 330,
+   "hold": 0.05,
+   "frames": [
+    "t=178 a=40,120 b=-35,15 l=0,0 r=90,0 y=2",
+    "t=178 a=-35,15 b=40,120 l=90,0 r=0,0 y=2"
+   ],
+   "en": {
+    "name": "High knees",
+    "steps": [
+     "Run on the spot.",
+     "Bring each knee up to hip height.",
+     "Pump your arms along with your legs."
+    ],
+    "tip": "Stay on the balls of your feet and keep your back straight.",
+    "muscles": "Legs, core, heart"
+   },
+   "nl": {
+    "name": "Knieheffen",
+    "steps": [
+     "Ren op de plaats.",
+     "Breng elke knie omhoog tot heuphoogte.",
+     "Beweeg je armen mee met je benen."
+    ],
+    "tip": "Blijf op je voorvoeten en houd je rug recht.",
+    "muscles": "Benen, buik, hart"
+   }
+  },
+  {
+   "id": "butt_kicks",
+   "cat": "cardio",
+   "view": "side",
+   "anchor": "hip",
+   "prop": "",
+   "beat": 330,
+   "hold": 0.05,
+   "frames": [
+    "t=176 a=40,120 b=-35,15 l=0,0 r=-10,-160",
+    "t=176 a=-35,15 b=40,120 l=-10,-160 r=0,0"
+   ],
+   "en": {
+    "name": "Butt kicks",
+    "steps": [
+     "Jog on the spot.",
+     "Kick each heel up towards your bottom.",
+     "Keep your knees pointing down and swing your arms."
+    ],
+    "tip": "Go faster once you are warmed up.",
+    "muscles": "Hamstrings, calves, heart"
+   },
+   "nl": {
+    "name": "Hakken billen",
+    "steps": [
+     "Jog op de plaats.",
+     "Trap elke hak omhoog richting je billen.",
+     "Houd je knieën naar beneden en zwaai je armen mee."
+    ],
+    "tip": "Versnel als je opgewarmd bent.",
+    "muscles": "Achterkant bovenbenen, kuiten, hart"
+   }
+  },
+  {
+   "id": "mountain_climbers",
+   "cat": "cardio",
+   "view": "side",
+   "anchor": "hands",
+   "prop": "mat",
+   "beat": 380,
+   "hold": 0.05,
+   "frames": [
+    "t=117 h=110 a=0,0 b=0,0 l=-63,-63 r=35,-100",
+    "t=117 h=110 a=0,0 b=0,0 l=35,-100 r=-63,-63"
+   ],
+   "en": {
+    "name": "Mountain climbers",
+    "steps": [
+     "Start in a high plank, hands under your shoulders.",
+     "Drive one knee towards your chest.",
+     "Switch legs quickly, as if running in place."
+    ],
+    "tip": "Keep your hips low and level.",
+    "muscles": "Core, shoulders, legs"
+   },
+   "nl": {
+    "name": "Mountain climbers",
+    "steps": [
+     "Begin in een hoge plank, handen onder je schouders.",
+     "Trek één knie naar je borst.",
+     "Wissel snel van been, alsof je op de plaats rent."
+    ],
+    "tip": "Houd je heupen laag en recht.",
+    "muscles": "Buik, schouders, benen"
+   }
+  },
+  {
+   "id": "burpees",
+   "cat": "cardio",
+   "view": "side",
+   "anchor": "feet",
+   "prop": "",
+   "beat": 480,
+   "hold": 0.1,
+   "frames": [
+    "",
+    "t=110 h=115 a=0,0 b=0,0 l=75,-30 r=75,-30",
+    "t=117 h=110 a=0,0 b=0,0 l=-63,-63 r=-63,-63 x=-37",
+    "t=110 h=115 a=0,0 b=0,0 l=75,-30 r=75,-30",
+    "a=172,178 b=172,178 y=14"
+   ],
+   "en": {
+    "name": "Burpees",
+    "steps": [
+     "Squat down and put your hands on the floor.",
+     "Jump or step your feet back into a plank.",
+     "Bring your feet back to your hands.",
+     "Jump up with your arms overhead."
+    ],
+    "tip": "Step instead of jumping to make it easier.",
+    "muscles": "Whole body"
+   },
+   "nl": {
+    "name": "Burpees",
+    "steps": [
+     "Zak door je knieën en zet je handen op de grond.",
+     "Spring of stap met je voeten naar achteren in een plank.",
+     "Breng je voeten terug naar je handen.",
+     "Spring omhoog met je armen boven je hoofd."
+    ],
+    "tip": "Stap in plaats van springen om het makkelijker te maken.",
+    "muscles": "Hele lichaam"
+   }
+  },
+  {
+   "id": "jump_squats",
+   "cat": "cardio",
+   "view": "side",
+   "anchor": "feet",
+   "prop": "",
+   "beat": 500,
+   "hold": 0.1,
+   "frames": [
+    "",
+    "t=145 a=90,90 b=90,90 l=80,-15 r=80,-15",
+    "a=170,175 b=170,175 y=14"
+   ],
+   "en": {
+    "name": "Jump squats",
+    "steps": [
+     "Stand with your feet shoulder-width apart.",
+     "Lower into a squat.",
+     "Jump up explosively, reaching up with your arms.",
+     "Land softly and go straight into the next squat."
+    ],
+    "tip": "Do regular squats if jumping hurts your knees.",
+    "muscles": "Thighs, glutes, calves"
+   },
+   "nl": {
+    "name": "Squatsprongen",
+    "steps": [
+     "Sta met je voeten op schouderbreedte.",
+     "Zak door je knieën in een squat.",
+     "Spring krachtig omhoog en reik met je armen.",
+     "Land zacht en ga direct door naar de volgende squat."
+    ],
+    "tip": "Doe gewone squats als springen pijn doet aan je knieën.",
+    "muscles": "Bovenbenen, billen, kuiten"
+   }
+  },
+  {
+   "id": "shadow_boxing",
+   "cat": "cardio",
+   "view": "side",
+   "anchor": "hip",
+   "prop": "",
+   "beat": 300,
+   "hold": 0.15,
+   "frames": [
+    "t=176 a=70,165 b=90,90 l=-12,-5 r=14,5",
+    "t=176 a=90,90 b=70,165 l=-12,-5 r=14,5"
+   ],
+   "en": {
+    "name": "Shadow boxing",
+    "steps": [
+     "Stand with one foot forward and fists up by your chin.",
+     "Punch forward with one arm, then the other.",
+     "Bring each fist back to your chin after the punch."
+    ],
+    "tip": "Stay light on your feet and breathe out with each punch.",
+    "muscles": "Shoulders, arms, core"
+   },
+   "nl": {
+    "name": "Schaduwboksen",
+    "steps": [
+     "Sta met één voet naar voren en je vuisten bij je kin.",
+     "Stoot naar voren met de ene arm, dan met de andere.",
+     "Breng elke vuist na de stoot terug naar je kin."
+    ],
+    "tip": "Blijf licht op je voeten en adem uit bij elke stoot.",
+    "muscles": "Schouders, armen, buik"
+   }
+  },
+  {
+   "id": "squats",
+   "cat": "strength",
+   "view": "side",
+   "anchor": "feet",
+   "prop": "",
+   "beat": 900,
+   "hold": 0.25,
+   "frames": [
+    "",
+    "t=145 a=90,90 b=90,90 l=80,-15 r=80,-15"
+   ],
+   "en": {
+    "name": "Squats",
+    "steps": [
+     "Stand with your feet shoulder-width apart.",
+     "Push your hips back and bend your knees, as if sitting on a chair.",
+     "Keep your chest up and your knees over your toes.",
+     "Push through your heels to stand up."
+    ],
+    "tip": "Only go as low as feels comfortable.",
+    "muscles": "Thighs, glutes"
+   },
+   "nl": {
+    "name": "Squats",
+    "steps": [
+     "Sta met je voeten op schouderbreedte.",
+     "Duw je heupen naar achteren en buig je knieën, alsof je op een stoel gaat zitten.",
+     "Houd je borst omhoog en je knieën boven je tenen.",
+     "Duw via je hakken omhoog."
+    ],
+    "tip": "Ga alleen zo diep als prettig voelt.",
+    "muscles": "Bovenbenen, billen"
+   }
+  },
+  {
+   "id": "push_ups",
+   "cat": "strength",
+   "view": "side",
+   "anchor": "feet",
+   "prop": "mat",
+   "beat": 800,
+   "hold": 0.25,
+   "frames": [
+    "t=117 h=110 a=0,0 b=0,0 l=-63,-63 r=-63,-63",
+    "t=109.5 h=103 a=-55,25 b=-55,25 l=-70.5,-70.5 r=-70.5,-70.5"
+   ],
+   "en": {
+    "name": "Push-ups",
+    "steps": [
+     "Start in a high plank, hands slightly wider than your shoulders.",
+     "Lower your chest towards the floor, elbows at about 45 degrees.",
+     "Push back up until your arms are straight."
+    ],
+    "tip": "Too hard? Put your knees on the floor.",
+    "muscles": "Chest, shoulders, triceps"
+   },
+   "nl": {
+    "name": "Opdrukken",
+    "steps": [
+     "Begin in een hoge plank, handen iets breder dan je schouders.",
+     "Laat je borst zakken richting de grond, ellebogen schuin naar achteren.",
+     "Duw jezelf omhoog tot je armen gestrekt zijn."
+    ],
+    "tip": "Te zwaar? Zet je knieën op de grond.",
+    "muscles": "Borst, schouders, triceps"
+   }
+  },
+  {
+   "id": "lunges",
+   "cat": "strength",
+   "view": "side",
+   "anchor": "hip",
+   "prop": "",
+   "beat": 800,
+   "hold": 0.25,
+   "frames": [
+    "",
+    "l=-22,-80 r=80,0 f=70,90",
+    "",
+    "l=80,0 r=-22,-80 f=90,70"
+   ],
+   "en": {
+    "name": "Lunges",
+    "steps": [
+     "Stand tall with your feet hip-width apart.",
+     "Step forward and lower until both knees are bent at about 90 degrees.",
+     "Push back to the start and switch legs."
+    ],
+    "tip": "Keep your front knee above your ankle.",
+    "muscles": "Thighs, glutes"
+   },
+   "nl": {
+    "name": "Lunges",
+    "steps": [
+     "Sta rechtop met je voeten op heupbreedte.",
+     "Stap naar voren en zak tot beide knieën ongeveer haaks zijn.",
+     "Duw terug naar het begin en wissel van been."
+    ],
+    "tip": "Houd je voorste knie boven je enkel.",
+    "muscles": "Bovenbenen, billen"
+   }
+  },
+  {
+   "id": "plank",
+   "cat": "strength",
+   "view": "side",
+   "anchor": "feet",
+   "prop": "mat",
+   "beat": 1600,
+   "hold": 0.25,
+   "frames": [
+    "t=103 h=98 a=0,90 b=0,90 l=-77,-77 r=-77,-77",
+    "t=104 h=99 a=0,90 b=0,90 l=-76,-76 r=-76,-76"
+   ],
+   "en": {
+    "name": "Plank",
+    "steps": [
+     "Rest on your forearms, elbows under your shoulders.",
+     "Stretch your legs back and rest on your toes.",
+     "Hold your body in a straight line from head to heels."
+    ],
+    "tip": "Tighten your stomach and keep breathing.",
+    "muscles": "Core, shoulders"
+   },
+   "nl": {
+    "name": "Plank",
+    "steps": [
+     "Steun op je onderarmen, ellebogen onder je schouders.",
+     "Strek je benen naar achteren en steun op je tenen.",
+     "Houd je lichaam in een rechte lijn van hoofd tot hakken."
+    ],
+    "tip": "Span je buik aan en blijf ademen.",
+    "muscles": "Buik, schouders"
+   }
+  },
+  {
+   "id": "glute_bridge",
+   "cat": "strength",
+   "view": "side",
+   "anchor": "feet",
+   "prop": "mat",
+   "beat": 1000,
+   "hold": 0.25,
+   "frames": [
+    "t=-90 h=-110 a=90,90 b=90,90 l=135,45 r=135,45",
+    "t=-65 h=-125 a=90,90 b=90,90 l=105,18 r=105,18"
+   ],
+   "en": {
+    "name": "Glute bridge",
+    "steps": [
+     "Lie on your back with your knees bent and feet flat.",
+     "Squeeze your glutes and lift your hips.",
+     "Hold briefly at the top, then lower slowly."
+    ],
+    "tip": "Push through your heels, not your toes.",
+    "muscles": "Glutes, lower back"
+   },
+   "nl": {
+    "name": "Bruggetje",
+    "steps": [
+     "Lig op je rug met gebogen knieën en je voeten plat.",
+     "Span je billen aan en til je heupen op.",
+     "Houd even vast bovenin en zak langzaam terug."
+    ],
+    "tip": "Duw via je hakken, niet via je tenen.",
+    "muscles": "Billen, onderrug"
+   }
+  },
+  {
+   "id": "superman",
+   "cat": "strength",
+   "view": "side",
+   "anchor": "hip",
+   "prop": "mat",
+   "beat": 1000,
+   "hold": 0.25,
+   "frames": [
+    "t=90 h=110 a=90,90 b=90,90 l=-90,-90 r=-90,-90 f=0,0",
+    "t=100 h=115 a=103,103 b=103,103 l=-100,-100 r=-100,-100 f=0,0"
+   ],
+   "en": {
+    "name": "Superman",
+    "steps": [
+     "Lie on your stomach with your arms stretched forward.",
+     "Lift your arms, chest and legs off the floor.",
+     "Hold for a moment, then lower slowly."
+    ],
+    "tip": "Look at the floor to keep your neck relaxed.",
+    "muscles": "Lower back, glutes, shoulders"
+   },
+   "nl": {
+    "name": "Superman",
+    "steps": [
+     "Lig op je buik met je armen naar voren gestrekt.",
+     "Til je armen, borst en benen van de grond.",
+     "Houd even vast en zak langzaam terug."
+    ],
+    "tip": "Kijk naar de grond, zo blijft je nek ontspannen.",
+    "muscles": "Onderrug, billen, schouders"
+   }
+  },
+  {
+   "id": "crunches",
+   "cat": "strength",
+   "view": "side",
+   "anchor": "feet",
+   "prop": "mat",
+   "beat": 900,
+   "hold": 0.25,
+   "frames": [
+    "t=-90 h=-110 a=90,90 b=90,90 l=135,45 r=135,45",
+    "t=-125 h=-140 a=105,105 b=105,105 l=135,45 r=135,45"
+   ],
+   "en": {
+    "name": "Crunches",
+    "steps": [
+     "Lie on your back with your knees bent.",
+     "Tighten your stomach and curl your shoulders off the floor.",
+     "Reach towards your knees, then lower slowly."
+    ],
+    "tip": "Don't pull on your neck; the movement comes from your stomach.",
+    "muscles": "Abs"
+   },
+   "nl": {
+    "name": "Crunches",
+    "steps": [
+     "Lig op je rug met gebogen knieën.",
+     "Span je buik aan en rol je schouders van de grond.",
+     "Reik naar je knieën en zak langzaam terug."
+    ],
+    "tip": "Trek niet aan je nek; de beweging komt uit je buik.",
+    "muscles": "Buikspieren"
+   }
+  },
+  {
+   "id": "leg_raises",
+   "cat": "strength",
+   "view": "side",
+   "anchor": "hip",
+   "prop": "mat",
+   "beat": 1100,
+   "hold": 0.25,
+   "frames": [
+    "t=-90 h=-110 a=90,90 b=90,90 l=88,88 r=88,88",
+    "t=-90 h=-110 a=90,90 b=90,90 l=172,172 r=172,172"
+   ],
+   "en": {
+    "name": "Leg raises",
+    "steps": [
+     "Lie on your back with your legs straight and arms beside you.",
+     "Raise both legs until they point at the ceiling.",
+     "Lower them slowly without touching the floor."
+    ],
+    "tip": "Bend your knees slightly if your lower back lifts.",
+    "muscles": "Lower abs, hip flexors"
+   },
+   "nl": {
+    "name": "Benen heffen",
+    "steps": [
+     "Lig op je rug met gestrekte benen en je armen naast je.",
+     "Til beide benen op tot ze naar het plafond wijzen.",
+     "Laat ze langzaam zakken zonder de grond te raken."
+    ],
+    "tip": "Buig je knieën iets als je onderrug loskomt.",
+    "muscles": "Onderbuik, heupbuigers"
+   }
+  },
+  {
+   "id": "wall_sit",
+   "cat": "strength",
+   "view": "side",
+   "anchor": "hip",
+   "prop": "wall",
+   "beat": 1600,
+   "hold": 0.25,
+   "frames": [
+    "a=90,90 b=90,90 l=90,0 r=90,0",
+    "t=181 a=87,87 b=87,87 l=90,0 r=90,0"
+   ],
+   "en": {
+    "name": "Wall sit",
+    "steps": [
+     "Lean your back against a wall.",
+     "Slide down until your knees are bent at 90 degrees.",
+     "Hold the position, keeping your back flat against the wall."
+    ],
+    "tip": "Start higher up the wall if it's too hard.",
+    "muscles": "Thighs, glutes"
+   },
+   "nl": {
+    "name": "Muurzit",
+    "steps": [
+     "Leun met je rug tegen een muur.",
+     "Schuif omlaag tot je knieën haaks zijn.",
+     "Houd deze houding vast met je rug plat tegen de muur."
+    ],
+    "tip": "Begin hoger als het te zwaar is.",
+    "muscles": "Bovenbenen, billen"
+   }
+  },
+  {
+   "id": "calf_raises",
+   "cat": "strength",
+   "view": "side",
+   "anchor": "feet",
+   "prop": "",
+   "beat": 700,
+   "hold": 0.25,
+   "frames": [
+    "",
+    "f=35,35"
+   ],
+   "en": {
+    "name": "Calf raises",
+    "steps": [
+     "Stand tall, feet hip-width apart.",
+     "Rise up onto your toes as high as you can.",
+     "Lower your heels slowly."
+    ],
+    "tip": "Hold on to a wall or chair for balance.",
+    "muscles": "Calves"
+   },
+   "nl": {
+    "name": "Op de tenen",
+    "steps": [
+     "Sta rechtop, voeten op heupbreedte.",
+     "Kom zo hoog mogelijk op je tenen.",
+     "Laat je hakken langzaam zakken."
+    ],
+    "tip": "Houd een muur of stoel vast voor je evenwicht.",
+    "muscles": "Kuiten"
+   }
+  },
+  {
+   "id": "arm_circles",
+   "cat": "stretch",
+   "view": "front",
+   "anchor": "hip",
+   "prop": "",
+   "beat": 260,
+   "hold": 0.0,
+   "frames": [
+    "a=-82,-82 b=82,82",
+    "a=-92,-98 b=92,98",
+    "a=-100,-100 b=100,100",
+    "a=-90,-84 b=90,84"
+   ],
+   "en": {
+    "name": "Arm circles",
+    "steps": [
+     "Stand tall and raise your arms out to the sides.",
+     "Make small circles with your arms.",
+     "Switch direction halfway."
+    ],
+    "tip": "Make the circles bigger as your shoulders loosen up.",
+    "muscles": "Shoulders"
+   },
+   "nl": {
+    "name": "Armcirkels",
+    "steps": [
+     "Sta rechtop en strek je armen opzij.",
+     "Maak kleine cirkels met je armen.",
+     "Draai halverwege de andere kant op."
+    ],
+    "tip": "Maak de cirkels groter als je schouders losser worden.",
+    "muscles": "Schouders"
+   }
+  },
+  {
+   "id": "side_bend",
+   "cat": "stretch",
+   "view": "front",
+   "anchor": "hip",
+   "prop": "",
+   "beat": 1100,
+   "hold": 0.35,
+   "frames": [
+    "t=165 h=160 a=150,135 b=10,10",
+    "",
+    "t=195 h=200 a=-10,-10 b=-150,-135",
+    ""
+   ],
+   "en": {
+    "name": "Side bend",
+    "steps": [
+     "Stand with your feet hip-width apart.",
+     "Reach one arm over your head and bend to the other side.",
+     "Come back to the middle and switch sides."
+    ],
+    "tip": "Bend sideways, not forwards.",
+    "muscles": "Sides, back"
+   },
+   "nl": {
+    "name": "Zijwaarts buigen",
+    "steps": [
+     "Sta met je voeten op heupbreedte.",
+     "Reik met één arm over je hoofd en buig naar de andere kant.",
+     "Kom terug naar het midden en wissel van kant."
+    ],
+    "tip": "Buig opzij, niet naar voren.",
+    "muscles": "Flanken, rug"
+   }
+  },
+  {
+   "id": "neck_tilt",
+   "cat": "stretch",
+   "view": "front",
+   "anchor": "hip",
+   "prop": "",
+   "beat": 1500,
+   "hold": 0.35,
+   "frames": [
+    "h=150",
+    "",
+    "h=210",
+    ""
+   ],
+   "en": {
+    "name": "Neck tilts",
+    "steps": [
+     "Sit or stand tall with relaxed shoulders.",
+     "Slowly tilt your ear towards one shoulder.",
+     "Come back to the middle and tilt to the other side."
+    ],
+    "tip": "Move slowly and never force it.",
+    "muscles": "Neck"
+   },
+   "nl": {
+    "name": "Nek kantelen",
+    "steps": [
+     "Zit of sta rechtop met ontspannen schouders.",
+     "Kantel langzaam je oor richting één schouder.",
+     "Kom terug naar het midden en kantel naar de andere kant."
+    ],
+    "tip": "Beweeg langzaam en forceer niets.",
+    "muscles": "Nek"
+   }
+  },
+  {
+   "id": "shoulder_shrugs",
+   "cat": "stretch",
+   "view": "front",
+   "anchor": "hip",
+   "prop": "",
+   "beat": 650,
+   "hold": 0.25,
+   "frames": [
+    "",
+    "u=5"
+   ],
+   "en": {
+    "name": "Shoulder shrugs",
+    "steps": [
+     "Stand or sit tall with your arms relaxed.",
+     "Lift your shoulders up towards your ears.",
+     "Let them drop down and relax."
+    ],
+    "tip": "Great for a break from the desk.",
+    "muscles": "Neck, shoulders"
+   },
+   "nl": {
+    "name": "Schouders ophalen",
+    "steps": [
+     "Sta of zit rechtop met ontspannen armen.",
+     "Trek je schouders op richting je oren.",
+     "Laat ze zakken en ontspan."
+    ],
+    "tip": "Ideaal als pauze van je bureau.",
+    "muscles": "Nek, schouders"
+   }
+  },
+  {
+   "id": "shoulder_stretch",
+   "cat": "stretch",
+   "view": "front",
+   "anchor": "hip",
+   "prop": "",
+   "beat": 1600,
+   "hold": 0.25,
+   "frames": [
+    "a=0,169 b=-90,-90",
+    "a=0,170 b=-93,-93"
+   ],
+   "en": {
+    "name": "Shoulder stretch",
+    "steps": [
+     "Bring one arm straight across your chest.",
+     "Hold it with your other arm just above the elbow.",
+     "Hold, then switch arms halfway."
+    ],
+    "tip": "Keep your shoulder down, away from your ear.",
+    "muscles": "Shoulders, upper back"
+   },
+   "nl": {
+    "name": "Schouderstretch",
+    "steps": [
+     "Breng één arm gestrekt voor je borst langs.",
+     "Houd hem met je andere arm net boven de elleboog vast.",
+     "Houd vast en wissel halverwege van arm."
+    ],
+    "tip": "Houd je schouder laag, weg van je oor.",
+    "muscles": "Schouders, bovenrug"
+   }
+  },
+  {
+   "id": "hamstring_stretch",
+   "cat": "stretch",
+   "view": "side",
+   "anchor": "footA",
+   "prop": "",
+   "beat": 1700,
+   "hold": 0.25,
+   "frames": [
+    "t=125 h=118 a=-30,-30 b=-30,-30 l=-5,10 r=25,25 f=90,135",
+    "t=117 h=110 a=-36,-36 b=-36,-36 l=-5,10 r=25,25 f=90,135"
+   ],
+   "en": {
+    "name": "Hamstring stretch",
+    "steps": [
+     "Put one heel forward with the leg straight and toes up.",
+     "Bend your back knee slightly and rest your hands on your thigh.",
+     "Hinge forward from your hips with a straight back until you feel a stretch.",
+     "Switch legs halfway."
+    ],
+    "tip": "Keep your back straight instead of reaching for your toes.",
+    "muscles": "Back of the thighs"
+   },
+   "nl": {
+    "name": "Hamstringstretch",
+    "steps": [
+     "Zet één hak naar voren met je been gestrekt en je tenen omhoog.",
+     "Buig je achterste knie iets en leg je handen op je bovenbeen.",
+     "Buig met een rechte rug vanuit je heupen naar voren tot je rek voelt.",
+     "Wissel halverwege van been."
+    ],
+    "tip": "Houd je rug recht in plaats van naar je tenen te reiken.",
+    "muscles": "Achterkant bovenbenen"
+   }
+  },
+  {
+   "id": "quad_stretch",
+   "cat": "stretch",
+   "view": "side",
+   "anchor": "footA",
+   "prop": "",
+   "beat": 1600,
+   "hold": 0.25,
+   "frames": [
+    "a=90,90 b=-12,-12 r=-10,-170",
+    "a=93,93 b=-13,-13 r=-11,-171"
+   ],
+   "en": {
+    "name": "Quad stretch",
+    "steps": [
+     "Stand on one leg; hold a wall if you need to.",
+     "Pull your other heel towards your bottom.",
+     "Keep your knees together, then switch legs halfway."
+    ],
+    "tip": "Push your hip forward slightly to feel it more.",
+    "muscles": "Front of the thighs"
+   },
+   "nl": {
+    "name": "Bovenbeenstretch",
+    "steps": [
+     "Sta op één been; houd zo nodig een muur vast.",
+     "Trek je andere hak naar je billen.",
+     "Houd je knieën bij elkaar en wissel halverwege van been."
+    ],
+    "tip": "Duw je heup iets naar voren om het meer te voelen.",
+    "muscles": "Voorkant bovenbenen"
+   }
+  },
+  {
+   "id": "cat_cow",
+   "cat": "stretch",
+   "view": "side",
+   "anchor": "hands",
+   "prop": "mat",
+   "beat": 1700,
+   "hold": 0.25,
+   "frames": [
+    "t=113 h=145 s=4 a=0,0 b=0,0 l=0,-90 r=0,-90 f=0,0",
+    "t=113 h=60 s=-7 a=0,0 b=0,0 l=0,-90 r=0,-90 f=0,0"
+   ],
+   "en": {
+    "name": "Cat-cow",
+    "steps": [
+     "Kneel on all fours, hands under your shoulders.",
+     "Breathe in: let your belly sink and look up.",
+     "Breathe out: round your back and tuck your chin."
+    ],
+    "tip": "Move slowly with your breath.",
+    "muscles": "Spine, back"
+   },
+   "nl": {
+    "name": "Kat-koe",
+    "steps": [
+     "Ga op handen en knieën, handen onder je schouders.",
+     "Adem in: laat je buik zakken en kijk omhoog.",
+     "Adem uit: maak je rug bol en breng je kin naar je borst."
+    ],
+    "tip": "Beweeg langzaam mee met je ademhaling.",
+    "muscles": "Wervelkolom, rug"
+   }
+  },
+  {
+   "id": "childs_pose",
+   "cat": "stretch",
+   "view": "side",
+   "anchor": "feet",
+   "prop": "mat",
+   "beat": 2200,
+   "hold": 0.25,
+   "frames": [
+    "t=80 h=95 s=-5 a=90,90 b=90,90 l=70,-90 r=70,-90 f=0,0",
+    "t=81 h=96 s=-7 a=90,90 b=90,90 l=70,-90 r=70,-90 f=0,0"
+   ],
+   "en": {
+    "name": "Child's pose",
+    "steps": [
+     "Kneel and sit back on your heels.",
+     "Fold forward and stretch your arms out in front of you.",
+     "Rest your forehead on the floor and breathe calmly."
+    ],
+    "tip": "Widen your knees if your stomach is in the way.",
+    "muscles": "Back, hips, shoulders"
+   },
+   "nl": {
+    "name": "Kindhouding",
+    "steps": [
+     "Kniel en ga op je hielen zitten.",
+     "Buig naar voren en strek je armen voor je uit.",
+     "Leg je voorhoofd op de grond en adem rustig."
+    ],
+    "tip": "Zet je knieën wijder als je buik in de weg zit.",
+    "muscles": "Rug, heupen, schouders"
+   }
+  },
+  {
+   "id": "hip_flexor",
+   "cat": "stretch",
+   "view": "side",
+   "anchor": "feet",
+   "prop": "mat",
+   "beat": 1800,
+   "hold": 0.25,
+   "frames": [
+    "t=182 l=-35,-90 r=100,0 f=0,90",
+    "t=190 h=186 a=175,180 b=175,180 l=-35,-90 r=100,0 f=0,90"
+   ],
+   "en": {
+    "name": "Hip flexor stretch",
+    "steps": [
+     "Kneel on one knee with the other foot in front.",
+     "Shift your hips forward until you feel a stretch.",
+     "Raise your arms for a deeper stretch; switch legs halfway."
+    ],
+    "tip": "Keep your upper body upright.",
+    "muscles": "Hips, front of the thighs"
+   },
+   "nl": {
+    "name": "Heupbuigerstretch",
+    "steps": [
+     "Kniel op één knie met je andere voet voor je.",
+     "Schuif je heupen naar voren tot je rek voelt.",
+     "Strek je armen omhoog voor meer rek; wissel halverwege van been."
+    ],
+    "tip": "Houd je bovenlichaam rechtop.",
+    "muscles": "Heupen, voorkant bovenbenen"
+   }
+  }
+ ],
+ "workouts": [
+  {
+   "id": "energizer",
+   "cat": "quick",
+   "work": 30,
+   "rest": 10,
+   "rounds": 1,
+   "color": "quick",
+   "items": [
+    "jumping_jacks",
+    "squats",
+    "high_knees",
+    "push_ups",
+    "mountain_climbers",
+    "plank"
+   ],
+   "en": {
+    "name": "5-minute energizer",
+    "about": "A quick wake-up for the whole body."
+   },
+   "nl": {
+    "name": "Energie in 5 minuten",
+    "about": "Een snelle opkikker voor je hele lichaam."
+   }
+  },
+  {
+   "id": "desk_break",
+   "cat": "quick",
+   "work": 30,
+   "rest": 5,
+   "rounds": 1,
+   "color": "quick",
+   "items": [
+    "neck_tilt",
+    "shoulder_shrugs",
+    "shoulder_stretch",
+    "arm_circles",
+    "side_bend",
+    "calf_raises",
+    "hamstring_stretch"
+   ],
+   "en": {
+    "name": "Desk break",
+    "about": "Loosen up your neck, shoulders and back. No mat needed."
+   },
+   "nl": {
+    "name": "Bureaupauze",
+    "about": "Maak je nek, schouders en rug los. Geen mat nodig."
+   }
+  },
+  {
+   "id": "legs",
+   "cat": "quick",
+   "work": 30,
+   "rest": 10,
+   "rounds": 1,
+   "color": "quick",
+   "items": [
+    "squats",
+    "lunges",
+    "wall_sit",
+    "calf_raises",
+    "jump_squats",
+    "glute_bridge"
+   ],
+   "en": {
+    "name": "Legs in 4",
+    "about": "Short and intense for legs and glutes."
+   },
+   "nl": {
+    "name": "Benen in 4",
+    "about": "Kort en intensief voor benen en billen."
+   }
+  },
+  {
+   "id": "cardio_blast",
+   "cat": "cardio",
+   "work": 40,
+   "rest": 20,
+   "rounds": 2,
+   "color": "cardio",
+   "items": [
+    "jumping_jacks",
+    "high_knees",
+    "butt_kicks",
+    "shadow_boxing",
+    "mountain_climbers",
+    "jump_squats",
+    "burpees"
+   ],
+   "en": {
+    "name": "Cardio blast",
+    "about": "Get your heart rate up. Two rounds, no equipment."
+   },
+   "nl": {
+    "name": "Cardioknaller",
+    "about": "Krijg je hartslag omhoog. Twee rondes, zonder materiaal."
+   }
+  },
+  {
+   "id": "full_body",
+   "cat": "full",
+   "work": 40,
+   "rest": 20,
+   "rounds": 2,
+   "color": "full",
+   "items": [
+    "squats",
+    "push_ups",
+    "lunges",
+    "glute_bridge",
+    "plank",
+    "superman",
+    "crunches",
+    "wall_sit"
+   ],
+   "en": {
+    "name": "Full body",
+    "about": "Strength for legs, arms and core in two rounds."
+   },
+   "nl": {
+    "name": "Hele lichaam",
+    "about": "Kracht voor benen, armen en buik in twee rondes."
+   }
+  },
+  {
+   "id": "core",
+   "cat": "full",
+   "work": 40,
+   "rest": 20,
+   "rounds": 2,
+   "color": "full",
+   "items": [
+    "crunches",
+    "leg_raises",
+    "plank",
+    "mountain_climbers",
+    "glute_bridge",
+    "superman"
+   ],
+   "en": {
+    "name": "Core",
+    "about": "Stomach and back, for better posture."
+   },
+   "nl": {
+    "name": "Core",
+    "about": "Buik en rug, voor een betere houding."
+   }
+  },
+  {
+   "id": "morning_stretch",
+   "cat": "stretch",
+   "work": 40,
+   "rest": 5,
+   "rounds": 1,
+   "color": "stretch",
+   "items": [
+    "arm_circles",
+    "side_bend",
+    "neck_tilt",
+    "hamstring_stretch",
+    "quad_stretch",
+    "cat_cow",
+    "hip_flexor",
+    "childs_pose"
+   ],
+   "en": {
+    "name": "Morning stretch",
+    "about": "Wake up your body gently."
+   },
+   "nl": {
+    "name": "Ochtendstretch",
+    "about": "Maak je lichaam rustig wakker."
+   }
+  },
+  {
+   "id": "wind_down",
+   "cat": "stretch",
+   "work": 45,
+   "rest": 5,
+   "rounds": 1,
+   "color": "stretch",
+   "items": [
+    "cat_cow",
+    "childs_pose",
+    "hip_flexor",
+    "hamstring_stretch",
+    "shoulder_stretch",
+    "neck_tilt"
+   ],
+   "en": {
+    "name": "Evening wind-down",
+    "about": "Slow stretches to relax before bed."
+   },
+   "nl": {
+    "name": "Avondontspanning",
+    "about": "Rustige stretches om te ontspannen voor het slapen."
+   }
+  }
+ ],
+ "breathing": [
+  {
+   "id": "box",
+   "minutes": 3,
+   "phases": [
+    [
+     "in",
+     4
+    ],
+    [
+     "hold",
+     4
+    ],
+    [
+     "out",
+     4
+    ],
+    [
+     "hold_out",
+     4
+    ]
+   ],
+   "en": {
+    "name": "Box breathing",
+    "about": "4 in, 4 hold, 4 out, 4 hold. Calms the mind and helps you focus."
+   },
+   "nl": {
+    "name": "Box-ademhaling",
+    "about": "4 in, 4 vast, 4 uit, 4 vast. Brengt rust en helpt je focussen."
+   }
+  },
+  {
+   "id": "relax",
+   "minutes": 3,
+   "phases": [
+    [
+     "in",
+     4
+    ],
+    [
+     "hold",
+     7
+    ],
+    [
+     "out",
+     8
+    ]
+   ],
+   "en": {
+    "name": "4-7-8 relax",
+    "about": "A long exhale slows you down. Good before sleep."
+   },
+   "nl": {
+    "name": "4-7-8 ontspanning",
+    "about": "Een lange uitademing remt je af. Fijn voor het slapen."
+   }
+  },
+  {
+   "id": "coherent",
+   "minutes": 5,
+   "phases": [
+    [
+     "in",
+     5.5
+    ],
+    [
+     "out",
+     5.5
+    ]
+   ],
+   "en": {
+    "name": "Coherent breathing",
+    "about": "About 5.5 breaths per minute. Balances your nervous system and can raise your HRV."
+   },
+   "nl": {
+    "name": "Coherente ademhaling",
+    "about": "Ongeveer 5,5 ademhalingen per minuut. Brengt je zenuwstelsel in balans en kan je HRV verhogen."
+   }
+  },
+  {
+   "id": "sigh",
+   "minutes": 1,
+   "phases": [
+    [
+     "in",
+     2
+    ],
+    [
+     "in2",
+     1
+    ],
+    [
+     "out",
+     6
+    ]
+   ],
+   "en": {
+    "name": "Calming sigh",
+    "about": "Two breaths in through the nose, one long breath out. Relief from stress within a minute."
+   },
+   "nl": {
+    "name": "Kalmerende zucht",
+    "about": "Twee keer inademen door de neus, één keer lang uit. Binnen een minuut minder stress."
+   }
+  },
+  {
+   "id": "belly",
+   "minutes": 3,
+   "phases": [
+    [
+     "in",
+     4
+    ],
+    [
+     "out",
+     6
+    ]
+   ],
+   "en": {
+    "name": "Belly breathing",
+    "about": "Breathe deep into your belly with a longer exhale. Simple and relaxing."
+   },
+   "nl": {
+    "name": "Buikademhaling",
+    "about": "Adem diep in je buik met een langere uitademing. Eenvoudig en ontspannend."
+   }
+  }
+ ]
+}

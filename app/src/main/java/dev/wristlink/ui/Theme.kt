@@ -96,6 +96,20 @@ object Gradients {
     val hrv = listOf(Color(0xFF1FD1AE), Color(0xFF0E9F7E))
     val breathing = listOf(Color(0xFF4FD8F0), Color(0xFF0EA5C9))
     val watch = listOf(Color(0xFF3A7BF2), Color(0xFF6A5CFF), Color(0xFF9B4DFF))
+    val exercise = listOf(Color(0xFFFF6CAB), Color(0xFF9B5CFF), Color(0xFF7366FF))
+    val quick = listOf(Color(0xFFFFB347), Color(0xFFFF6A3D))
+    val cardio = listOf(Color(0xFFFF5F8F), Color(0xFFD6246E))
+    val strength = listOf(Color(0xFF8C7BFF), Color(0xFF4A2FD0))
+    val stretch = listOf(Color(0xFF34D3B0), Color(0xFF0C9A8A))
+
+    /** Gradient for an exercise or workout category. */
+    fun forCategory(cat: String) = when (cat) {
+        "quick" -> quick
+        "cardio" -> cardio
+        "strength", "full" -> strength
+        "stretch" -> stretch
+        else -> exercise
+    }
 }
 
 private val AppTypography = Typography().let { t ->

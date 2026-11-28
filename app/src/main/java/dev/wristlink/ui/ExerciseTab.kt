@@ -1,0 +1,389 @@
+package dev.wristlink.ui
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import dev.wristlink.Prefs
+import dev.wristlink.R
+import dev.wristlink.exercise.ExerciseFigure
+import dev.wristlink.exercise.Library
+import dev.wristlink.health.HealthDb
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.TemporalAdjusters
+
+private val White75 = Color.White.copy(alpha = 0.78f)
+
+/** Minutes of exercise this week (Monday to now) and today, from sessions done in the app. */
+class ExerciseWeek(val weekMin: Int, val todayMin: Int, val weekSessions: Int, val breathingMin: Int)
+
+fun loadExerciseWeek(ctx: Context): ExerciseWeek {
+    val z = ZoneId.systemDefault()
+    val today = LocalDate.now()
+    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val from = monday.atStartOfDay(z).toEpochSecond()
+    val todayFrom = today.atStartOfDay(z).toEpochSecond()
+    val to = today.plusDays(1).atStartOfDay(z).toEpochSecond()
+    val s = HealthDb.get(ctx).sessionsBetween(from, to)
+    val workouts = s.filter { it.kind == "workout" }
+    return ExerciseWeek(
+        workouts.sumOf { it.seconds } / 60,
+        workouts.filter { it.time >= todayFrom }.sumOf { it.seconds } / 60,
+        workouts.size,
+        s.filter { it.kind == "breathing" }.sumOf { it.seconds } / 60,
+    )
+}
+
+fun categoryName(ctx: Context, cat: String) = ctx.getString(
+    when (cat) {
+        "quick" -> R.string.cat_quick
+        "cardio" -> R.string.cat_cardio
+        "strength", "full" -> R.string.cat_strength
+        "stretch" -> R.string.cat_stretch
+        else -> R.string.cat_all
+    }
+)
+
+/** Library of exercises, guided workouts and breathing sessions. */
+@Composable
+fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
+    val ctx = LocalContext.current
+    Library.init(ctx)
+    var week by remember { mutableStateOf<ExerciseWeek?>(null) }
+    LaunchedEffect(refresh) { week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) } }
+    var filter by rememberSaveable { mutableStateOf("all") }
+
+    LazyColumn(
+        modifier,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item {
+            Text(stringResource(R.string.exercise_title), style = MaterialTheme.typography.displaySmall,
+                modifier = Modifier.padding(start = 4.dp))
+        }
+        item { WeekCard(week, Prefs.exerciseGoal(ctx)) }
+
+        item { SectionHeader(stringResource(R.string.section_breathing), stringResource(R.string.section_breathing_detail)) }
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(Library.breathing, key = { it.id }) { b ->
+                    GradientCard(listOf(Color(0xFF4FD8F0), Color(0xFF3A7BF2)), { onOpen("breathe/" + b.id) }, Modifier.width(210.dp).height(150.dp)) {
+                        Column(Modifier.padding(16.dp)) {
+                            Icon(painterResource(R.drawable.ic_air), null, Modifier.size(22.dp), tint = Color.White)
+                            Spacer(Modifier.height(8.dp))
+                            Text(b.name(ctx), style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1)
+                            Text(b.about(ctx), style = MaterialTheme.typography.bodySmall, color = White75, maxLines = 3)
+                        }
+                    }
+                }
+            }
+        }
+
+        item { SectionHeader(stringResource(R.string.section_workouts), stringResource(R.string.section_workouts_detail)) }
+        items(Library.workouts, key = { "w:" + it.id }) { w -> WorkoutCard(w) { onOpen("workout/" + w.id) } }
+
+        item { SectionHeader(stringResource(R.string.section_library), stringResource(R.string.section_library_detail)) }
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(listOf("all", "cardio", "strength", "stretch")) { c ->
+                    FilterChip(selected = filter == c, onClick = { filter = c }, label = { Text(categoryName(ctx, c)) })
+                }
+            }
+        }
+        val shown = Library.exercises.filter { filter == "all" || it.category == filter }
+        items(shown.chunked(2), key = { row -> "e:" + row.joinToString { it.id } }) { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { e -> Box(Modifier.weight(1f)) { ExerciseCard(e) { onOpen("exercise/" + e.id) } } }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, detail: String) {
+    Column(Modifier.padding(start = 4.dp, top = 6.dp)) {
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun WeekCard(week: ExerciseWeek?, goal: Int, onClick: (() -> Unit)? = null) {
+    GradientCard(Gradients.exercise, onClick ?: {}, Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            val min = week?.weekMin ?: 0
+            Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+                ActivityRing(min / goal.toFloat(), Color.White, Modifier.size(96.dp), stroke = 10.dp, trackAlpha = 0.25f)
+                Icon(painterResource(R.drawable.ic_fitness), null, Modifier.size(30.dp), tint = Color.White)
+            }
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.this_week), style = MaterialTheme.typography.labelLarge, color = White75)
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("$min", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                    Text(" / " + stringResource(R.string.minutes_n, goal), style = MaterialTheme.typography.labelLarge,
+                        color = White75, modifier = Modifier.padding(bottom = 4.dp))
+                }
+                Text(
+                    stringResource(R.string.week_detail, week?.todayMin ?: 0, week?.weekSessions ?: 0, week?.breathingMin ?: 0),
+                    style = MaterialTheme.typography.bodySmall, color = White75,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkoutCard(w: Library.Workout, onClick: () -> Unit) {
+    val ctx = LocalContext.current
+    val colors = Gradients.forCategory(w.category)
+    GradientCard(colors, onClick, Modifier.fillMaxWidth().height(132.dp)) {
+        Row(Modifier.fillMaxSize().padding(start = 18.dp, top = 14.dp, bottom = 14.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(categoryName(ctx, w.category).uppercase(), style = MaterialTheme.typography.labelSmall, color = White75)
+                Text(w.name(ctx), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1)
+                Text(w.about(ctx), style = MaterialTheme.typography.bodySmall, color = White75, maxLines = 2)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    stringResource(R.string.workout_meta, (w.totalSeconds + 59) / 60, w.items.size * w.rounds),
+                    style = MaterialTheme.typography.labelMedium, color = Color.White,
+                    modifier = Modifier.background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+            w.exercises().firstOrNull()?.let { e ->
+                ExerciseFigure(e, Modifier.size(110.dp), Color.White, floor = Color.White.copy(alpha = 0.3f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExerciseCard(e: Library.Exercise, onClick: () -> Unit) {
+    val ctx = LocalContext.current
+    val colors = Gradients.forCategory(e.category)
+    Card(
+        onClick = onClick, modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().height(112.dp).background(Brush.linearGradient(colors.map { it.copy(alpha = 0.16f) })),
+            contentAlignment = Alignment.Center,
+        ) {
+            ExerciseFigure(e, Modifier.fillMaxSize().padding(10.dp), colors.last())
+        }
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(e.text(ctx).name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            Text(e.text(ctx).muscles, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+    }
+}
+
+// ---------------- workout overview ----------------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WorkoutScreen(w: Library.Workout, onBack: () -> Unit, onStart: () -> Unit, onOpenExercise: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val colors = Gradients.forCategory(w.category)
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                title = { Text(w.name(ctx)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+            )
+        },
+        bottomBar = {
+            Box(Modifier.fillMaxWidth().padding(16.dp)) {
+                Button(
+                    onClick = onStart, modifier = Modifier.fillMaxWidth().height(56.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.last()),
+                ) {
+                    Icon(Icons.Filled.PlayArrow, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.start_workout), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        },
+    ) { pad ->
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding() + 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item {
+                GradientCard(colors, {}, Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(20.dp)) {
+                        Text(w.about(ctx), style = MaterialTheme.typography.bodyLarge, color = Color.White)
+                        Spacer(Modifier.height(14.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Pill(stringResource(R.string.minutes_n, (w.totalSeconds + 59) / 60))
+                            Pill(stringResource(R.string.exercises_n, w.items.size))
+                            if (w.rounds > 1) Pill(stringResource(R.string.rounds_n, w.rounds))
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(R.string.work_rest, w.workSec, w.restSec), style = MaterialTheme.typography.bodySmall, color = White75)
+                    }
+                }
+            }
+            items(w.exercises(), key = { it.id }) { e ->
+                Card(onClick = { onOpenExercise(e.id) }, modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(72.dp).clip(RoundedCornerShape(16.dp))
+                                .background(Brush.linearGradient(colors.map { it.copy(alpha = 0.16f) }))
+                        ) { ExerciseFigure(e, Modifier.fillMaxSize().padding(6.dp), colors.last()) }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(e.text(ctx).name, style = MaterialTheme.typography.titleMedium)
+                            Text(e.text(ctx).muscles, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(stringResource(R.string.seconds_n, w.workSec), style = MaterialTheme.typography.labelLarge, color = colors.last())
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Pill(text: String) {
+    Text(
+        text, style = MaterialTheme.typography.labelLarge, color = Color.White,
+        modifier = Modifier.background(Color.White.copy(alpha = 0.22f), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+}
+
+// ---------------- one exercise ----------------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ExerciseDetailScreen(e: Library.Exercise, onBack: () -> Unit, onPractice: () -> Unit) {
+    val ctx = LocalContext.current
+    val text = e.text(ctx)
+    val colors = Gradients.forCategory(e.category)
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                title = { Text(text.name) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+            )
+        },
+        bottomBar = {
+            Box(Modifier.fillMaxWidth().padding(16.dp)) {
+                Button(
+                    onClick = onPractice, modifier = Modifier.fillMaxWidth().height(56.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.last()),
+                ) {
+                    Icon(painterResource(R.drawable.ic_timer), null, Modifier.size(22.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.practice_45), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        },
+    ) { pad ->
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding() + 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Box(
+                    Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(28.dp))
+                        .background(Brush.linearGradient(colors.map { it.copy(alpha = 0.18f) })),
+                ) {
+                    ExerciseFigure(e, Modifier.fillMaxSize().padding(24.dp), colors.last())
+                    Text(
+                        categoryName(ctx, e.category), style = MaterialTheme.typography.labelLarge, color = Color.White,
+                        modifier = Modifier.padding(14.dp).background(colors.last(), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
+            item {
+                Text(stringResource(R.string.works, text.muscles), style = MaterialTheme.typography.titleSmall, color = colors.last())
+            }
+            item {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(R.string.how_to), style = MaterialTheme.typography.titleMedium)
+                        text.steps.forEachIndexed { i, s ->
+                            Row {
+                                Box(Modifier.size(26.dp).background(colors.last(), CircleShape), contentAlignment = Alignment.Center) {
+                                    Text("${i + 1}", style = MaterialTheme.typography.labelLarge, color = Color.White, textAlign = TextAlign.Center)
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Text(s, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(top = 2.dp))
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.first().copy(alpha = 0.15f)).padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(R.drawable.ic_bulb), null, Modifier.size(22.dp), tint = colors.last())
+                    Spacer(Modifier.width(12.dp))
+                    Text(text.tip, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}
