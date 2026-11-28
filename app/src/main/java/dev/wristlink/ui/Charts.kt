@@ -158,4 +158,11 @@ fun stageColor(stage: Int): Color = when (stage) {
     else -> Color.Gray
 }
 
-val stageNames = listOf("", "Awake", "Light", "Deep", "REM")
+@Composable
+fun stageName(stage: Int): String = when (stage) {
+    1 -> androidx.compose.ui.res.stringResource(dev.wristlink.R.string.stage_awake)
+    2 -> androidx.compose.ui.res.stringResource(dev.wristlink.R.string.stage_light)
+    3 -> androidx.compose.ui.res.stringResource(dev.wristlink.R.string.stage_deep)
+    4 -> androidx.compose.ui.res.stringResource(dev.wristlink.R.string.stage_rem)
+    else -> ""
+}

@@ -53,8 +53,8 @@ class WatchService : Service() {
         super.onCreate()
         WatchLink.init(this)
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Watch connection", NotificationManager.IMPORTANCE_MIN).apply {
-                description = "Shows whether WristLink is connected to your watch"
+            NotificationChannel(CHANNEL, getString(R.string.channel_link), NotificationManager.IMPORTANCE_MIN).apply {
+                description = getString(R.string.channel_link_detail)
                 setShowBadge(false)
             }
         )
@@ -69,6 +69,7 @@ class WatchService : Service() {
         running = true
         WatchLink.addListener(onChange)
         WatchLink.log("Background link started")
+        Reminders.scheduleDrink(this)
         WatchLink.ensureConnected()
     }
 
@@ -88,15 +89,15 @@ class WatchService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun stateText(): String = when (WatchLink.state) {
-        WatchLink.State.CONNECTED -> "Connected to watch" + (WatchLink.battery?.let { " · battery $it%" } ?: "")
-        WatchLink.State.CONNECTING -> "Connecting to watch…"
-        WatchLink.State.DISCONNECTED -> "Watch not connected, retrying"
+        WatchLink.State.CONNECTED -> getString(R.string.link_connected) + (WatchLink.battery?.let { getString(R.string.link_battery, it) } ?: "")
+        WatchLink.State.CONNECTING -> getString(R.string.link_connecting)
+        WatchLink.State.DISCONNECTED -> getString(R.string.link_retrying)
     }
 
     private fun build(): Notification =
         Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_watch)
-            .setContentTitle("WristLink")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText(stateText())
             .setOngoing(true)
             .setContentIntent(

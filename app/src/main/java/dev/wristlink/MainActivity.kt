@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // The app is in the foreground here, so Android allows (re)starting the background link.
         WatchService.ensureRunning(this)
+        WatchLink.syncIfStale(this)
         resumeTick.intValue++
     }
 }

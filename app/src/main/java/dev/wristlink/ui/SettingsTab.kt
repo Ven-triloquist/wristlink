@@ -1,52 +1,81 @@
 package dev.wristlink.ui
 
+import android.app.LocaleManager
+import android.app.TimePickerDialog
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.LocaleList
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.wristlink.Prefs
+import dev.wristlink.R
+import dev.wristlink.Reminders
+import dev.wristlink.Setup
 import dev.wristlink.WatchLink
+import dev.wristlink.health.HealthAlerts
 import dev.wristlink.health.HealthSync
+import java.time.DayOfWeek
+import java.time.format.TextStyle
+import java.util.Locale
 import kotlin.math.roundToInt
+
+private enum class Dialog { NONE, GOAL, SYNC, MOVE, DRINK, LANGUAGE, HR_HIGH, HR_LOW, SPO2_LOW, STRESS_HIGH }
 
 @Composable
 fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenAdvanced: () -> Unit) {
     val ctx = LocalContext.current
-    var editGoal by remember { mutableStateOf(false) }
+    var dialog by remember { mutableStateOf(Dialog.NONE) }
     val version = remember {
         try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
     }
+    val connected = WatchLink.state == WatchLink.State.CONNECTED
 
     LazyColumn(
         modifier,
@@ -54,53 +83,155 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text("Settings", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.displaySmall,
+                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
         }
+
+        // ---- health ----
         item {
             Card(Modifier.fillMaxWidth()) {
-                SectionTitle("Health")
-                SettingRow(Icons.Filled.Star, MetricColors.steps, "Daily step goal", "%,d steps".format(Prefs.stepGoal(ctx))) { editGoal = true }
-                SettingRow(
-                    Icons.Filled.Refresh, MetricColors.spo2, "Sync health data now",
-                    if (WatchLink.state == WatchLink.State.CONNECTED) syncLabel(ctx) else "Connect the watch first",
-                ) { if (!HealthSync.running) WatchLink.syncHealthNow() }
+                SectionTitle(stringResource(R.string.section_health))
+                SettingRow(Icons.Filled.Star, null, MetricColors.steps, stringResource(R.string.step_goal),
+                    stringResource(R.string.steps_n, "%,d".format(Prefs.stepGoal(ctx)))) { dialog = Dialog.GOAL }
+                SettingRow(Icons.Filled.Refresh, null, MetricColors.spo2, stringResource(R.string.auto_sync),
+                    intervalLabel(Prefs.syncInterval(ctx))) { dialog = Dialog.SYNC }
+                SettingRow(Icons.Filled.Refresh, null, MetricColors.hrv, stringResource(R.string.sync_now),
+                    if (connected) syncLabel(ctx) else stringResource(R.string.connect_first)) {
+                    if (!HealthSync.running) WatchLink.syncHealthNow()
+                }
             }
         }
+
+        // ---- reminders ----
         item {
             Card(Modifier.fillMaxWidth()) {
-                SectionTitle("More")
-                SettingRow(Icons.Filled.Build, MaterialTheme.colorScheme.secondary, "Advanced", "Log, test tools, icon tour", onOpenAdvanced)
-                SettingRow(Icons.Filled.Info, MaterialTheme.colorScheme.primary, "About WristLink", "Version $version · releases on GitHub") {
+                SectionTitle(stringResource(R.string.section_reminders))
+                val moveOn = Prefs.moveOn(ctx)
+                ToggleSettingRow(
+                    null, R.drawable.ic_steps, MetricColors.steps, stringResource(R.string.move_reminder),
+                    stringResource(R.string.reminder_summary, Prefs.moveInterval(ctx), Setup.hm(Prefs.moveStart(ctx)), Setup.hm(Prefs.moveEnd(ctx))) +
+                        " · " + daysLabel(Prefs.moveDays(ctx)),
+                    moveOn, onClick = { dialog = Dialog.MOVE },
+                ) {
+                    Prefs.setMove(ctx, it, Prefs.moveStart(ctx), Prefs.moveEnd(ctx), Prefs.moveInterval(ctx), Prefs.moveDays(ctx))
+                    Reminders.pushMoveReminder(ctx); changed()
+                }
+                val drinkOn = Prefs.drinkOn(ctx)
+                ToggleSettingRow(
+                    null, R.drawable.ic_drop, MetricColors.spo2, stringResource(R.string.drink_reminder),
+                    stringResource(R.string.reminder_summary, Prefs.drinkInterval(ctx), Setup.hm(Prefs.drinkStart(ctx)), Setup.hm(Prefs.drinkEnd(ctx))),
+                    drinkOn, onClick = { dialog = Dialog.DRINK },
+                ) {
+                    Prefs.setDrink(ctx, it, Prefs.drinkStart(ctx), Prefs.drinkEnd(ctx), Prefs.drinkInterval(ctx))
+                    Reminders.scheduleDrink(ctx); changed()
+                }
+            }
+        }
+
+        // ---- health alerts ----
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                SectionTitle(stringResource(R.string.section_alerts))
+                AlertRow(HealthAlerts.Kind.HR_HIGH, Icons.Filled.Favorite, null, MetricColors.heart,
+                    R.string.alert_hr_high, R.string.alert_hr_high_detail, changed) { dialog = Dialog.HR_HIGH }
+                AlertRow(HealthAlerts.Kind.HR_LOW, Icons.Filled.Favorite, null, MetricColors.sleep,
+                    R.string.alert_hr_low, R.string.alert_hr_low_detail, changed) { dialog = Dialog.HR_LOW }
+                AlertRow(HealthAlerts.Kind.SPO2_LOW, null, R.drawable.ic_drop, MetricColors.spo2,
+                    R.string.alert_spo2, R.string.alert_spo2_detail, changed) { dialog = Dialog.SPO2_LOW }
+                AlertRow(HealthAlerts.Kind.STRESS_HIGH, null, R.drawable.ic_bolt, MetricColors.stress,
+                    R.string.alert_stress, R.string.alert_stress_detail, changed) { dialog = Dialog.STRESS_HIGH }
+                Text(
+                    stringResource(R.string.alerts_note), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 4.dp),
+                )
+            }
+        }
+
+        // ---- language & more ----
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                SectionTitle(stringResource(R.string.section_more))
+                SettingRow(null, R.drawable.ic_wave, MaterialTheme.colorScheme.tertiary, stringResource(R.string.section_language),
+                    languageLabel(currentLanguage(ctx))) { dialog = Dialog.LANGUAGE }
+                SettingRow(Icons.Filled.Build, null, MaterialTheme.colorScheme.secondary, stringResource(R.string.advanced),
+                    stringResource(R.string.advanced_detail), onOpenAdvanced)
+                SettingRow(Icons.Filled.Info, null, MaterialTheme.colorScheme.primary, stringResource(R.string.about),
+                    stringResource(R.string.about_detail, version)) {
                     ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Ven-triloquist/wristlink/releases")))
                 }
             }
         }
         item {
             Text(
-                "WristLink is an independent app and isn’t affiliated with Fitpolo, IDO or VeryFit.\nNo ads, no account, your data stays on this phone.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                stringResource(R.string.footer), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
         }
     }
 
-    if (editGoal) {
-        var value by remember { mutableFloatStateOf(Prefs.stepGoal(ctx).toFloat()) }
-        AlertDialog(
-            onDismissRequest = { editGoal = false },
-            title = { Text("Daily step goal") },
-            text = {
-                Column {
-                    Text("%,d steps".format(value.roundToInt()), style = MaterialTheme.typography.headlineSmall)
-                    Slider(value = value, onValueChange = { value = (it / 500).roundToInt() * 500f }, valueRange = 2000f..20000f)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { Prefs.setStepGoal(ctx, value.roundToInt()); editGoal = false; changed() }) { Text("Save") }
-            },
-            dismissButton = { TextButton(onClick = { editGoal = false }) { Text("Cancel") } },
-        )
+    val close = { dialog = Dialog.NONE; changed() }
+    when (dialog) {
+        Dialog.NONE -> Unit
+        Dialog.GOAL -> SliderDialog(stringResource(R.string.step_goal), Prefs.stepGoal(ctx), 2000, 20000, 500,
+            { stringResource(R.string.steps_n, "%,d".format(it)) }, close) { Prefs.setStepGoal(ctx, it) }
+        Dialog.SYNC -> ChoiceDialog(stringResource(R.string.auto_sync), Prefs.SYNC_CHOICES, Prefs.syncInterval(ctx),
+            { intervalLabel(it) }, stringResource(R.string.auto_sync_note), close) {
+            Prefs.setSyncInterval(ctx, it); WatchLink.rescheduleSync()
+        }
+        Dialog.LANGUAGE -> ChoiceDialog(stringResource(R.string.section_language), listOf("", "en", "nl"), currentLanguage(ctx),
+            { languageLabel(it) }, null, close) { setLanguage(ctx, it) }
+        Dialog.MOVE -> ReminderDialog(
+            stringResource(R.string.move_reminder), stringResource(R.string.move_reminder_info), Prefs.MOVE_INTERVALS,
+            Prefs.moveInterval(ctx), Prefs.moveStart(ctx), Prefs.moveEnd(ctx), Prefs.moveDays(ctx), close,
+        ) { interval, start, end, days ->
+            Prefs.setMove(ctx, true, start, end, interval, days ?: Prefs.moveDays(ctx))
+            Reminders.pushMoveReminder(ctx)
+        }
+        Dialog.DRINK -> ReminderDialog(
+            stringResource(R.string.drink_reminder), stringResource(R.string.drink_reminder_info), Prefs.DRINK_INTERVALS,
+            Prefs.drinkInterval(ctx), Prefs.drinkStart(ctx), Prefs.drinkEnd(ctx), null, close,
+        ) { interval, start, end, _ ->
+            Prefs.setDrink(ctx, true, start, end, interval)
+            Reminders.scheduleDrink(ctx)
+        }
+        Dialog.HR_HIGH -> LimitDialog(HealthAlerts.Kind.HR_HIGH, R.string.alert_hr_high, R.string.alert_hr_high_detail, 90, 180, close)
+        Dialog.HR_LOW -> LimitDialog(HealthAlerts.Kind.HR_LOW, R.string.alert_hr_low, R.string.alert_hr_low_detail, 35, 70, close)
+        Dialog.SPO2_LOW -> LimitDialog(HealthAlerts.Kind.SPO2_LOW, R.string.alert_spo2, R.string.alert_spo2_detail, 80, 96, close)
+        Dialog.STRESS_HIGH -> LimitDialog(HealthAlerts.Kind.STRESS_HIGH, R.string.alert_stress, R.string.alert_stress_detail, 50, 95, close)
     }
+}
+
+// ---- helpers ----
+
+@Composable
+private fun intervalLabel(minutes: Int): String = when {
+    minutes <= 0 -> stringResource(R.string.manual_only)
+    minutes < 60 -> stringResource(R.string.every_min, minutes)
+    minutes == 60 -> stringResource(R.string.every_hour)
+    else -> stringResource(R.string.every_hours, minutes / 60)
+}
+
+private fun daysLabel(days: Int): String {
+    val locale = Locale.getDefault()
+    return DayOfWeek.values().toList().filter { days and (1 shl it.ordinal) != 0 }
+        .joinToString(" ") { it.getDisplayName(TextStyle.SHORT, locale) }
+}
+
+private fun currentLanguage(ctx: Context): String =
+    ctx.getSystemService(LocaleManager::class.java)?.applicationLocales?.toLanguageTags()?.substringBefore('-').orEmpty()
+
+private fun setLanguage(ctx: Context, tag: String) {
+    ctx.getSystemService(LocaleManager::class.java)?.applicationLocales =
+        if (tag.isEmpty()) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
+}
+
+@Composable
+private fun languageLabel(tag: String) = when (tag) {
+    "en" -> stringResource(R.string.lang_en)
+    "nl" -> stringResource(R.string.lang_nl)
+    else -> stringResource(R.string.lang_system)
 }
 
 @Composable
@@ -109,13 +240,154 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun SettingRow(icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, title: String, detail: String, onClick: () -> Unit) {
+private fun SettingRow(icon: ImageVector?, @DrawableRes painter: Int?, color: Color, title: String, detail: String, onClick: () -> Unit) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        leadingContent = { IconBadge(icon, color) },
+        leadingContent = { IconBadge(icon, color, painter) },
         headlineContent = { Text(title) },
         supportingContent = { Text(detail) },
         trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
         modifier = Modifier.clickable(onClick = onClick),
     )
+}
+
+@Composable
+private fun ToggleSettingRow(
+    icon: ImageVector?, @DrawableRes painter: Int?, color: Color, title: String, detail: String,
+    checked: Boolean, onClick: () -> Unit, onToggle: (Boolean) -> Unit,
+) {
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        leadingContent = { IconBadge(icon, color, painter) },
+        headlineContent = { Text(title) },
+        supportingContent = { Text(if (checked) detail else stringResource(R.string.off)) },
+        trailingContent = { Switch(checked, onToggle) },
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}
+
+@Composable
+private fun AlertRow(
+    kind: HealthAlerts.Kind, icon: ImageVector?, @DrawableRes painter: Int?, color: Color,
+    title: Int, detail: Int, changed: () -> Unit, onClick: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    val limit = Prefs.alertLimit(ctx, kind.key, kind.defaultLimit)
+    ToggleSettingRow(icon, painter, color, stringResource(title), stringResource(detail, limit), Prefs.alertOn(ctx, kind.key), onClick) {
+        Prefs.setAlert(ctx, kind.key, it, limit); changed()
+    }
+}
+
+// ---- dialogs ----
+
+@Composable
+private fun SliderDialog(
+    title: String, initial: Int, min: Int, max: Int, step: Int, label: @Composable (Int) -> String,
+    onClose: () -> Unit, onSave: (Int) -> Unit,
+) {
+    var value by remember { mutableFloatStateOf(initial.toFloat()) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(title) },
+        text = {
+            Column {
+                Text(label((value / step).roundToInt() * step), style = MaterialTheme.typography.headlineSmall)
+                Slider(value = value, onValueChange = { value = it }, valueRange = min.toFloat()..max.toFloat())
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave((value / step).roundToInt() * step); onClose() }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun <T> ChoiceDialog(
+    title: String, choices: List<T>, current: T, label: @Composable (T) -> String, note: String?,
+    onClose: () -> Unit, onPick: (T) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(title) },
+        text = {
+            Column {
+                choices.forEach { c ->
+                    Row(
+                        Modifier.fillMaxWidth().selectable(selected = c == current, onClick = { onPick(c); onClose() })
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = c == current, onClick = null)
+                        Text(label(c), modifier = Modifier.padding(start = 12.dp))
+                    }
+                }
+                if (note != null) Text(note, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReminderDialog(
+    title: String, info: String, intervals: List<Int>, interval0: Int, start0: Int, end0: Int, days0: Int?,
+    onClose: () -> Unit, onSave: (interval: Int, start: Int, end: Int, days: Int?) -> Unit,
+) {
+    val ctx = LocalContext.current
+    var interval by remember { mutableIntStateOf(interval0) }
+    var start by remember { mutableIntStateOf(start0) }
+    var end by remember { mutableIntStateOf(end0) }
+    var days by remember { mutableIntStateOf(days0 ?: 0) }
+    val fromLabel = stringResource(R.string.from)
+    val untilLabel = stringResource(R.string.until)
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(info, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.interval), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    intervals.forEach { m ->
+                        FilterChip(selected = m == interval, onClick = { interval = m }, label = { Text(stringResource(R.string.minutes_n, m)) })
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { pickTime(ctx, fromLabel, start) { start = it } }) { Text("$fromLabel ${Setup.hm(start)}") }
+                    OutlinedButton(onClick = { pickTime(ctx, untilLabel, end) { end = it } }) { Text("$untilLabel ${Setup.hm(end)}") }
+                }
+                if (days0 != null) {
+                    Text(stringResource(R.string.days), style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        DayOfWeek.values().toList().forEach { d ->
+                            val bit = 1 shl d.ordinal
+                            FilterChip(
+                                selected = days and bit != 0, onClick = { days = days xor bit },
+                                label = { Text(d.getDisplayName(TextStyle.SHORT, Locale.getDefault())) },
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(interval, start, end, if (days0 != null) days else null); onClose() }) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun LimitDialog(kind: HealthAlerts.Kind, title: Int, detail: Int, min: Int, max: Int, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    SliderDialog(stringResource(title), Prefs.alertLimit(ctx, kind.key, kind.defaultLimit), min, max, 1,
+        { stringResource(detail, it) }, onClose) { Prefs.setAlert(ctx, kind.key, true, it) }
+}
+
+private fun pickTime(ctx: Context, title: String, minutes: Int, onPick: (Int) -> Unit) {
+    TimePickerDialog(ctx, { _, h, m -> onPick(h * 60 + m) }, minutes / 60, minutes % 60, true)
+        .apply { setTitle(title) }.show()
 }

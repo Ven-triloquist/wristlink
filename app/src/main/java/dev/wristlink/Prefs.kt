@@ -82,6 +82,43 @@ object Prefs {
     fun stepGoal(c: Context) = sp(c).getInt("stepGoal", 8000)
     fun setStepGoal(c: Context, steps: Int) = sp(c).edit().putInt("stepGoal", steps.coerceIn(1000, 50000)).apply()
 
+    /** Automatic health sync interval in minutes while connected; 0 = manual only. */
+    fun syncInterval(c: Context) = sp(c).getInt("syncInterval", 30)
+    fun setSyncInterval(c: Context, minutes: Int) = sp(c).edit().putInt("syncInterval", minutes).apply()
+    val SYNC_CHOICES = listOf(15, 30, 60, 120, 0)
+
+    // ---- move reminder (the watch's own sedentary reminder) ----
+
+    fun moveOn(c: Context) = sp(c).getBoolean("moveOn", false)
+    fun moveStart(c: Context) = sp(c).getInt("moveStart", 9 * 60)
+    fun moveEnd(c: Context) = sp(c).getInt("moveEnd", 18 * 60)
+    fun moveInterval(c: Context) = sp(c).getInt("moveInterval", 60)
+    /** Bit 0 = Monday … bit 6 = Sunday. Default Monday–Friday. */
+    fun moveDays(c: Context) = sp(c).getInt("moveDays", 0b0011111)
+    /** True once the user set it in WristLink; until then the watch keeps its own setting. */
+    fun moveConfigured(c: Context) = sp(c).getBoolean("moveConfigured", false)
+    fun setMove(c: Context, on: Boolean, start: Int, end: Int, interval: Int, days: Int) = sp(c).edit()
+        .putBoolean("moveOn", on).putInt("moveStart", start).putInt("moveEnd", end)
+        .putInt("moveInterval", interval).putInt("moveDays", days).putBoolean("moveConfigured", true).apply()
+    val MOVE_INTERVALS = listOf(30, 45, 60, 90, 120)
+
+    // ---- drink reminder (WristLink sends it to the watch) ----
+
+    fun drinkOn(c: Context) = sp(c).getBoolean("drinkOn", false)
+    fun drinkStart(c: Context) = sp(c).getInt("drinkStart", 8 * 60)
+    fun drinkEnd(c: Context) = sp(c).getInt("drinkEnd", 22 * 60)
+    fun drinkInterval(c: Context) = sp(c).getInt("drinkInterval", 90)
+    fun setDrink(c: Context, on: Boolean, start: Int, end: Int, interval: Int) = sp(c).edit()
+        .putBoolean("drinkOn", on).putInt("drinkStart", start).putInt("drinkEnd", end).putInt("drinkInterval", interval).apply()
+    val DRINK_INTERVALS = listOf(30, 60, 90, 120, 180)
+
+    // ---- health alerts ----
+
+    fun alertOn(c: Context, key: String) = sp(c).getBoolean("alert_$key", false)
+    fun alertLimit(c: Context, key: String, default: Int) = sp(c).getInt("limit_$key", default)
+    fun setAlert(c: Context, key: String, on: Boolean, limit: Int) =
+        sp(c).edit().putBoolean("alert_$key", on).putInt("limit_$key", limit).apply()
+
     // ---- calls ----
 
     fun forwardCalls(c: Context) = sp(c).getBoolean("forwardCalls", false)

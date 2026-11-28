@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -75,16 +76,16 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text("Today", style = MaterialTheme.typography.displaySmall)
+                    Text(stringResource(R.string.today_title), style = MaterialTheme.typography.displaySmall)
                     Text(
                         LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM")) + " · " +
-                            if (HealthSync.running) "syncing…" else syncLabel(ctx).replaceFirstChar { it.lowercase() },
+                            if (HealthSync.running) stringResource(R.string.syncing_short) else syncLabel(ctx).replaceFirstChar { it.lowercase() },
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (HealthSync.running) CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
                 else FilledTonalIconButton(enabled = connected, onClick = { WatchLink.syncHealthNow() }) {
-                    Icon(Icons.Filled.Refresh, "Sync now")
+                    Icon(Icons.Filled.Refresh, stringResource(R.string.sync_now))
                 }
             }
         }
@@ -99,9 +100,9 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
                 Icon(painterResource(R.drawable.ic_watch), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Watch not connected", style = MaterialTheme.typography.titleMedium,
+                    Text(stringResource(R.string.watch_not_connected), style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Text("Showing what was synced last. Tap to check the watch.",
+                    Text(stringResource(R.string.watch_not_connected_detail),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -116,18 +117,18 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
             TileRow(
                 {
                     val hr = day.heartRate
-                    GradientTile("Heart rate", Gradients.heart, vector = Icons.Filled.Favorite,
+                    GradientTile(stringResource(R.string.heart_rate), Gradients.heart, vector = Icons.Filled.Favorite,
                         value = hr.lastOrNull()?.value?.toString() ?: "–", unit = "bpm",
-                        detail = if (hr.isEmpty()) "No readings yet" else "${hr.minOf { it.value }}–${hr.maxOf { it.value }} today",
+                        detail = if (hr.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.hr_range_today, hr.minOf { it.value }, hr.maxOf { it.value }),
                         onClick = onOpenDetails) {
                         if (hr.size > 1) LineChart(hr.takeLast(300), Color.White, height = 40.dp, fullDay = false, showGrid = false, showDots = false)
                     }
                 },
                 {
                     val s = day.sleep
-                    GradientTile("Sleep", Gradients.sleep, icon = R.drawable.ic_moon,
+                    GradientTile(stringResource(R.string.sleep), Gradients.sleep, icon = R.drawable.ic_moon,
                         value = s?.let { "${it.totalMin / 60}h %02d".format(it.totalMin % 60) } ?: "–", unit = if (s != null) "m" else "",
-                        detail = s?.let { "${clock(it.start)} – ${clock(it.end)}" } ?: "No sleep recorded",
+                        detail = s?.let { "${clock(it.start)} – ${clock(it.end)}" } ?: stringResource(R.string.no_sleep),
                         onClick = onOpenDetails) {
                         if (s != null && s.stages.isNotEmpty()) StageBar(s.stages, height = 14.dp, colorFor = ::stageColorOnPurple)
                     }
@@ -138,9 +139,9 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
             TileRow(
                 {
                     val s = day.spo2
-                    GradientTile("Blood oxygen", Gradients.spo2, icon = R.drawable.ic_drop,
+                    GradientTile(stringResource(R.string.blood_oxygen), Gradients.spo2, icon = R.drawable.ic_drop,
                         value = s.lastOrNull()?.value?.toString() ?: "–", unit = "%",
-                        detail = if (s.isEmpty()) "No readings yet" else "Lowest ${s.minOf { it.value }}%",
+                        detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.lowest_pct, s.minOf { it.value }),
                         onClick = onOpenDetails) {
                         if (s.size > 1) LineChart(s, Color.White, height = 40.dp, fixedMin = 80, fixedMax = 100, fullDay = false, showGrid = false, showDots = false)
                     }
@@ -148,9 +149,9 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
                 {
                     val s = day.stress
                     val v = s.lastOrNull()?.value
-                    GradientTile("Stress", Gradients.stress, icon = R.drawable.ic_bolt,
+                    GradientTile(stringResource(R.string.stress), Gradients.stress, icon = R.drawable.ic_bolt,
                         value = v?.toString() ?: "–", unit = v?.let { stressLabel(it) } ?: "",
-                        detail = if (s.isEmpty()) "No readings yet" else "Average ${s.map { it.value }.average().toInt()}",
+                        detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.average_n, s.map { it.value }.average().toInt()),
                         onClick = onOpenDetails) {
                         if (v != null) StressGauge(v)
                     }
@@ -160,20 +161,20 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenDetails: () -> Unit, onOpen
         item {
             TileRow(
                 {
-                    GradientTile("HRV", Gradients.hrv, icon = R.drawable.ic_wave,
+                    GradientTile(stringResource(R.string.hrv), Gradients.hrv, icon = R.drawable.ic_wave,
                         value = day.hrv.takeIf { it.isNotEmpty() }?.let { "${it.map { s -> s.value }.average().toInt()}" } ?: "–",
-                        unit = "ms", detail = "Heart rate variability", onClick = onOpenDetails) {}
+                        unit = "ms", detail = stringResource(R.string.hrv_long), onClick = onOpenDetails) {}
                 },
                 {
-                    GradientTile("Breathing", Gradients.breathing, icon = R.drawable.ic_air,
+                    GradientTile(stringResource(R.string.breathing), Gradients.breathing, icon = R.drawable.ic_air,
                         value = day.breathing.takeIf { it.isNotEmpty() }?.let { "${it.map { s -> s.value }.average().toInt()}" } ?: "–",
-                        unit = "/min", detail = "During sleep", onClick = onOpenDetails) {}
+                        unit = "/min", detail = stringResource(R.string.during_sleep), onClick = onOpenDetails) {}
                 },
             )
         }
         item {
             Text(
-                "Data comes from your watch and stays on this phone.",
+                stringResource(R.string.data_local),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             )
@@ -207,14 +208,14 @@ private fun ActivityCard(day: DayHealth, goal: Int, onClick: () -> Unit) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(painterResource(R.drawable.ic_steps), null, Modifier.size(18.dp), tint = White70)
                         Text("%,d".format(day.totalSteps), style = MaterialTheme.typography.headlineMedium, color = Color.White)
-                        Text("of %,d steps".format(goal), style = MaterialTheme.typography.labelMedium, color = White70)
+                        Text(stringResource(R.string.of_steps, "%,d".format(goal)), style = MaterialTheme.typography.labelMedium, color = White70)
                     }
                 }
                 Spacer(Modifier.width(16.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-                    Chip("%.2f km".format(day.totalKm), "Distance")
-                    Chip("%,d kcal".format(day.totalKcal), "Calories")
-                    Chip("${(100 * day.totalSteps / goal.coerceAtLeast(1)).coerceAtMost(999)}%", "of daily goal")
+                    Chip("%.2f km".format(day.totalKm), stringResource(R.string.distance))
+                    Chip("%,d kcal".format(day.totalKcal), stringResource(R.string.calories))
+                    Chip("${(100 * day.totalSteps / goal.coerceAtLeast(1)).coerceAtMost(999)}%", stringResource(R.string.of_daily_goal))
                 }
             }
             val hourly = IntArray(24).also { a -> day.steps.forEach { a[hourOf(it.time)] += it.steps } }

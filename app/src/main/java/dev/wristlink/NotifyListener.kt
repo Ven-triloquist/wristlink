@@ -37,7 +37,7 @@ class NotifyListener : NotificationListenerService() {
             val callType = ex.getInt(Notification.EXTRA_CALL_TYPE, 0)
             if (callType != 0 && callType != Notification.CallStyle.CALL_TYPE_INCOMING) return // ongoing / screening
             if (seenRecently(sbn.key, title.hashCode(), windowMs = 120_000)) return
-            WatchLink.forward(label(pkg), title.ifEmpty { "Unknown caller" }, "Incoming call", Prefs.iconFor(this, pkg))
+            WatchLink.forward(label(pkg), title.ifEmpty { getString(R.string.unknown_caller) }, getString(R.string.incoming_call), Prefs.iconFor(this, pkg))
             return
         }
 

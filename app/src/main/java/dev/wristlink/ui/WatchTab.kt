@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -77,21 +78,21 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text("Watch", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+            Text(stringResource(R.string.watch_title), style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
         }
         item { WatchHero(forwarding) }
 
         if (!hasBluetooth || !hasAccess || veryFit || (forwarding && !Setup.hasPostNotifications(ctx))) item {
             Card(Modifier.fillMaxWidth()) {
-                Text("Finish setup", style = MaterialTheme.typography.titleMedium,
+                Text(stringResource(R.string.finish_setup), style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
-                SetupStep(hasBluetooth, "Bluetooth access", "Needed to talk to the watch", "Allow") {
+                SetupStep(hasBluetooth, stringResource(R.string.setup_bt), stringResource(R.string.setup_bt_detail), stringResource(R.string.allow)) {
                     permission.launch(Manifest.permission.BLUETOOTH_CONNECT)
                 }
-                SetupStep(hasAccess, "Notification access", "Lets WristLink forward notifications and control music", "Open", openAccess)
-                if (veryFit) SetupStep(false, "Turn off VeryFit’s access", "Otherwise every notification arrives twice", "Open", openAccess)
+                SetupStep(hasAccess, stringResource(R.string.setup_access), stringResource(R.string.setup_access_detail), stringResource(R.string.open), openAccess)
+                if (veryFit) SetupStep(false, stringResource(R.string.setup_veryfit), stringResource(R.string.setup_veryfit_detail), stringResource(R.string.open), openAccess)
                 if (forwarding && !Setup.hasPostNotifications(ctx)) {
-                    SetupStep(false, "Status notification", "Optional: shows the connection in the status bar", "Allow") {
+                    SetupStep(false, stringResource(R.string.setup_status), stringResource(R.string.setup_status_detail), stringResource(R.string.allow)) {
                         permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 }
@@ -103,8 +104,8 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     leadingContent = { IconBadge(Icons.Filled.Notifications, MaterialTheme.colorScheme.primary) },
-                    headlineContent = { Text("Notifications on the watch", style = MaterialTheme.typography.titleMedium) },
-                    supportingContent = { Text(if (forwarding) "On · keeps the watch connected" else "Off") },
+                    headlineContent = { Text(stringResource(R.string.notif_on_watch), style = MaterialTheme.typography.titleMedium) },
+                    supportingContent = { Text(stringResource(if (forwarding) R.string.notif_on_detail else R.string.off)) },
                     trailingContent = {
                         Switch(checked = forwarding, onCheckedChange = { on ->
                             if (on && !hasBluetooth) permission.launch(Manifest.permission.BLUETOOTH_CONNECT)
@@ -117,18 +118,18 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
                     },
                 )
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                NavRow(Icons.AutoMirrored.Filled.List, "Apps", "${Prefs.apps(ctx).size} apps send notifications to the watch", onOpenApps)
+                NavRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.apps), stringResource(R.string.apps_detail, Prefs.apps(ctx).size), onOpenApps)
                 ToggleRow(
-                    Icons.Filled.Call, MetricColors.battery, "Incoming calls", "Show the caller on the watch",
+                    Icons.Filled.Call, MetricColors.battery, stringResource(R.string.calls), stringResource(R.string.calls_detail),
                     Prefs.forwardCalls(ctx),
                 ) { Prefs.setForwardCalls(ctx, it); changed() }
                 val quietOn = Prefs.quietOn(ctx)
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     leadingContent = { IconBadge(null, MetricColors.sleep, painter = R.drawable.ic_moon) },
-                    headlineContent = { Text("Quiet hours") },
+                    headlineContent = { Text(stringResource(R.string.quiet)) },
                     supportingContent = {
-                        Text("${Setup.hm(Prefs.quietStart(ctx))} – ${Setup.hm(Prefs.quietEnd(ctx))}" + if (quietOn) "" else " · off")
+                        Text("${Setup.hm(Prefs.quietStart(ctx))} – ${Setup.hm(Prefs.quietEnd(ctx))}" + if (quietOn) "" else stringResource(R.string.quiet_off))
                     },
                     trailingContent = { Switch(quietOn, { Prefs.setQuietOn(ctx, it); changed() }) },
                     modifier = Modifier.clickable { pickQuietHours(ctx, changed) },
@@ -138,12 +139,12 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
 
         item {
             Card(Modifier.fillMaxWidth()) {
-                Text("From the watch", style = MaterialTheme.typography.titleMedium,
+                Text(stringResource(R.string.from_watch), style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
-                InfoRow(Icons.Filled.PlayArrow, MetricColors.steps, "Music control",
-                    "Play, pause, skip and volume for whatever plays on the phone")
-                InfoRow(Icons.Filled.Search, MetricColors.spo2, "Find phone",
-                    "Rings the phone, even on silent. Press again on the watch to stop")
+                InfoRow(Icons.Filled.PlayArrow, MetricColors.steps, stringResource(R.string.music_control),
+                    stringResource(R.string.music_detail))
+                InfoRow(Icons.Filled.Search, MetricColors.spo2, stringResource(R.string.find_phone),
+                    stringResource(R.string.find_phone_detail))
             }
         }
     }
@@ -154,9 +155,9 @@ private fun WatchHero(forwarding: Boolean) {
     val state = WatchLink.state
     val battery = WatchLink.battery?.takeIf { state == WatchLink.State.CONNECTED }
     val (label, dot) = when (state) {
-        WatchLink.State.CONNECTED -> "Connected" to Color(0xFF6CF0A4)
-        WatchLink.State.CONNECTING -> "Connecting…" to MetricColors.stress
-        WatchLink.State.DISCONNECTED -> (if (forwarding) "Searching for the watch…" else "Not connected") to Color(0xFFFFD166)
+        WatchLink.State.CONNECTED -> stringResource(R.string.status_connected) to Color(0xFF6CF0A4)
+        WatchLink.State.CONNECTING -> stringResource(R.string.status_connecting) to MetricColors.stress
+        WatchLink.State.DISCONNECTED -> stringResource(if (forwarding) R.string.status_searching else R.string.status_not_connected) to Color(0xFFFFD166)
     }
     val ctx = LocalContext.current
     Column {
@@ -199,7 +200,7 @@ private fun WatchHero(forwarding: Boolean) {
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                             containerColor = Color.White, contentColor = Gradients.watch.first(),
                         ),
-                    ) { Text("Connect now") }
+                    ) { Text(stringResource(R.string.connect_now)) }
                 }
             }
         }
@@ -216,11 +217,7 @@ private fun WatchHero(forwarding: Boolean) {
                 Icon(if (doubles) Icons.Filled.Warning else Icons.Filled.Info, null, tint = fg)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    if (doubles) "VeryFit is also using the watch and can read notifications, so they arrive twice. " +
-                        "Turn off its notification access or force-stop it."
-                    else "VeryFit is still running in the background. Notifications won’t double, but it may take " +
-                        "last night’s sleep before WristLink does (the watch hands sleep out once). Force-stop or " +
-                        "uninstall VeryFit when you no longer need it.",
+                    stringResource(if (doubles) R.string.veryfit_doubles else R.string.veryfit_running),
                     color = fg, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Start,
                 )
             }
@@ -294,6 +291,6 @@ private fun pickQuietHours(ctx: Context, changed: () -> Unit) {
             Prefs.setQuietHours(ctx, sh * 60 + sm, eh * 60 + em)
             Prefs.setQuietOn(ctx, true)
             changed()
-        }, e / 60, e % 60, true).apply { setTitle("Quiet hours end") }.show()
-    }, s / 60, s % 60, true).apply { setTitle("Quiet hours start") }.show()
+        }, e / 60, e % 60, true).apply { setTitle(ctx.getString(R.string.quiet_end)) }.show()
+    }, s / 60, s % 60, true).apply { setTitle(ctx.getString(R.string.quiet_start)) }.show()
 }

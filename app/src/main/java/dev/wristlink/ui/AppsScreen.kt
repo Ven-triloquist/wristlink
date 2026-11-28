@@ -48,11 +48,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import dev.wristlink.R
 import dev.wristlink.Prefs
 import dev.wristlink.WatchLink
 import kotlinx.coroutines.Dispatchers
@@ -83,9 +85,9 @@ fun AppsScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Apps") },
+                title = { Text(stringResource(R.string.apps_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                 },
             )
         },
@@ -93,12 +95,12 @@ fun AppsScreen(onBack: () -> Unit) {
         Column(Modifier.padding(pad).fillMaxSize()) {
             OutlinedTextField(
                 value = query, onValueChange = { query = it },
-                placeholder = { Text("Search apps") }, singleLine = true,
+                placeholder = { Text(stringResource(R.string.search_apps)) }, singleLine = true,
                 leadingIcon = { Icon(Icons.Filled.Search, null) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             )
             Text(
-                "Ticked apps send their notifications to the watch. Tap “Watch icon” to change the icon it shows.",
+                stringResource(R.string.apps_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -121,7 +123,7 @@ fun AppsScreen(onBack: () -> Unit) {
                             supportingContent = {
                                 if (on) AssistChip(
                                     onClick = { editing = app },
-                                    label = { Text("Watch icon " + iconLabel(icon)) },
+                                    label = { Text(stringResource(R.string.watch_icon, iconLabel(icon))) },
                                 )
                             },
                             trailingContent = { Checkbox(checked = on, onCheckedChange = { toggle(app.pkg) }) },
@@ -151,15 +153,14 @@ private fun IconDialog(appLabel: String, current: Int, custom: Boolean, onSave: 
     val known = WatchLink.icons
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Watch icon for $appLabel") },
+        title = { Text(stringResource(R.string.icon_dialog_title, appLabel)) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 if (known.isEmpty()) {
-                    Text("Connect to the watch to see the icons it knows. You can still type an ID.")
+                    Text(stringResource(R.string.icon_dialog_none))
                 } else {
                     Text(
-                        "Icons your watch knows. Try one with the icon tour (Advanced) to see what it looks like. " +
-                            "★ = the watch has no picture for it.",
+                        stringResource(R.string.icon_dialog_hint),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -177,16 +178,16 @@ private fun IconDialog(appLabel: String, current: Int, custom: Boolean, onSave: 
                 }
                 OutlinedTextField(
                     value = text, onValueChange = { text = it }, singleLine = true,
-                    label = { Text("Icon ID (hex)") }, isError = parsed == null,
+                    label = { Text(stringResource(R.string.icon_id)) }, isError = parsed == null,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(parsed) }, enabled = parsed != null) { Text("Save") } },
+        confirmButton = { TextButton(onClick = { onSave(parsed) }, enabled = parsed != null) { Text(stringResource(R.string.save)) } },
         dismissButton = {
             androidx.compose.foundation.layout.Row {
-                if (custom) TextButton(onClick = { onSave(null) }) { Text("Reset") }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                if (custom) TextButton(onClick = { onSave(null) }) { Text(stringResource(R.string.reset)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
             }
         },
     )

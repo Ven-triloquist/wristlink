@@ -7,6 +7,10 @@ import android.content.Intent
 /** Restarts the background link after a phone restart or an app update, if forwarding was on. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Alarms don't survive a reboot or an update; plan the next drink reminder again.
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            Reminders.scheduleDrink(context)
+        }
         if ((intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) &&
             Prefs.forwarding(context)
         ) {

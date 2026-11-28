@@ -75,8 +75,8 @@ object FindPhone {
     private fun showNotification() {
         val nm = app.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Find phone", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Shown while the watch is looking for your phone"
+            NotificationChannel(CHANNEL, app.getString(R.string.fp_channel), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = app.getString(R.string.fp_channel_detail)
                 setSound(null, null) // the ringtone plays separately
             }
         )
@@ -86,11 +86,11 @@ object FindPhone {
         )
         val n = Notification.Builder(app, CHANNEL)
             .setSmallIcon(R.drawable.ic_watch)
-            .setContentTitle("Your watch is looking for this phone")
-            .setContentText("Tap Stop, or press Find phone on the watch again")
+            .setContentTitle(app.getString(R.string.fp_title))
+            .setContentText(app.getString(R.string.fp_text))
             .setCategory(Notification.CATEGORY_ALARM)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Stop", stopIntent).build())
+            .addAction(Notification.Action.Builder(null, app.getString(R.string.stop), stopIntent).build())
             .setContentIntent(stopIntent)
             .build()
         nm.notify(NOTIFICATION_ID, n)

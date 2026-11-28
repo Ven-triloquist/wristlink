@@ -66,6 +66,19 @@ object Ido {
     fun isMusicButton(b: ByteArray) = b.size >= 3 && b[0] == 0x07.toByte() && b[1] == 0x01.toByte()
     fun isCameraButton(b: ByteArray) = b.size >= 3 && b[0] == 0x07.toByte() && b[1] == 0x02.toByte()
 
+    /**
+     * The watch's own move (sedentary) reminder, layout from a capture of the official app:
+     * 03 e5 | on aa / off 55 | start h | start m | end h | end m | 55 00 00 (sent as captured)
+     * | repeat (bit 0 = enabled, bit 1 = Monday … bit 7 = Sunday) | interval minutes.
+     */
+    fun setMoveReminder(on: Boolean, startMin: Int, endMin: Int, days: Int, intervalMin: Int) = bytes(
+        0x03, 0xE5, if (on) 0xAA else 0x55,
+        startMin / 60, startMin % 60, endMin / 60, endMin % 60,
+        0x55, 0x00, 0x00,
+        0x01 or ((days and 0x7F) shl 1),
+        intervalMin.coerceIn(15, 240),
+    )
+
     /** Tells the watch the phone's media volume: 03 e3 | max steps | current step. */
     fun setVolume(max: Int, current: Int) = bytes(0x03, 0xE3, max.coerceIn(0, 255), current.coerceIn(0, 255))
 

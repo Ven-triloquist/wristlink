@@ -37,10 +37,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.wristlink.R
 import dev.wristlink.WatchLink
 import dev.wristlink.health.HealthDb
 import dev.wristlink.health.HealthParser
@@ -79,10 +81,10 @@ fun loadDay(ctx: Context, day: LocalDate): DayHealth {
 }
 
 fun syncLabel(ctx: Context): String {
-    if (HealthSync.running) return "Syncing with your watch…"
+    if (HealthSync.running) return ctx.getString(R.string.syncing)
     val last = HealthSync.lastSync(ctx)
-    return if (last == 0L) "Not synced yet"
-    else "Synced " + DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+    return if (last == 0L) ctx.getString(R.string.not_synced)
+    else ctx.getString(R.string.synced_ago, DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS))
 }
 
 fun clock(epochS: Long): String =
@@ -104,13 +106,13 @@ fun HealthScreen(refresh: Int, onBack: () -> Unit) {
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                title = { Text("Health details") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                title = { Text(stringResource(R.string.health_details)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
                 actions = {
                     IconButton(
                         enabled = WatchLink.state == WatchLink.State.CONNECTED && !HealthSync.running,
                         onClick = { WatchLink.syncHealthNow() },
-                    ) { Icon(Icons.Filled.Refresh, "Sync now") }
+                    ) { Icon(Icons.Filled.Refresh, stringResource(R.string.sync_now)) }
                 },
             )
         },
@@ -124,27 +126,27 @@ fun HealthScreen(refresh: Int, onBack: () -> Unit) {
         ) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { day = day.minusDays(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous day") }
+                    IconButton(onClick = { day = day.minusDays(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_day)) }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(dayLabel(day), style = MaterialTheme.typography.titleMedium)
                         Text(syncLabel(ctx), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(enabled = day < LocalDate.now(), onClick = { day = day.plusDays(1) }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next day")
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_day))
                     }
                 }
             }
             val d = data ?: return@LazyColumn
             if (d.isEmpty) item {
                 Text(
-                    "No data for this day.", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(32.dp),
+                    stringResource(R.string.no_data_day), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(32.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
             if (d.steps.isNotEmpty()) item {
-                DetailCard("Steps", MetricColors.steps, "%,d".format(d.totalSteps), "steps",
-                    "%.2f km · %,d kcal · %,d active kcal".format(d.totalKm, d.totalKcal, d.activeKcal)) {
+                DetailCard(stringResource(R.string.steps), MetricColors.steps, "%,d".format(d.totalSteps), stringResource(R.string.steps_unit),
+                    stringResource(R.string.steps_detail, "%.2f".format(d.totalKm), "%,d".format(d.totalKcal), "%,d".format(d.activeKcal))) {
                     val hourly = IntArray(24)
                     d.steps.forEach { hourly[hourOf(it.time)] += it.steps }
                     BarChart(hourly, MetricColors.steps)
@@ -153,15 +155,15 @@ fun HealthScreen(refresh: Int, onBack: () -> Unit) {
             }
             if (d.heartRate.isNotEmpty()) item {
                 val hr = d.heartRate
-                DetailCard("Heart rate", MetricColors.heart, "${hr.last().value}", "bpm",
-                    "Range ${hr.minOf { it.value }}–${hr.maxOf { it.value }} · average ${hr.map { it.value }.average().toInt()} bpm") {
+                DetailCard(stringResource(R.string.heart_rate), MetricColors.heart, "${hr.last().value}", "bpm",
+                    stringResource(R.string.hr_detail, hr.minOf { it.value }, hr.maxOf { it.value }, hr.map { it.value }.average().toInt())) {
                     LineChart(hr, MetricColors.heart); AxisHours()
                 }
             }
             d.sleep?.let { s ->
                 item {
-                    DetailCard("Sleep", MetricColors.sleep, duration(s.totalMin), "",
-                        "${clock(s.start)} – ${clock(s.end)}" + if (s.score > 0) " · score ${s.score}" else "") {
+                    DetailCard(stringResource(R.string.sleep), MetricColors.sleep, duration(s.totalMin), "",
+                        "${clock(s.start)} – ${clock(s.end)}" + if (s.score > 0) stringResource(R.string.sleep_score, s.score) else "") {
                         if (s.stages.isNotEmpty()) StageBar(s.stages)
                         StageLegend(s)
                     }
@@ -169,42 +171,46 @@ fun HealthScreen(refresh: Int, onBack: () -> Unit) {
             }
             if (d.spo2.isNotEmpty()) item {
                 val s = d.spo2
-                DetailCard("Blood oxygen", MetricColors.spo2, "${s.last().value}", "%",
-                    "Lowest ${s.minOf { it.value }}% · average ${s.map { it.value }.average().toInt()}%") {
+                DetailCard(stringResource(R.string.blood_oxygen), MetricColors.spo2, "${s.last().value}", "%",
+                    stringResource(R.string.spo2_detail, s.minOf { it.value }, s.map { it.value }.average().toInt())) {
                     LineChart(s, MetricColors.spo2, fixedMin = 80, fixedMax = 100); AxisHours()
                 }
             }
             if (d.stress.isNotEmpty()) item {
                 val s = d.stress
-                DetailCard("Stress", MetricColors.stress, "${s.last().value}", stressLabel(s.last().value),
-                    "Average ${s.map { it.value }.average().toInt()} · highest ${s.maxOf { it.value }} (scale 0–100)") {
+                DetailCard(stringResource(R.string.stress), MetricColors.stress, "${s.last().value}", stressLabel(s.last().value),
+                    stringResource(R.string.stress_detail, s.map { it.value }.average().toInt(), s.maxOf { it.value })) {
                     LineChart(s, MetricColors.stress, fixedMin = 0, fixedMax = 100); AxisHours()
                 }
             }
             if (d.hrv.isNotEmpty()) item {
                 val s = d.hrv
-                DetailCard("Heart rate variability", MetricColors.hrv, "${s.map { it.value }.average().toInt()}", "ms",
-                    "Average of ${s.size} readings") { LineChart(s, MetricColors.hrv); AxisHours() }
+                DetailCard(stringResource(R.string.hrv_long), MetricColors.hrv, "${s.map { it.value }.average().toInt()}", "ms",
+                    stringResource(R.string.hrv_detail, s.size)) { LineChart(s, MetricColors.hrv); AxisHours() }
             }
             if (d.breathing.isNotEmpty()) item {
                 val s = d.breathing
-                DetailCard("Breathing rate", MetricColors.breathing, "${s.map { it.value }.average().toInt()}", "/min",
-                    "During sleep") { LineChart(s, MetricColors.breathing); AxisHours() }
+                DetailCard(stringResource(R.string.breathing_rate), MetricColors.breathing, "${s.map { it.value }.average().toInt()}", "/min",
+                    stringResource(R.string.during_sleep)) { LineChart(s, MetricColors.breathing); AxisHours() }
             }
         }
     }
 }
 
-fun stressLabel(v: Int) = when {
-    v < 30 -> "relaxed"
-    v < 60 -> "normal"
-    v < 80 -> "medium"
-    else -> "high"
-}
+@Composable
+fun stressLabel(v: Int) = stringResource(
+    when {
+        v < 30 -> R.string.stress_relaxed
+        v < 60 -> R.string.stress_normal
+        v < 80 -> R.string.stress_medium
+        else -> R.string.stress_high
+    }
+)
 
+@Composable
 private fun dayLabel(day: LocalDate) = when (day) {
-    LocalDate.now() -> "Today"
-    LocalDate.now().minusDays(1) -> "Yesterday"
+    LocalDate.now() -> stringResource(R.string.today_title)
+    LocalDate.now().minusDays(1) -> stringResource(R.string.yesterday)
     else -> day.format(DateTimeFormatter.ofPattern("EEEE d MMMM"))
 }
 
@@ -240,7 +246,7 @@ fun StageLegend(s: HealthParser.SleepSession) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).background(stageColor(stage), CircleShape))
                     Spacer(Modifier.width(4.dp))
-                    Text(stageNames[stage], style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stageName(stage), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(duration(minutes), style = MaterialTheme.typography.titleSmall)
             }

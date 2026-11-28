@@ -147,21 +147,39 @@ object WatchLink {
         sendStatus()
         conn?.sendV3(IdoV3.CMD_ICON_LIST, IdoV3.ICON_LIST_REQUEST, "icon list")
         MusicBridge.attach(app) // also tells the watch the phone's volume
+        Reminders.pushMoveReminder(app)
         main.removeCallbacks(poll)
         main.postDelayed(poll, POLL_MS)
         main.removeCallbacks(healthTimer)
         main.postDelayed(healthTimer, 4_000) // let the connect burst finish first
     }
 
-    /** Health data sync shortly after connecting, then every 30 minutes. */
+    /** Health data sync shortly after connecting, then at the interval chosen in Settings. */
     private val healthTimer = object : Runnable {
         override fun run() {
-            HealthSync.start(app)
-            main.postDelayed(this, HEALTH_SYNC_MS)
+            if (Prefs.syncInterval(app) > 0) HealthSync.start(app) // "manual only" skips automatic syncs
+            scheduleNextSync()
         }
     }
 
+    private fun scheduleNextSync() {
+        main.removeCallbacks(healthTimer)
+        val minutes = Prefs.syncInterval(app)
+        if (minutes > 0 && state == State.CONNECTED) main.postDelayed(healthTimer, minutes * 60_000L)
+    }
+
+    /** Call after the interval setting changed. */
+    fun rescheduleSync() = main.post { scheduleNextSync() }
+
     fun syncHealthNow() = main.post { HealthSync.start(app) }
+
+    /** Sync when the app opens, unless the last sync is very recent. */
+    fun syncIfStale(ctx: Context, maxAgeMs: Long = 2 * 60_000L) = main.post {
+        init(ctx)
+        if (state == State.CONNECTED && !HealthSync.running && Prefs.syncInterval(app) > 0 &&
+            System.currentTimeMillis() - HealthSync.lastSync(app) > maxAgeMs
+        ) HealthSync.start(app)
+    }
 
     private fun onClosed() {
         log("Watch disconnected")
@@ -327,6 +345,5 @@ object WatchLink {
     private const val RETRY_MAX = 60_000L
     private const val POLL_MS = 5 * 60_000L
     private const val TOUR_STEP_MS = 6_000L
-    private const val HEALTH_SYNC_MS = 30 * 60_000L
     private const val MAX_LOG_LINES = 3000
 }

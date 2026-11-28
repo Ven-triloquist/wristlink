@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+- **Automatic sync**: syncs when you open the app, and in the background at an interval you choose (15 min, 30 min, 1 h, 2 h or manual only)
+- **Move reminder**: the watch's own "you've been sitting too long" reminder, with your times, days and interval
+- **Drink reminder**: "Time for a glass of water" on the watch at an interval you choose
+- **Health alerts** (optional): high or low heart rate, low blood oxygen and high stress, with your own limits, on the phone and the watch
+- **Dutch and English**: choose in Settings → Language, or in Android's per-app language settings
+- Everything new is off by default
+
 ## 0.8.3
 - Fix: tiles without a chart (sleep, HRV, breathing) were only partly coloured
 - The VeryFit notice is calmer when VeryFit can no longer read notifications, and explains it may still take last night's sleep
