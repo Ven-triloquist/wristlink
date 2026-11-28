@@ -172,7 +172,7 @@ class FigureGeometry(private val ex: Library.Exercise) {
 
         val j = solve(poseAt(ms))
         val far = color.copy(alpha = 0.42f)
-        fun seg(c: Color, w: Float, vararg pts: Offset) {
+        fun seg(c: Color, w: Float, pts: List<Offset>) {
             val path = Path().apply {
                 val p0 = T(pts[0]); moveTo(p0.x, p0.y)
                 for (k in 1 until pts.size) { val p = T(pts[k]); lineTo(p.x, p.y) }
@@ -187,13 +187,13 @@ class FigureGeometry(private val ex: Library.Exercise) {
         fun head() = drawCircle(color, HEAD * sc, T(j.head))
 
         if (ex.front) {
-            seg(color, 5.2f, j.hipA, j.knA, j.anA, j.toA); seg(color, 5.2f, j.hipB, j.knB, j.anB, j.toB)
-            seg(color, 6.5f, j.hipA, j.hipB); spine(color); seg(color, 6f, j.shA, j.shB)
-            seg(color, 5.2f, j.shA, j.elA, j.haA); seg(color, 5.2f, j.shB, j.elB, j.haB); head()
+            seg(color, 5.2f, listOf(j.hipA, j.knA, j.anA, j.toA)); seg(color, 5.2f, listOf(j.hipB, j.knB, j.anB, j.toB))
+            seg(color, 6.5f, listOf(j.hipA, j.hipB)); spine(color); seg(color, 6f, listOf(j.shA, j.shB))
+            seg(color, 5.2f, listOf(j.shA, j.elA, j.haA)); seg(color, 5.2f, listOf(j.shB, j.elB, j.haB)); head()
         } else {
-            seg(far, 5.2f, j.shA, j.elA, j.haA); seg(far, 5.2f, j.hipA, j.knA, j.anA, j.toA)
+            seg(far, 5.2f, listOf(j.shA, j.elA, j.haA)); seg(far, 5.2f, listOf(j.hipA, j.knA, j.anA, j.toA))
             spine(color); head()
-            seg(color, 5.2f, j.hipB, j.knB, j.anB, j.toB); seg(color, 5.2f, j.shB, j.elB, j.haB)
+            seg(color, 5.2f, listOf(j.hipB, j.knB, j.anB, j.toB)); seg(color, 5.2f, listOf(j.shB, j.elB, j.haB))
         }
     }
 }
