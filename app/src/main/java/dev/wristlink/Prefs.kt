@@ -13,6 +13,11 @@ object Prefs {
         "com.whatsapp.w4b" to 0x038D,
     )
 
+    /** Human names for icon IDs we've identified. */
+    private val ICON_NAMES = mapOf(0x038D to "WhatsApp")
+
+    fun iconName(id: Int): String? = ICON_NAMES[id]
+
     private val DEFAULT_APPS = setOf("com.whatsapp", "com.google.android.apps.messaging")
 
     private fun sp(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)

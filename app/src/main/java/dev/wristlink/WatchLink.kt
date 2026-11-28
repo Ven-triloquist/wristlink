@@ -77,6 +77,9 @@ object WatchLink {
         lines.toList().takeLast(lastLines).joinToString("\n")
     }
 
+    /** The last [n] log entries, oldest first (an entry may span several lines). */
+    fun recentEntries(n: Int): List<String> = synchronized(lines) { lines.toList().takeLast(n) }
+
     fun clearLog() { synchronized(lines) { lines.clear() }; changed() }
 
     fun hasPermission() =

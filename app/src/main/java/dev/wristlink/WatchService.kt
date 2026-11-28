@@ -76,7 +76,7 @@ class WatchService : Service() {
 
     private fun build(): Notification =
         Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setSmallIcon(R.drawable.ic_watch)
             .setContentTitle("WristLink")
             .setContentText(stateText())
             .setOngoing(true)

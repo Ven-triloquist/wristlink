@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed (monochrome) icon for Android 13+: the watch with the bubble cut out of the face. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M43,26 L65,26 L63.5,37 L44.5,37 Z M44.5,71 L63.5,71 L65,82 L43,82 Z M74,49 L76,49 A1.5,1.5 0 0 1 77.5,50.5 L77.5,57.5 A1.5,1.5 0 0 1 76,59 L74,59 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M44,35 L64,35 A10,10 0 0 1 74,45 L74,63 A10,10 0 0 1 64,73 L44,73 A10,10 0 0 1 34,63 L34,45 A10,10 0 0 1 44,35 Z M45.5,44 L62.5,44 A4.5,4.5 0 0 1 67,48.5 L67,56.5 A4.5,4.5 0 0 1 62.5,61 L53,61 L47.5,65.5 L47.5,61 L45.5,61 A4.5,4.5 0 0 1 41,56.5 L41,48.5 A4.5,4.5 0 0 1 45.5,44 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M46.3,52.5 a1.8,1.8 0 1 0 3.6,0 a1.8,1.8 0 1 0 -3.6,0 Z M52.2,52.5 a1.8,1.8 0 1 0 3.6,0 a1.8,1.8 0 1 0 -3.6,0 Z M58.1,52.5 a1.8,1.8 0 1 0 3.6,0 a1.8,1.8 0 1 0 -3.6,0 Z" />
+</vector>
