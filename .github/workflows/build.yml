@@ -1,4 +1,4 @@
-name: Build APK
+name: Build and release
 
 on:
   push:
@@ -28,40 +28,48 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.WRISTLINK_KEYSTORE_B64 }}
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/wristlink-test.p12"
-          echo "WRISTLINK_KEYSTORE=$RUNNER_TEMP/wristlink-test.p12" >> "$GITHUB_ENV"
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/wristlink.p12"
+          echo "WRISTLINK_KEYSTORE=$RUNNER_TEMP/wristlink.p12" >> "$GITHUB_ENV"
 
-      - name: Build debug APK
+      - name: Build release APK
         env:
           WRISTLINK_KEYSTORE_PASSWORD: ${{ secrets.WRISTLINK_KEYSTORE_PASSWORD }}
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle assembleRelease --no-daemon --stacktrace
 
-      # Fails the build if the APK isn't signed with the fixed test key
+      - name: Read version
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk "WristLink-$VERSION.apk"
+
+      # Fails the build if the APK isn't signed with the WristLink key
       # (an APK with another key would refuse to install as an update).
       - name: Check signing certificate
         run: |
           set -o pipefail
           APKSIGNER=$(ls "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/*/apksigner | sort -V | tail -1)
-          echo "apksigner: $APKSIGNER"
-          "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | tee certs.txt
+          "$APKSIGNER" verify --print-certs "WristLink-$VERSION.apk" | tee certs.txt
           grep -qi "542870f99b0113ed7c09db8978a066a270811ab8dc8bc9a0ba8f8b3d0f907ad1" certs.txt
-
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk wristlink-test.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: wristlink-test-apk
-          path: wristlink-test.apk
+          name: WristLink-${{ env.VERSION }}
+          path: WristLink-${{ env.VERSION }}.apk
 
-      # Also publish as a "test-build" pre-release so the APK can be
-      # downloaded straight to the phone from the repo's Releases page.
-      - name: Publish test-build release
+      # One GitHub release per version (tag v<version>), notes from CHANGELOG.md.
+      # Pushing again without changing the version replaces that release's APK.
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete test-build --yes --cleanup-tag || true
-          gh release create test-build wristlink-test.apk \
-            --prerelease \
-            --title "Test build (${GITHUB_SHA::7})" \
-            --notes "Automatic debug build of commit ${GITHUB_SHA::7}."
+          awk -v v="## $VERSION" '$0==v{p=1;next} /^## /{p=0} p' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "WristLink $VERSION" > notes.md
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" "WristLink-$VERSION.apk" --clobber
+            gh release edit "v$VERSION" --notes-file notes.md
+          else
+            gh release create "v$VERSION" "WristLink-$VERSION.apk" \
+              --title "WristLink $VERSION" --notes-file notes.md --latest
+          fi
+          # The old rolling test release is no longer used.
+          gh release delete test-build --yes --cleanup-tag 2>/dev/null || true

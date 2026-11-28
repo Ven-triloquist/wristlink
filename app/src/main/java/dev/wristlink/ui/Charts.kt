@@ -1,0 +1,151 @@
+package dev.wristlink.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.wristlink.health.HealthParser
+import java.time.Instant
+import java.time.ZoneId
+
+internal fun dayFraction(epochS: Long): Float {
+    val t = Instant.ofEpochSecond(epochS).atZone(ZoneId.systemDefault())
+    return (t.hour * 3600 + t.minute * 60 + t.second) / 86_400f
+}
+
+internal fun hourOf(epochS: Long) = Instant.ofEpochSecond(epochS).atZone(ZoneId.systemDefault()).hour
+
+/** Circular progress ring, like the activity rings in fitness apps. */
+@Composable
+fun ActivityRing(progress: Float, color: Color, modifier: Modifier, stroke: Dp = 14.dp) {
+    val track = color.copy(alpha = 0.16f)
+    Canvas(modifier) {
+        val w = stroke.toPx()
+        val d = size.minDimension - w
+        val topLeft = Offset((size.width - d) / 2, (size.height - d) / 2)
+        drawArc(track, 0f, 360f, false, topLeft, Size(d, d), style = Stroke(w))
+        val sweep = 360f * progress.coerceIn(0f, 1f)
+        if (sweep > 0f) {
+            drawArc(
+                Brush.sweepGradient(listOf(color.copy(alpha = 0.75f), color, color)),
+                -90f, sweep, false, topLeft, Size(d, d), style = Stroke(w, cap = StrokeCap.Round),
+            )
+        }
+    }
+}
+
+@Composable
+fun AxisHours() {
+    Row(Modifier.fillMaxWidth()) {
+        listOf("0:00", "6:00", "12:00", "18:00", "24:00").forEachIndexed { i, s ->
+            Text(
+                s, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+                textAlign = when (i) { 0 -> TextAlign.Start; 4 -> TextAlign.End; else -> TextAlign.Center },
+            )
+        }
+    }
+}
+
+/** Rounded bars on a faint track. */
+@Composable
+fun BarChart(values: IntArray, color: Color, height: Dp = 96.dp) {
+    val max = (values.maxOrNull() ?: 0).coerceAtLeast(1)
+    val track = color.copy(alpha = 0.10f)
+    Canvas(Modifier.fillMaxWidth().height(height)) {
+        val slot = size.width / values.size
+        val w = slot * 0.6f
+        values.forEachIndexed { i, v ->
+            val x = i * slot + (slot - w) / 2
+            drawRoundRect(track, Offset(x, 0f), Size(w, size.height), CornerRadius(w / 2))
+            if (v > 0) {
+                val h = (size.height * v / max).coerceAtLeast(w)
+                drawRoundRect(color, Offset(x, size.height - h), Size(w, h), CornerRadius(w / 2))
+            }
+        }
+    }
+}
+
+/** Day line chart (x = time of day) with a soft fill under the line. */
+@Composable
+fun LineChart(
+    points: List<HealthParser.Sample>, color: Color, height: Dp = 120.dp,
+    fixedMin: Int? = null, fixedMax: Int? = null, fullDay: Boolean = true, showGrid: Boolean = true,
+) {
+    if (points.isEmpty()) return
+    val lo = fixedMin ?: (points.minOf { it.value } - 5)
+    val hi = (fixedMax ?: (points.maxOf { it.value } + 5)).coerceAtLeast(lo + 1)
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    val t0 = points.first().time
+    val t1 = points.last().time.coerceAtLeast(t0 + 1)
+    Canvas(Modifier.fillMaxWidth().height(height)) {
+        if (showGrid) for (k in 0..2) {
+            val y = size.height * k / 2
+            drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+        }
+        fun pt(s: HealthParser.Sample) = Offset(
+            (if (fullDay) dayFraction(s.time) else (s.time - t0).toFloat() / (t1 - t0)) * size.width,
+            size.height * (1 - (s.value - lo).toFloat() / (hi - lo)).coerceIn(0f, 1f),
+        )
+        // Split into runs; a gap over an hour breaks the line.
+        val runs = mutableListOf<MutableList<Offset>>()
+        var prev: HealthParser.Sample? = null
+        points.forEach { s ->
+            if (prev == null || s.time - prev!!.time > 3600) runs += mutableListOf()
+            runs.last() += pt(s)
+            prev = s
+        }
+        runs.forEach { run ->
+            if (run.size == 1) { drawCircle(color, 3.dp.toPx(), run[0]); return@forEach }
+            val line = Path().apply { moveTo(run[0].x, run[0].y); run.drop(1).forEach { lineTo(it.x, it.y) } }
+            val fill = Path().apply {
+                addPath(line)
+                lineTo(run.last().x, size.height); lineTo(run.first().x, size.height); close()
+            }
+            drawPath(fill, Brush.verticalGradient(listOf(color.copy(alpha = 0.28f), Color.Transparent)))
+            drawPath(line, color, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        if (points.size < 40) points.forEach { drawCircle(color, 3.dp.toPx(), pt(it)) }
+    }
+}
+
+/** Sleep stages as one rounded bar, in time order. */
+@Composable
+fun StageBar(stages: List<Pair<Int, Int>>, height: Dp = 22.dp) {
+    val total = stages.sumOf { it.second }.coerceAtLeast(1)
+    Row(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(height / 3))) {
+        stages.forEach { (stage, minutes) ->
+            if (minutes > 0) Box(Modifier.weight(minutes.toFloat() / total).height(height).background(stageColor(stage)))
+        }
+    }
+}
+
+fun stageColor(stage: Int): Color = when (stage) {
+    1 -> MetricColors.sleepAwake
+    2 -> MetricColors.sleepLight
+    3 -> MetricColors.sleep
+    4 -> MetricColors.sleepRem
+    else -> Color.Gray
+}
+
+val stageNames = listOf("", "Awake", "Light", "Deep", "REM")

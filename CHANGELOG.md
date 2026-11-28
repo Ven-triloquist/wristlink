@@ -1,0 +1,32 @@
+# Changelog
+
+## 0.8.0
+- New look: tabs for **Today**, **Watch** and **Settings**, with WristLink's own colours in light and dark mode
+- Today dashboard: step ring with your daily goal, and tiles for heart rate, sleep, blood oxygen, stress, HRV and breathing
+- Watch page: battery ring, connection status, setup checklist, notifications, calls and quiet hours in one place
+- Settings: daily step goal, sync now, about
+- Proper releases: one GitHub release per version, smaller optimised APK
+
+## 0.7.0
+- Health data from the watch: steps, distance, calories, heart rate, sleep stages, SpO2, stress, HRV, breathing rate
+- Health screen with a day picker and charts
+
+## 0.6.0
+- Music control from the watch (play/pause, next, previous, volume) with title and artist on the watch
+- Find phone from the watch
+- Watch icons for Messenger, Facebook, LinkedIn and Snapchat
+
+## 0.5.0
+- Material 3 interface and an app icon
+
+## 0.4.0
+- Icon tour, per-app watch icons, quiet hours, incoming-call forwarding, savable log
+
+## 0.3.0
+- Background forwarding of notifications from apps you choose
+
+## 0.2.0
+- First notification sent from WristLink to the watch
+
+## 0.1.0
+- First connection to the watch

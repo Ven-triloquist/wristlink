@@ -3,7 +3,7 @@
 An ad-free Android companion app for IDO-based smartwatches (tested with the Fitpolo AR-01),
 as an alternative to the official VeryFit app.
 
-**Status: early test build.** Working so far:
+**Status: early version (0.x).** Working so far:
 - forwarding notifications from apps you choose to the watch, in the background, with auto-reconnect
 - per-app watch icons (long-press an app in the picker), plus an "icon tour" to find which ID is which app
 - quiet hours, and optional forwarding of incoming calls
@@ -18,14 +18,14 @@ Not yet: weather, alarms, do-not-disturb, camera, quick replies.
 
 Not affiliated with Fitpolo, IDO or VeryFit.
 
-## Test build
-1. Download `wristlink-test.apk` from the **test-build** release (Releases page) on your phone and install it.
-2. Force-stop VeryFit (Settings → Apps → VeryFit → Force stop) so it isn't using the watch.
-3. Open WristLink, allow the Bluetooth permission, tap **Connect**.
-4. Try **Get status**, **Get MAC**, **Set time**. Use **Copy log** to share the results.
+## Install
+1. On your phone, open the **latest release** on the Releases page and download `WristLink-<version>.apk`.
+2. Install it (allow installing from your browser when Android asks). New versions install over the old one.
+3. In WristLink: allow Bluetooth, open the **Watch** tab, allow notification access, and switch on notifications.
+4. Turn off VeryFit's notification access, or notifications arrive twice.
 
-The watch must already be paired with the phone (pairing it through VeryFit is fine).
-The watch accepts only one paired device and refuses commands from devices that aren't paired.
+The watch must already be paired with the phone (pairing it once through VeryFit is fine).
+See `CHANGELOG.md` for what changed in each version.
 
 ## Protocol notes (so far)
 Decoded from Bluetooth HCI snoop captures of the official app.
@@ -70,5 +70,6 @@ over everything after the `0x33` except the CRC. Frames longer than 243 bytes co
 | `0x4001` | Music file list (sub-command `10`) |
 
 ## Building
-GitHub Actions builds the debug APK on every push to `main` (see `.github/workflows/build.yml`).
-Locally: JDK 17 + Android SDK 35, then `gradle assembleDebug`.
+GitHub Actions builds a signed, optimised release APK on every push to `main` and publishes it as release `v<versionName>`
+(see `.github/workflows/build.yml`). Bump `versionCode`/`versionName` in `app/build.gradle.kts` and add a `CHANGELOG.md` entry for a new release.
+Locally: JDK 17 + Android SDK 35, then `gradle assembleRelease` (or `assembleDebug`).

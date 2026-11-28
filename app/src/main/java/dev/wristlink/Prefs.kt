@@ -77,6 +77,11 @@ object Prefs {
         return if (s <= e) m in s until e else m >= s || m < e // window may run past midnight
     }
 
+    // ---- health ----
+
+    fun stepGoal(c: Context) = sp(c).getInt("stepGoal", 8000)
+    fun setStepGoal(c: Context, steps: Int) = sp(c).edit().putInt("stepGoal", steps.coerceIn(1000, 50000)).apply()
+
     // ---- calls ----
 
     fun forwardCalls(c: Context) = sp(c).getBoolean("forwardCalls", false)
