@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Needed to list installed apps in the app picker (Android 11+ package visibility). -->
     <queries>
@@ -48,6 +49,14 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <receiver
+            android:name=".FindPhone$StopReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="dev.wristlink.STOP_FIND_PHONE" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".BootReceiver"

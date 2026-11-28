@@ -120,6 +120,7 @@ object WatchLink {
         conn?.send(Ido.setTime(), "set time")
         sendStatus()
         conn?.sendV3(IdoV3.CMD_ICON_LIST, IdoV3.ICON_LIST_REQUEST, "icon list")
+        MusicBridge.attach(app) // also tells the watch the phone's volume
         main.removeCallbacks(poll)
         main.postDelayed(poll, POLL_MS)
     }
@@ -129,9 +130,13 @@ object WatchLink {
         v3Buffer = null
         main.removeCallbacks(poll)
         stopIconTour()
+        MusicBridge.detach()
         setState(State.DISCONNECTED)
         if (keepConnected) scheduleRetry()
     }
+
+    /** Events the watch sends on its own around connecting; harmless, acked automatically. */
+    private val routineEvents = setOf<Byte>(0x18, 0x37, 0x38, 0x39, 0x3A)
 
     private fun onValue(v: ByteArray) {
         when {
@@ -141,10 +146,19 @@ object WatchLink {
                 if (SystemClock.elapsedRealtime() - lastStatusSentAt > 3_000) otherAppSeen()
                 changed()
             }
+            Ido.isFindPhone(v) -> FindPhone.toggle(app)
+            Ido.isMusicButton(v) -> MusicBridge.onWatchButton(v)
+            Ido.isCameraButton(v) -> log("Camera button on the watch (not supported yet)")
             Ido.isEvent(v) && v[2] == Ido.EVENT_ICON_MISSING -> Unit // explained in the line above
+            Ido.isEvent(v) && v[2] in routineEvents -> Unit
+            Ido.isEvent(v) && v[2] == 0x00.toByte() -> Unit // "a watch setting changed"
             Ido.isEvent(v) -> log("WATCH EVENT 0x%02x (unknown so far; note what you just did on the watch)".format(v[2]))
             v.isNotEmpty() && v[0] == 0x33.toByte() -> collectV3(v)
         }
+    }
+
+    fun sendV3(command: Int, payload: ByteArray, label: String) = main.post {
+        conn?.sendV3(command, payload, label)
     }
 
     private fun sendStatus() {

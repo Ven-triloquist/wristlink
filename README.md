@@ -11,7 +11,10 @@ as an alternative to the official VeryFit app.
 - a log of everything the watch sends (also while the official app uses it), savable to Downloads
 - test tools: send known commands or raw hex
 
-Not yet: health data (steps, heart rate, sleep), weather, alarms, find phone / music / camera control.
+- music control from the watch (play/pause, next, previous, volume) with title and artist on the watch
+- find phone from the watch
+
+Not yet: health data (steps, heart rate, sleep), weather, alarms, do-not-disturb, camera, quick replies.
 
 Not affiliated with Fitpolo, IDO or VeryFit.
 
@@ -42,7 +45,10 @@ Legacy frames are `[cmd][key][data…]`, the watch replies with the same `cmd ke
 | `02 04` | MAC address |
 | `02 f0` | Max packet size (244) |
 | `03 01 yyyy(LE) MM dd hh mm ss wd 00 00 00 00 dc 05` | Set time (weekday 0 = Monday) |
-| `07 40 xx` | Watch event; acknowledge by echoing `07 40 xx` + 14 zero bytes |
+| `07 40 xx …` | Watch event; acknowledge by echoing it, padded to 17 bytes. `07 40 00 00 04` = find phone |
+| `07 01 xx` | Music button: `01` play/pause, `04` previous, `05` next, `0f vv` volume in % |
+| `07 02 xx` | Camera button: `00` open, `01` close |
+| `03 e3 max cur` | Tell the watch the phone's media volume (steps) |
 | `33 da ad …` | "V3" framed messages (notifications, weather, music list, …), see below |
 
 ### V3 frames
@@ -54,6 +60,11 @@ over everything after the `0x33` except the CRC. Frames longer than 243 bytes co
 |---|---|
 | `0x0060` | Phone notification: `01 01 00 01 notifyType(u16) msgId(u32) contactLen(u16) phoneLen(u16) msgLen(u16) 01 appNameLen 02` + app name + contact + message (UTF-8). `notifyType` picks the icon (WhatsApp = `0x038d`). The watch replies `01 00` |
 | `0x003c` | Icon list: request `00 00 00 03 00 00`; reply has a count at byte 4, then per icon `notifyType(u16) flag flag` |
+| `0x000a` | Now playing: `status(1=playing,2=paused) pos(u16 s) len(u16 s) titleLen(u16) title[64] artistLen(u16) artist[64]` |
+| `0x0004` | Health data sync, per data type (`00 tt …` request, `01 tt …` done) |
+| `0x000e` / `0x000f` | Set / read alarms (10 × 34-byte records) |
+| `0x0011` | Quick-reply texts |
+| `0x003a` | Weather (today, hourly, 7-day) |
 | `0x003b` | Weather / world clock for several cities |
 | `0x4001` | Music file list (sub-command `10`) |
 

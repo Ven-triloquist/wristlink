@@ -11,10 +11,21 @@ object Prefs {
     private val KNOWN_ICONS = mapOf(
         "com.whatsapp" to 0x038D,
         "com.whatsapp.w4b" to 0x038D,
+        "com.facebook.orca" to 0x06B0,     // Messenger
+        "com.facebook.katana" to 0x076A,   // Facebook
+        "com.facebook.lite" to 0x076A,
+        "com.linkedin.android" to 0x08DE,
+        "com.snapchat.android" to 0x08EE,
     )
 
     /** Human names for icon IDs we've identified. */
-    private val ICON_NAMES = mapOf(0x038D to "WhatsApp")
+    private val ICON_NAMES = mapOf(
+        0x038D to "WhatsApp",
+        0x06B0 to "Messenger",
+        0x076A to "Facebook",
+        0x08DE to "LinkedIn",
+        0x08EE to "Snapchat",
+    )
 
     fun iconName(id: Int): String? = ICON_NAMES[id]
 

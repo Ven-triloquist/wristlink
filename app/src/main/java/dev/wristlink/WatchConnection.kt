@@ -149,7 +149,7 @@ class WatchConnection(
         override fun onCharacteristicChanged(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) {
             val note = Ido.describe(value)
             log("← [${short(ch.uuid)}] ${value.hex()}" + if (note != null) "\n     = $note" else "")
-            if (ch.uuid == Ido.NOTIFY && Ido.isEvent(value)) send(Ido.ackEvent(value[2]), "ack")
+            if (ch.uuid == Ido.NOTIFY && Ido.isEvent(value)) send(Ido.ackEvent(value), "ack")
             if (ch.uuid == Ido.NOTIFY) main.post { onValue(value) }
         }
     }

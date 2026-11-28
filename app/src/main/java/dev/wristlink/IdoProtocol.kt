@@ -50,7 +50,24 @@ object Ido {
 
     /** The watch reports events as 07 40 xx; the official app acks by echoing with 14 zero bytes. */
     fun isEvent(b: ByteArray) = b.size >= 3 && b[0] == 0x07.toByte() && b[1] == 0x40.toByte()
-    fun ackEvent(key: Byte) = byteArrayOf(0x07, 0x40, key) + ByteArray(14)
+
+    /** Ack = the event echoed back, padded to 17 bytes (what the official app sends). */
+    fun ackEvent(event: ByteArray) = event.copyOf(17)
+
+    /** 07 40 00 00 04: the watch's "find phone" button. */
+    fun isFindPhone(b: ByteArray) = isEvent(b) && b.size >= 5 && b[2] == 0x00.toByte() && b[4] == 0x04.toByte()
+
+    // ---- watch buttons: 07 01 = music, 07 02 = camera ----
+    const val MUSIC_PLAY_PAUSE: Byte = 0x01
+    const val MUSIC_PREVIOUS: Byte = 0x04
+    const val MUSIC_NEXT: Byte = 0x05
+    const val MUSIC_VOLUME: Byte = 0x0F // followed by the volume in percent
+
+    fun isMusicButton(b: ByteArray) = b.size >= 3 && b[0] == 0x07.toByte() && b[1] == 0x01.toByte()
+    fun isCameraButton(b: ByteArray) = b.size >= 3 && b[0] == 0x07.toByte() && b[1] == 0x02.toByte()
+
+    /** Tells the watch the phone's media volume: 03 e3 | max steps | current step. */
+    fun setVolume(max: Int, current: Int) = bytes(0x03, 0xE3, max.coerceIn(0, 255), current.coerceIn(0, 255))
 
     /** Short human-readable note for a reply, where we understand it. */
     fun describe(b: ByteArray): String? {
@@ -115,6 +132,28 @@ object IdoV3 {
         return List(n) { i ->
             val o = 5 + 4 * i
             IconInfo((p[o].toInt() and 0xFF) or ((p[o + 1].toInt() and 0xFF) shl 8), p[o + 3].toInt() == 2)
+        }
+    }
+
+    const val CMD_MUSIC_INFO = 0x000A
+
+    /**
+     * Now-playing info for the watch's music screen (layout from captures):
+     * status (0 none, 1 playing, 2 paused) | position s (u16) | length s (u16)
+     * | title length (u16) | title (64 bytes) | artist length (u16) | artist (64 bytes)
+     */
+    fun musicInfo(status: Int, positionS: Int, lengthS: Int, title: String, artist: String): ByteArray {
+        fun field(s: String): ByteArray {
+            val b = utf8Prefix(s, 63)
+            return Ido.bytes(b.size and 0xFF, 0) + b + ByteArray(64 - b.size)
+        }
+        val pos = positionS.coerceIn(0, 0xFFFF)
+        val len = lengthS.coerceIn(0, 0xFFFF)
+        return Ido.bytes(status, pos and 0xFF, pos shr 8, len and 0xFF, len shr 8).let { head ->
+            val t = field(title)
+            val a = field(artist)
+            // title field = length (2) + 64 bytes; the artist follows the same way
+            head + t + a
         }
     }
 
