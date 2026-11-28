@@ -55,20 +55,108 @@ object Ido {
         val cmd = b[0].toInt() and 0xFF
         val key = b[1].toInt() and 0xFF
         return when {
+            // Byte 7 dropped 59 → 58 over a few hours; byte 12 stayed at 90. Byte 7 is the likelier battery.
             cmd == 0x02 && key == 0x01 && b.size >= 13 ->
-                "status reply; battery probably ${b[12].toInt() and 0xFF}% (unconfirmed)"
+                "status reply; battery probably ${b[7].toInt() and 0xFF}% (unconfirmed)"
             cmd == 0x02 && key == 0x04 && b.size >= 8 ->
                 "MAC " + b.copyOfRange(2, 8).joinToString(":") { "%02X".format(it) }
             cmd == 0x02 && key == 0xF0 && b.size >= 4 ->
                 "max packet ${((b[2].toInt() and 0xFF) shl 8) or (b[3].toInt() and 0xFF)} bytes"
             cmd == 0x03 && key == 0x01 -> "time set OK"
             cmd == 0x07 && key == 0x40 && b.size >= 3 -> "watch event 0x%02x (auto-acked)".format(b[2])
-            cmd == 0x33 -> "V3 frame (not decoded yet)"
+            cmd == 0x33 && b.size >= 10 && b[1] == 0xDA.toByte() && b[2] == 0xAD.toByte() -> {
+                val v3cmd = (b[8].toInt() and 0xFF) or ((b[9].toInt() and 0xFF) shl 8)
+                "V3 reply to command 0x%04x".format(v3cmd) +
+                    if (v3cmd == IdoV3.CMD_NOTIFICATION && b.size >= 14) " (notification; status ${b[12]} ${b[13]})" else ""
+            }
+            cmd == 0x33 -> "V3 continuation"
             else -> null
         }
     }
 
-    private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
+    internal fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
+}
+
+/**
+ * IDO "V3" framed messages, used for notifications, weather, music lists, etc.
+ *
+ * Over the air: 0x33, then the frame. Frame:
+ *   DA AD | DA AD 01 | length (u16 LE, counted from the second DA AD through the CRC)
+ *   | command (u16 LE) | sequence (u16 LE) | payload | CRC (u16 LE)
+ * CRC = CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) over everything after the 0x33
+ * except the CRC itself. Verified against 32 captured frames.
+ * Frames longer than one packet continue in packets that start with 0x33 only.
+ */
+object IdoV3 {
+    const val CMD_NOTIFICATION = 0x0060
+    private var seq = 1
+
+    fun packets(command: Int, payload: ByteArray, maxPacket: Int = 244): List<ByteArray> {
+        val frameLen = 2 + 1 + 2 + 2 + 2 + payload.size + 2 // DAAD, 01, len, cmd, seq, payload, crc
+        val s = seq; seq = (seq + 1) and 0xFFFF
+        val body = Ido.bytes(
+            0xDA, 0xAD, 0xDA, 0xAD, 0x01,
+            frameLen and 0xFF, (frameLen shr 8) and 0xFF,
+            command and 0xFF, (command shr 8) and 0xFF,
+            s and 0xFF, (s shr 8) and 0xFF,
+        ) + payload
+        val crc = crc16CcittFalse(body)
+        val full = body + Ido.bytes(crc and 0xFF, (crc shr 8) and 0xFF)
+
+        val out = mutableListOf<ByteArray>()
+        var pos = 0
+        while (pos < full.size) {
+            val n = minOf(maxPacket - 1, full.size - pos)
+            out += byteArrayOf(0x33) + full.copyOfRange(pos, pos + n)
+            pos += n
+        }
+        return out
+    }
+
+    /**
+     * Phone notification, layout copied from a captured WhatsApp message:
+     * 01 01 00 01 | app id (u16 LE, 0x038d for WhatsApp) | 00 00 00 00
+     * | title length (u16 LE) | 00 00 | message length (u16 LE) | 01 | app-name length (u8) | 02
+     * | app name | title | message   (all UTF-8)
+     * Meaning of the fixed bytes is not known yet; they are sent as captured.
+     */
+    fun notification(app: String, title: String, message: String, appId: Int = 0x038D): ByteArray {
+        val a = app.toByteArray(Charsets.UTF_8).take(32).toByteArray()
+        val t = utf8Prefix(title, 64)
+        val m = utf8Prefix(message, 150)
+        return Ido.bytes(
+            0x01, 0x01, 0x00, 0x01,
+            appId and 0xFF, (appId shr 8) and 0xFF,
+            0x00, 0x00, 0x00, 0x00,
+            t.size and 0xFF, (t.size shr 8) and 0xFF,
+            0x00, 0x00,
+            m.size and 0xFF, (m.size shr 8) and 0xFF,
+            0x01, a.size, 0x02,
+        ) + a + t + m
+    }
+
+    /** UTF-8 bytes of [s], cut at a character boundary so the watch never gets half a character. */
+    private fun utf8Prefix(s: String, maxBytes: Int): ByteArray {
+        val sb = StringBuilder()
+        var used = 0
+        var i = 0
+        while (i < s.length) {
+            val cp = s.codePointAt(i)
+            val len = String(Character.toChars(cp)).toByteArray(Charsets.UTF_8).size
+            if (used + len > maxBytes) break
+            sb.appendCodePoint(cp); used += len; i += Character.charCount(cp)
+        }
+        return sb.toString().toByteArray(Charsets.UTF_8)
+    }
+
+    fun crc16CcittFalse(data: ByteArray): Int {
+        var crc = 0xFFFF
+        for (byte in data) {
+            crc = crc xor ((byte.toInt() and 0xFF) shl 8)
+            repeat(8) { crc = if (crc and 0x8000 != 0) ((crc shl 1) xor 0x1021) and 0xFFFF else (crc shl 1) and 0xFFFF }
+        }
+        return crc
+    }
 }
 
 fun ByteArray.hex(): String = joinToString(" ") { "%02x".format(it) }

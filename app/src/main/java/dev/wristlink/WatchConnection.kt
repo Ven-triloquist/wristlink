@@ -63,7 +63,17 @@ class WatchConnection(
         }
     }
 
+    /** Sends a V3 frame, split into packets that fit the 244-byte limit. */
+    fun sendV3(command: Int, payload: ByteArray, label: String) {
+        val packets = IdoV3.packets(command, payload)
+        packets.forEachIndexed { i, p ->
+            send(p, if (packets.size > 1) "$label ${i + 1}/${packets.size}" else label)
+        }
+    }
+
     // ---- queue ----
+
+    private var current: String? = null
 
     private fun enqueue(name: String, op: () -> Boolean) {
         main.post { ops.addLast(name to op); next() }
@@ -73,6 +83,7 @@ class WatchConnection(
         if (busy) return
         val (name, op) = ops.removeFirstOrNull() ?: return
         busy = true
+        current = name
         val gen = ++opGeneration
         val started = try { op() } catch (e: Exception) { log("Error in $name: ${e.message}"); false }
         if (!started) {
@@ -121,7 +132,10 @@ class WatchConnection(
         }
 
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
-            log("MTU $mtu (status $status)"); opDone()
+            // Android 14+ also negotiates the MTU on its own; only our own request completes a queued op.
+            main.post {
+                if (busy && current == "request MTU") { log("MTU $mtu (status $status)"); busy = false; next() }
+            }
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {

@@ -36,7 +36,18 @@ Legacy frames are `[cmd][key][data…]`, the watch replies with the same `cmd ke
 | `02 f0` | Max packet size (244) |
 | `03 01 yyyy(LE) MM dd hh mm ss wd 00 00 00 00 dc 05` | Set time (weekday 0 = Monday) |
 | `07 40 xx` | Watch event; acknowledge by echoing `07 40 xx` + 14 zero bytes |
-| `33 da ad …` | "V3" framed messages (weather, music list, …); checksum not yet identified |
+| `33 da ad …` | "V3" framed messages (notifications, weather, music list, …), see below |
+
+### V3 frames
+Over the air: `0x33`, then `DA AD | DA AD 01 | len u16 | cmd u16 | seq u16 | payload | crc u16` (all little-endian).
+`len` counts from the second `DA AD` through the CRC. The CRC is CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF)
+over everything after the `0x33` except the CRC. Frames longer than 243 bytes continue in packets that start with `0x33` only.
+
+| V3 cmd | Meaning |
+|---|---|
+| `0x0060` | Phone notification: `01 01 00 01 appId(u16) 00×4 titleLen(u16) 00 00 msgLen(u16) 01 appNameLen 02` + app name + title + message (UTF-8). WhatsApp appId = `0x038d`. The watch replies `01 00` |
+| `0x003b` | Weather / world clock for several cities |
+| `0x4001` | Music file list (sub-command `10`) |
 
 ## Building
 GitHub Actions builds the debug APK on every push to `main` (see `.github/workflows/build.yml`).

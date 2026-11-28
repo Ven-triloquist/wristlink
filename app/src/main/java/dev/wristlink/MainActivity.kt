@@ -69,6 +69,20 @@ class MainActivity : Activity() {
             cmd("Set time") { watch.send(Ido.setTime(), "set time") },
         ))
 
+        val notifText = EditText(this).apply {
+            hint = "test message"
+            setText("Hello from WristLink 👋")
+            inputType = InputType.TYPE_CLASS_TEXT
+        }
+        val notifBtn = cmd("Test notification") {
+            val msg = notifText.text.toString().ifBlank { "Hello from WristLink" }
+            watch.sendV3(IdoV3.CMD_NOTIFICATION, IdoV3.notification("WristLink", "Test", msg), "notification")
+        }
+        root.addView(LinearLayout(this).apply {
+            addView(notifText, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(notifBtn, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        })
+
         val raw = EditText(this).apply {
             hint = "raw hex, e.g. 02 01"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
