@@ -1,0 +1,148 @@
+package dev.wristlink.health
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import dev.wristlink.WatchLink
+import java.time.LocalDate
+import java.util.concurrent.Executors
+
+/**
+ * Pulls health data from the watch, the way the official app does (V3 0x0005 + 0x0004):
+ *   0x0005 with "what I already have" per type, then per type:
+ *   00 <type> <flag> <offset u16>  → one reply per stored day (today first)
+ *   01 <type> <flag> 00 00         → "done with this type"
+ * Offsets count today's records already received; reading doesn't delete anything on the
+ * watch, except sleep, which the watch hands out once.
+ */
+@SuppressLint("StaticFieldLeak")
+object HealthSync {
+    const val CMD_DATA = 0x0004
+    const val CMD_START = 0x0005
+
+    /** Order and flags as used by the official app. Types without an offset use flag 0. */
+    private val ORDER = listOf(0x01, 0x02, 0x06, 0x07, 0x08, 0x09, 0x0D, 0x0E, 0x0F, 0x10, 0x03)
+    private val NO_OFFSET = setOf(0x06, 0x07, 0x0D)
+    private val WITH_OFFSET = ORDER.filter { it !in NO_OFFSET }
+
+    private lateinit var app: Context
+    private val main = Handler(Looper.getMainLooper())
+    private val io = Executors.newSingleThreadExecutor()
+    private val queue = ArrayDeque<Int>()
+    private var current = -1
+    private var requestedOffset = 0
+    private var stored = 0
+
+    var running = false
+        private set
+
+    /** Called after a sync finished and data was stored. */
+    var onUpdated: (() -> Unit)? = null
+
+    private fun prefs() = app.getSharedPreferences("health_sync", Context.MODE_PRIVATE)
+
+    fun lastSync(ctx: Context): Long = ctx.getSharedPreferences("health_sync", Context.MODE_PRIVATE).getLong("last", 0)
+
+    private fun offset(type: Int): Int {
+        if (type in NO_OFFSET) return 0
+        val p = prefs()
+        return if (p.getLong("day_$type", -1) == LocalDate.now().toEpochDay()) p.getInt("off_$type", 0) else 0
+    }
+
+    fun start(ctx: Context) {
+        app = ctx.applicationContext
+        if (running || WatchLink.state != WatchLink.State.CONNECTED) return
+        running = true
+        stored = 0
+        queue.clear(); queue.addAll(ORDER)
+        WatchLink.log("Health sync started")
+        // 32 slots of (type, offset u32); unused slots stay zero.
+        val summary = ByteArray(160)
+        WITH_OFFSET.forEachIndexed { i, t ->
+            val o = offset(t)
+            summary[5 * i] = t.toByte()
+            summary[5 * i + 1] = (o and 0xFF).toByte()
+            summary[5 * i + 2] = (o shr 8).toByte()
+        }
+        WatchLink.sendV3(CMD_START, summary, "health sync")
+        armTimeout()
+    }
+
+    /** V3 replies routed here by WatchLink. */
+    fun onReply(cmd: Int, p: ByteArray) {
+        if (!running) return
+        when {
+            cmd == CMD_START -> next()
+            cmd == CMD_DATA && p.isNotEmpty() && p[0] == 0.toByte() -> onData(p)
+            cmd == CMD_DATA && p.isNotEmpty() && p[0] == 1.toByte() -> next()
+        }
+    }
+
+    private fun next() {
+        main.removeCallbacks(settle)
+        val t = queue.removeFirstOrNull() ?: return finish()
+        current = t
+        requestedOffset = offset(t)
+        val flag = if (t in NO_OFFSET) 0 else 1
+        WatchLink.sendV3(CMD_DATA, byteArrayOf(0, t.toByte(), flag.toByte(), (requestedOffset and 0xFF).toByte(), (requestedOffset shr 8).toByte()), "health %02x".format(t))
+        armTimeout()
+    }
+
+    private fun onData(p: ByteArray) {
+        val r = HealthParser.parse(p)
+        if (r != null && r.type == current) {
+            // Remember how far today's records go, so the next sync only gets new ones.
+            if (current !in NO_OFFSET && r.day == LocalDate.now()) {
+                val newOffset = if (current == HealthParser.STEPS) r.count else requestedOffset + r.count
+                prefs().edit().putInt("off_$current", newOffset).putLong("day_$current", r.day.toEpochDay()).apply()
+            }
+            io.execute {
+                val rows = HealthDb.get(app).store(r)
+                main.post { stored += rows }
+            }
+        }
+        // More days may follow for the same type; ack once they stop coming.
+        main.removeCallbacks(settle)
+        main.postDelayed(settle, 900)
+        armTimeout()
+    }
+
+    private val settle = Runnable {
+        val t = current
+        val flag = if (t in NO_OFFSET) 0 else 1
+        WatchLink.sendV3(CMD_DATA, byteArrayOf(1, t.toByte(), flag.toByte(), 0, 0), "health %02x done".format(t))
+    }
+
+    private fun armTimeout() {
+        main.removeCallbacks(timeout)
+        main.postDelayed(timeout, 8_000)
+    }
+
+    private val timeout = Runnable {
+        WatchLink.log("Health sync: no answer for type %02x, skipping".format(current))
+        next()
+    }
+
+    private fun finish() {
+        main.removeCallbacks(timeout)
+        main.removeCallbacks(settle)
+        running = false
+        current = -1
+        io.execute {
+            main.post {
+                prefs().edit().putLong("last", System.currentTimeMillis()).apply()
+                WatchLink.log("Health sync done ($stored records)")
+                onUpdated?.invoke()
+            }
+        }
+    }
+
+    fun cancel() {
+        if (!running) return
+        main.removeCallbacks(timeout)
+        main.removeCallbacks(settle)
+        queue.clear()
+        running = false
+    }
+}

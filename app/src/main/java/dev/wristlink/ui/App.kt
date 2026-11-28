@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import dev.wristlink.WatchLink
+import dev.wristlink.health.HealthSync
 
 /** Material You colours from the phone's wallpaper (Android 12+, so always available here). */
 @Composable
@@ -24,7 +25,7 @@ fun WristLinkTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = scheme, content = content)
 }
 
-enum class Screen { HOME, APPS, ADVANCED }
+enum class Screen { HOME, APPS, ADVANCED, HEALTH }
 
 @Composable
 fun WristLinkApp(resumeTick: Int) {
@@ -33,7 +34,11 @@ fun WristLinkApp(resumeTick: Int) {
     DisposableEffect(Unit) {
         val listener: () -> Unit = { linkTick++ }
         WatchLink.addListener(listener)
-        onDispose { WatchLink.removeListener(listener) }
+        HealthSync.onUpdated = listener
+        onDispose {
+            WatchLink.removeListener(listener)
+            HealthSync.onUpdated = null
+        }
     }
     var localTick by remember { mutableIntStateOf(0) }
     val refresh = linkTick + resumeTick + localTick
@@ -46,5 +51,6 @@ fun WristLinkApp(resumeTick: Int) {
         Screen.HOME -> HomeScreen(refresh, changed, onOpen = { screen = it })
         Screen.APPS -> AppsScreen(onBack = { screen = Screen.HOME; changed() })
         Screen.ADVANCED -> AdvancedScreen(refresh, onBack = { screen = Screen.HOME })
+        Screen.HEALTH -> HealthScreen(refresh, onBack = { screen = Screen.HOME })
     }
 }

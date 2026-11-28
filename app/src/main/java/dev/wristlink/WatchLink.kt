@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import dev.wristlink.health.HealthSync
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -123,7 +124,19 @@ object WatchLink {
         MusicBridge.attach(app) // also tells the watch the phone's volume
         main.removeCallbacks(poll)
         main.postDelayed(poll, POLL_MS)
+        main.removeCallbacks(healthTimer)
+        main.postDelayed(healthTimer, 4_000) // let the connect burst finish first
     }
+
+    /** Health data sync shortly after connecting, then every 30 minutes. */
+    private val healthTimer = object : Runnable {
+        override fun run() {
+            HealthSync.start(app)
+            main.postDelayed(this, HEALTH_SYNC_MS)
+        }
+    }
+
+    fun syncHealthNow() = main.post { HealthSync.start(app) }
 
     private fun onClosed() {
         conn = null
@@ -131,6 +144,8 @@ object WatchLink {
         main.removeCallbacks(poll)
         stopIconTour()
         MusicBridge.detach()
+        main.removeCallbacks(healthTimer)
+        HealthSync.cancel()
         setState(State.DISCONNECTED)
         if (keepConnected) scheduleRetry()
     }
@@ -194,6 +209,7 @@ object WatchLink {
         val distance = (seq - IdoV3.lastSeq) and 0xFFFF
         val ours = distance == 0 || distance > 0xFFFF - 50
         if (!ours) { otherAppSeen(); return }
+        HealthSync.onReply(cmd, payload)
         if (cmd == IdoV3.CMD_ICON_LIST) {
             val list = IdoV3.parseIconList(payload)
             if (list != null) {
@@ -282,5 +298,6 @@ object WatchLink {
     private const val RETRY_MAX = 60_000L
     private const val POLL_MS = 5 * 60_000L
     private const val TOUR_STEP_MS = 6_000L
+    private const val HEALTH_SYNC_MS = 30 * 60_000L
     private const val MAX_LOG_LINES = 3000
 }

@@ -12,8 +12,8 @@ android {
         applicationId = "dev.wristlink"
         minSdk = 33
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.6.0-test"
+        versionCode = 8
+        versionName = "0.7.0-test"
     }
 
     // CI signs test builds with a fixed key (GitHub secrets) so updates install over each other.

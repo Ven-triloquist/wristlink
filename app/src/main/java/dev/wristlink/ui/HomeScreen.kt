@@ -60,7 +60,7 @@ import dev.wristlink.WatchLink
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, onOpen: (Screen) -> Unit) {
+fun HomeScreen(refresh: Int, changed: () -> Unit, onOpen: (Screen) -> Unit) {
     val ctx = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { changed() }
 
@@ -83,6 +83,7 @@ fun HomeScreen(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, 
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { StatusCard(forwarding) }
+            item { TodayHealthCard(refresh) { onOpen(Screen.HEALTH) } }
 
             if (!hasBluetooth || !hasAccess || veryFit || (forwarding && !Setup.hasPostNotifications(ctx))) {
                 item {

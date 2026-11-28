@@ -10,11 +10,11 @@ as an alternative to the official VeryFit app.
 - setting the watch clock on every connect, and reading the battery level
 - a log of everything the watch sends (also while the official app uses it), savable to Downloads
 - test tools: send known commands or raw hex
-
 - music control from the watch (play/pause, next, previous, volume) with title and artist on the watch
 - find phone from the watch
+- health data synced from the watch and stored on the phone: steps, distance, calories, heart rate, sleep stages, SpO2, stress, HRV, breathing rate
 
-Not yet: health data (steps, heart rate, sleep), weather, alarms, do-not-disturb, camera, quick replies.
+Not yet: weather, alarms, do-not-disturb, camera, quick replies.
 
 Not affiliated with Fitpolo, IDO or VeryFit.
 
@@ -61,7 +61,8 @@ over everything after the `0x33` except the CRC. Frames longer than 243 bytes co
 | `0x0060` | Phone notification: `01 01 00 01 notifyType(u16) msgId(u32) contactLen(u16) phoneLen(u16) msgLen(u16) 01 appNameLen 02` + app name + contact + message (UTF-8). `notifyType` picks the icon (WhatsApp = `0x038d`). The watch replies `01 00` |
 | `0x003c` | Icon list: request `00 00 00 03 00 00`; reply has a count at byte 4, then per icon `notifyType(u16) flag flag` |
 | `0x000a` | Now playing: `status(1=playing,2=paused) pos(u16 s) len(u16 s) titleLen(u16) title[64] artistLen(u16) artist[64]` |
-| `0x0004` | Health data sync, per data type (`00 tt …` request, `01 tt …` done) |
+| `0x0005` | Health sync start: 32 × (type, offset u32) the phone already has |
+| `0x0004` | Health data per type: request `00 tt flag offset(u16)`, one reply per stored day (today first), then `01 tt flag 00 00`. Types: 01 SpO2, 02 stress, 03 heart rate (5 s), 07 sleep, 08 steps (15-min slots), 0e breathing, 10 HRV. Layouts in `health/HealthParser.kt` |
 | `0x000e` / `0x000f` | Set / read alarms (10 × 34-byte records) |
 | `0x0011` | Quick-reply texts |
 | `0x003a` | Weather (today, hourly, 7-day) |
