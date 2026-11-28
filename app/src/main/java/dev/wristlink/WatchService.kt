@@ -20,6 +20,19 @@ class WatchService : Service() {
         private const val CHANNEL = "link"
         private const val NOTIFICATION_ID = 1
 
+        /** True while the service is running (it holds the background connection). */
+        @Volatile var running = false
+            private set
+
+        /** Starts the background link if forwarding is on but the service isn't running (e.g. after an app update). */
+        fun ensureRunning(ctx: Context) {
+            if (Prefs.forwarding(ctx) && !running) {
+                WatchLink.init(ctx)
+                WatchLink.log("Background link wasn't running; starting it")
+                start(ctx)
+            }
+        }
+
         fun start(ctx: Context) {
             try {
                 ctx.startForegroundService(Intent(ctx, WatchService::class.java))
@@ -51,6 +64,7 @@ class WatchService : Service() {
             stopSelf()
             return
         }
+        running = true
         WatchLink.addListener(onChange)
         WatchLink.keepConnected = true
         WatchLink.log("Background link started")
@@ -60,6 +74,7 @@ class WatchService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
 
     override fun onDestroy() {
+        running = false
         WatchLink.removeListener(onChange)
         WatchLink.log("Background link stopped")
         WatchLink.disconnect()

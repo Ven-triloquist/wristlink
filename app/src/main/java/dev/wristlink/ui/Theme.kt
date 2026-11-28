@@ -86,6 +86,18 @@ object MetricColors {
     val battery = Color(0xFF2FBF71)
 }
 
+/** Vivid two- or three-stop gradients for the filled dashboard cards (white text on top). */
+object Gradients {
+    val activity = listOf(Color(0xFFFF9A3C), Color(0xFFFF4F6D), Color(0xFFE8457F))
+    val heart = listOf(Color(0xFFFF5A78), Color(0xFFE11D48))
+    val sleep = listOf(Color(0xFF9B7BFF), Color(0xFF5B3FD6))
+    val spo2 = listOf(Color(0xFF2BC0F5), Color(0xFF2563EB))
+    val stress = listOf(Color(0xFFFFC233), Color(0xFFF7781F))
+    val hrv = listOf(Color(0xFF1FD1AE), Color(0xFF0E9F7E))
+    val breathing = listOf(Color(0xFF4FD8F0), Color(0xFF0EA5C9))
+    val watch = listOf(Color(0xFF3A7BF2), Color(0xFF6A5CFF), Color(0xFF9B4DFF))
+}
+
 private val AppTypography = Typography().let { t ->
     t.copy(
         displaySmall = t.displaySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),

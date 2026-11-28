@@ -10,6 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,15 +64,15 @@ fun WristLinkApp(resumeTick: Int) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                     NavigationBarItem(
                         selected = tab == Tab.TODAY, onClick = { tab = Tab.TODAY },
-                        icon = { Icon(Icons.Filled.Favorite, null) }, label = { Text("Today") },
+                        icon = { Icon(Icons.Filled.Favorite, null) }, label = { Text("Today") }, colors = navColors(),
                     )
                     NavigationBarItem(
                         selected = tab == Tab.WATCH, onClick = { tab = Tab.WATCH },
-                        icon = { Icon(painterResource(R.drawable.ic_watch), null, Modifier.size(24.dp)) }, label = { Text("Watch") },
+                        icon = { Icon(painterResource(R.drawable.ic_watch), null, Modifier.size(24.dp)) }, label = { Text("Watch") }, colors = navColors(),
                     )
                     NavigationBarItem(
                         selected = tab == Tab.SETTINGS, onClick = { tab = Tab.SETTINGS },
-                        icon = { Icon(Icons.Filled.Settings, null) }, label = { Text("Settings") },
+                        icon = { Icon(Icons.Filled.Settings, null) }, label = { Text("Settings") }, colors = navColors(),
                     )
                 }
             },
@@ -85,3 +86,10 @@ fun WristLinkApp(resumeTick: Int) {
         }
     }
 }
+
+@Composable
+private fun navColors() = NavigationBarItemDefaults.colors(
+    indicatorColor = MaterialTheme.colorScheme.primary,
+    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+    selectedTextColor = MaterialTheme.colorScheme.primary,
+)

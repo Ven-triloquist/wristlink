@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1
+- Much more colourful: a bright activity card, and each measurement in its own colour gradient with icons
+- Watch page with a colour header, battery ring and a "Connect now" button
+- Fix: after an update the app stayed on "Searching for the watch" because the background connection didn't restart. It now restarts when you open the app and right after an update
+
 ## 0.8.0
 - New look: tabs for **Today**, **Watch** and **Settings**, with WristLink's own colours in light and dark mode
 - Today dashboard: step ring with your daily goal, and tiles for heart rate, sleep, blood oxygen, stress, HRV and breathing

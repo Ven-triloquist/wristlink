@@ -26,6 +26,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // The app is in the foreground here, so Android allows (re)starting the background link.
+        WatchService.ensureRunning(this)
         resumeTick.intValue++
     }
 }

@@ -37,8 +37,8 @@ internal fun hourOf(epochS: Long) = Instant.ofEpochSecond(epochS).atZone(ZoneId.
 
 /** Circular progress ring, like the activity rings in fitness apps. */
 @Composable
-fun ActivityRing(progress: Float, color: Color, modifier: Modifier, stroke: Dp = 14.dp) {
-    val track = color.copy(alpha = 0.16f)
+fun ActivityRing(progress: Float, color: Color, modifier: Modifier, stroke: Dp = 14.dp, trackAlpha: Float = 0.16f) {
+    val track = color.copy(alpha = trackAlpha)
     Canvas(modifier) {
         val w = stroke.toPx()
         val d = size.minDimension - w
@@ -131,13 +131,22 @@ fun LineChart(
 
 /** Sleep stages as one rounded bar, in time order. */
 @Composable
-fun StageBar(stages: List<Pair<Int, Int>>, height: Dp = 22.dp) {
+fun StageBar(stages: List<Pair<Int, Int>>, height: Dp = 22.dp, colorFor: (Int) -> Color = ::stageColor) {
     val total = stages.sumOf { it.second }.coerceAtLeast(1)
     Row(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(height / 3))) {
         stages.forEach { (stage, minutes) ->
-            if (minutes > 0) Box(Modifier.weight(minutes.toFloat() / total).height(height).background(stageColor(stage)))
+            if (minutes > 0) Box(Modifier.weight(minutes.toFloat() / total).height(height).background(colorFor(stage)))
         }
     }
+}
+
+/** Stage colours that read well on the purple sleep tile. */
+fun stageColorOnPurple(stage: Int): Color = when (stage) {
+    1 -> Color(0xFFFFD166)
+    2 -> Color.White.copy(alpha = 0.55f)
+    3 -> Color.White
+    4 -> Color(0xFF7FE3FF)
+    else -> Color.White.copy(alpha = 0.3f)
 }
 
 fun stageColor(stage: Int): Color = when (stage) {

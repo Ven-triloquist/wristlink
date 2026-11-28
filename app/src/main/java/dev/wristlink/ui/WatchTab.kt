@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -55,6 +56,7 @@ import dev.wristlink.Prefs
 import dev.wristlink.R
 import dev.wristlink.Setup
 import dev.wristlink.WatchLink
+import dev.wristlink.WatchService
 
 /** The watch: battery and connection, setup checklist, notifications and what the watch can do. */
 @Composable
@@ -150,41 +152,61 @@ private fun WatchHero(forwarding: Boolean) {
     val state = WatchLink.state
     val battery = WatchLink.battery?.takeIf { state == WatchLink.State.CONNECTED }
     val (label, dot) = when (state) {
-        WatchLink.State.CONNECTED -> "Connected" to MetricColors.battery
+        WatchLink.State.CONNECTED -> "Connected" to Color(0xFF6CF0A4)
         WatchLink.State.CONNECTING -> "Connecting…" to MetricColors.stress
-        WatchLink.State.DISCONNECTED -> (if (forwarding) "Searching for the watch…" else "Not connected") to MaterialTheme.colorScheme.outline
+        WatchLink.State.DISCONNECTED -> (if (forwarding) "Searching for the watch…" else "Not connected") to Color(0xFFFFD166)
     }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(168.dp), contentAlignment = Alignment.Center) {
-                ActivityRing(
-                    (battery ?: 0) / 100f,
-                    if ((battery ?: 100) <= 20) MetricColors.heart else MetricColors.battery,
-                    Modifier.size(168.dp), stroke = 10.dp,
-                )
-                Box(
-                    Modifier.size(120.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
-                    contentAlignment = Alignment.Center,
+    val ctx = LocalContext.current
+    Column {
+        GradientCard(Gradients.watch, onClick = {}, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(172.dp), contentAlignment = Alignment.Center) {
+                    ActivityRing(
+                        (battery ?: 0) / 100f,
+                        if ((battery ?: 100) <= 20) Color(0xFFFFD166) else Color.White,
+                        Modifier.size(172.dp), stroke = 11.dp, trackAlpha = 0.25f,
+                    )
+                    Box(
+                        Modifier.size(124.dp).background(Color.White.copy(alpha = 0.16f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(painterResource(R.drawable.ic_watch), null, Modifier.size(52.dp), tint = Color.White)
+                            if (battery != null) Text("$battery%", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Text(Ido.DEVICE_NAME, style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    Modifier.background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(painterResource(R.drawable.ic_watch), null, Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary)
+                    Box(Modifier.size(9.dp).background(dot, CircleShape))
+                    Spacer(Modifier.width(8.dp))
+                    Text(label, style = MaterialTheme.typography.labelLarge, color = Color.White)
+                }
+                if (state == WatchLink.State.DISCONNECTED) {
+                    Spacer(Modifier.height(14.dp))
+                    androidx.compose.material3.Button(
+                        onClick = {
+                            if (forwarding) WatchService.ensureRunning(ctx)
+                            WatchLink.connect()
+                        },
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = Color.White, contentColor = Gradients.watch.first(),
+                        ),
+                    ) { Text("Connect now") }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Text(Ido.DEVICE_NAME, style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(6.dp))
-            Row(
-                Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(50))
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(8.dp).background(dot, CircleShape))
-                Spacer(Modifier.width(8.dp))
-                Text(label + (battery?.let { " · battery $it%" } ?: ""), style = MaterialTheme.typography.labelLarge)
-            }
         }
+        Spacer(Modifier.height(0.dp))
         if (WatchLink.otherAppActive) {
+            Spacer(Modifier.height(12.dp))
             Row(
-                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.errorContainer).padding(16.dp),
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(20.dp)).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Filled.Warning, null, tint = MaterialTheme.colorScheme.onErrorContainer)
@@ -201,9 +223,12 @@ private fun WatchHero(forwarding: Boolean) {
 
 @Composable
 fun IconBadge(icon: ImageVector?, color: Color, painter: Int? = null) {
-    Box(Modifier.size(40.dp).background(color.copy(alpha = 0.15f), CircleShape), contentAlignment = Alignment.Center) {
-        if (painter != null) Icon(painterResource(painter), null, Modifier.size(22.dp), tint = color)
-        else if (icon != null) Icon(icon, null, Modifier.size(22.dp), tint = color)
+    Box(
+        Modifier.size(40.dp).background(Brush.linearGradient(listOf(color.copy(alpha = 0.85f), color)), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (painter != null) Icon(painterResource(painter), null, Modifier.size(22.dp), tint = Color.White)
+        else if (icon != null) Icon(icon, null, Modifier.size(22.dp), tint = Color.White)
     }
 }
 
