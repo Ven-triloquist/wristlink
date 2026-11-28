@@ -36,10 +36,15 @@ jobs:
           WRISTLINK_KEYSTORE_PASSWORD: ${{ secrets.WRISTLINK_KEYSTORE_PASSWORD }}
         run: gradle assembleDebug --no-daemon --stacktrace
 
+      # Fails the build if the APK isn't signed with the fixed test key
+      # (an APK with another key would refuse to install as an update).
       - name: Check signing certificate
         run: |
-          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep -E "Signer #1 certificate (DN|SHA-256)"
+          set -o pipefail
+          APKSIGNER=$(ls "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/*/apksigner | sort -V | tail -1)
+          echo "apksigner: $APKSIGNER"
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | tee certs.txt
+          grep -qi "542870f99b0113ed7c09db8978a066a270811ab8dc8bc9a0ba8f8b3d0f907ad1" certs.txt
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk wristlink-test.apk
