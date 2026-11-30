@@ -176,6 +176,20 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenMetric: (Metric) -> Unit, o
                 },
             )
         }
+        item {
+            TileRow(
+                {
+                    val s = day.noise
+                    GradientTile(stringResource(R.string.noise), Gradients.noise, icon = R.drawable.ic_volume,
+                        value = s.lastOrNull()?.value?.toString() ?: "–", unit = "dB",
+                        detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.loudest_db, s.maxOf { it.value }),
+                        onClick = { onOpenMetric(Metric.NOISE) }) {
+                        if (s.size > 1) LineChart(s, Color.White, height = 40.dp, fullDay = false, showGrid = false, showDots = false)
+                    }
+                },
+                { Spacer(Modifier.height(0.dp)) },
+            )
+        }
         item { WeekCard(week, Prefs.exerciseGoal(ctx), onOpenExercise) }
         item {
             Text(

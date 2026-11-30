@@ -62,6 +62,7 @@ class DayHealth(
     val stress: List<HealthParser.Sample>,
     val hrv: List<HealthParser.Sample>,
     val breathing: List<HealthParser.Sample>,
+    val noise: List<HealthParser.Sample>,
     val sleep: HealthParser.SleepSession?,
 ) {
     val totalSteps get() = steps.sumOf { it.steps }
@@ -76,7 +77,7 @@ fun loadDay(ctx: Context, day: LocalDate): DayHealth {
     return DayHealth(
         db.steps(day), db.samples(HealthParser.HEART_RATE, day), db.samples(HealthParser.SPO2, day),
         db.samples(HealthParser.STRESS, day), db.samples(HealthParser.HRV, day),
-        db.samples(HealthParser.BREATHING, day), db.sleep(day),
+        db.samples(HealthParser.BREATHING, day), db.samples(HealthParser.NOISE, day), db.sleep(day),
     )
 }
 

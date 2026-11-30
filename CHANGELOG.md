@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0
+- **Noise**: the watch's ambient sound level as a new tile and detail screen, with time spent in loud surroundings (85 dB or more), the loudest moment and how quiet your night was
+- **Alarms**: add, change, switch off and delete the watch's own vibrating alarms (up to 10) from the Watch tab
+
 ## 0.11.0
 - **Watch settings** on the Watch tab: raise to wake on/off, with an optional pause at night
 - **Automatic workout detection**: switch off walk and run detection, so the watch stops asking whether to record a walk

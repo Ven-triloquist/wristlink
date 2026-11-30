@@ -25,6 +25,8 @@ object HealthSync {
     private val ORDER = listOf(0x01, 0x02, 0x06, 0x07, 0x08, 0x09, 0x0D, 0x0E, 0x0F, 0x10, 0x03)
     private val NO_OFFSET = setOf(0x06, 0x07, 0x0D)
     private val WITH_OFFSET = ORDER.filter { it !in NO_OFFSET }
+    /** Types whose replies only make sense from midnight on (no start time in the reply). */
+    private val FULL_DAY = setOf(HealthParser.NOISE)
 
     private lateinit var app: Context
     private val main = Handler(Looper.getMainLooper())
@@ -47,7 +49,7 @@ object HealthSync {
     fun lastSync(ctx: Context): Long = ctx.getSharedPreferences("health_sync", Context.MODE_PRIVATE).getLong("last", 0)
 
     private fun offset(type: Int): Int {
-        if (type in NO_OFFSET) return 0
+        if (type in NO_OFFSET || type in FULL_DAY) return 0
         val p = prefs()
         return if (p.getLong("day_$type", -1) == LocalDate.now().toEpochDay()) p.getInt("off_$type", 0) else 0
     }

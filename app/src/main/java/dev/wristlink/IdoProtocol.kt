@@ -219,6 +219,56 @@ object IdoV3 {
         }
     }
 
+    // ---- alarms: 0x000f read (payload 00), 0x000e write; both 2 header bytes + 10 × 34-byte records ----
+    const val CMD_ALARMS_GET = 0x000F
+    const val CMD_ALARMS_SET = 0x000E
+    const val ALARM_SLOTS = 10
+    private const val ALARM_SIZE = 34
+
+    /**
+     * One alarm record (layout from captures of the official app):
+     * id | 55 in use / aa deleted | type | hour | minute | repeat (bit 0 = on, bit 1 Monday … bit 7 Sunday)
+     * | 4 bytes we keep as the watch sent them (snooze settings) | name (24 bytes, UTF-8).
+     */
+    data class Alarm(
+        val id: Int, val used: Boolean, val hour: Int, val minute: Int, val on: Boolean, val days: Int,
+        val name: String, val type: Int = 0, val extra: ByteArray = byteArrayOf(0x00, 0x0A, 0x00, 0x03),
+    )
+
+    fun parseAlarms(p: ByteArray): List<Alarm>? {
+        if (p.size < 2 + ALARM_SLOTS * ALARM_SIZE) return null
+        return List(ALARM_SLOTS) { i ->
+            val o = 2 + i * ALARM_SIZE
+            fun u(k: Int) = p[o + k].toInt() and 0xFF
+            val nameBytes = p.copyOfRange(o + 10, o + ALARM_SIZE).let { b -> b.copyOf(b.indexOf(0).takeIf { it >= 0 } ?: b.size) }
+            Alarm(
+                id = u(0).takeIf { it in 1..ALARM_SLOTS } ?: (i + 1), used = u(1) == 0x55, type = u(2),
+                hour = u(3).coerceIn(0, 23), minute = u(4).coerceIn(0, 59), on = (u(5) and 1) == 1, days = (u(5) shr 1) and 0x7F,
+                extra = p.copyOfRange(o + 6, o + 10), name = String(nameBytes, Charsets.UTF_8),
+            )
+        }
+    }
+
+    fun alarmsPayload(alarms: List<Alarm>): ByteArray {
+        val out = ByteArray(2 + ALARM_SLOTS * ALARM_SIZE)
+        out[0] = 0; out[1] = ALARM_SLOTS.toByte()
+        for (i in 0 until ALARM_SLOTS) {
+            val a = alarms.getOrNull(i) ?: Alarm(i + 1, false, 0, 0, false, 0, "")
+            val o = 2 + i * ALARM_SIZE
+            out[o] = (i + 1).toByte()
+            out[o + 1] = (if (a.used) 0x55 else 0xAA).toByte()
+            if (a.used) {
+                out[o + 2] = a.type.toByte(); out[o + 3] = a.hour.toByte(); out[o + 4] = a.minute.toByte()
+                out[o + 5] = ((if (a.on) 1 else 0) or ((a.days and 0x7F) shl 1)).toByte()
+                utf8Prefix(a.name, 23).copyInto(out, o + 10)
+            }
+            // Snooze bytes as the official app writes them (it sends 00 for the third one).
+            val e = a.extra.copyOf(4)
+            out[o + 6] = e[0]; out[o + 7] = if (e[1] == 0.toByte()) 0x0A else e[1]; out[o + 8] = 0; out[o + 9] = if (e[3] == 0.toByte()) 0x03 else e[3]
+        }
+        return out
+    }
+
     /** Sequence number of the last frame we built (to tell our replies from another app's). */
     val lastSeq get() = (seq - 1) and 0xFFFF
 

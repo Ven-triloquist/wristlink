@@ -337,4 +337,30 @@
     <string name="sleep_missing_veryfit">Het horloge geeft de slaap van elke nacht maar één keer af, aan de eerste app die erom vraagt nadat je wakker bent. VeryFit is geïnstalleerd en was waarschijnlijk eerder. Haal bij VeryFit de toestemming Apparaten in de buurt weg (of verwijder de app), dan verschijnt de slaap van morgen hier.</string>
     <string name="sleep_missing_other">Het horloge meet slaap alleen als je het in bed draagt, en geeft elke nacht één keer af nadat je wakker bent. Draag het vannacht en synchroniseer ’s ochtends.</string>
     <string name="open_veryfit_settings">Instellingen van VeryFit openen</string>
+
+    <!-- 0.12.0: noise, alarms -->
+    <string name="noise">Geluid</string>
+    <string name="loudest">Hardst</string>
+    <string name="loud_time">85 dB of harder</string>
+    <string name="loudest_db">Hardst %1$d dB</string>
+    <string name="ins_noise_loud">Ongeveer %1$s in een lawaaiige omgeving (85 dB of meer). Lang of vaak blootstaan kan je gehoor beschadigen; oordopjes helpen bij concerten en feesten.</string>
+    <string name="ins_noise_ok">Geen lawaaiige omgeving gemeten (85 dB of meer).</string>
+    <string name="ins_noise_peak_time">Hardst: %1$d dB om %2$s.</string>
+    <string name="ins_noise_peak_day">Hardst: %1$d dB op %2$s.</string>
+    <string name="ins_noise_night_quiet">Rustige nacht: rond %1$d dB tussen middernacht en 6:00.</string>
+    <string name="ins_noise_night_loud">Rond %1$d dB tussen middernacht en 6:00. Onder de 40 dB slaap je het best.</string>
+    <string name="alarms">Wekkers</string>
+    <string name="alarms_detail">Trillende wekkers op het horloge</string>
+    <string name="alarms_none_short">Geen ingesteld</string>
+    <string name="alarms_none">Nog geen wekkers. Tik op Wekker toevoegen; het horloge trilt op dat tijdstip, ook zonder telefoon.</string>
+    <string name="alarms_reading">Wekkers worden van het horloge gelezen…</string>
+    <string name="alarm_add">Wekker toevoegen</string>
+    <string name="alarm_edit">Wekker wijzigen</string>
+    <string name="alarm_repeat">Herhalen op</string>
+    <string name="alarm_once">Eenmalig</string>
+    <string name="alarm_name">Naam (optioneel)</string>
+    <string name="every_day">Elke dag</string>
+    <string name="weekdays">Werkdagen</string>
+    <string name="weekends">Weekend</string>
+    <string name="delete">Verwijderen</string>
 </resources>

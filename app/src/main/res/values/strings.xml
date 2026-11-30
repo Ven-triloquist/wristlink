@@ -338,4 +338,30 @@
     <string name="sleep_missing_veryfit">The watch hands each night’s sleep out only once, to the first app that asks after you wake up. VeryFit is installed and probably got it first. Remove VeryFit’s Nearby devices permission (or uninstall it), and tomorrow’s sleep will show up here.</string>
     <string name="sleep_missing_other">The watch only records sleep when you wear it in bed, and hands each night out once after you wake up. Wear it tonight and sync in the morning.</string>
     <string name="open_veryfit_settings">Open VeryFit settings</string>
+
+    <!-- 0.12.0: noise, alarms -->
+    <string name="noise">Noise</string>
+    <string name="loudest">Loudest</string>
+    <string name="loud_time">85 dB or louder</string>
+    <string name="loudest_db">Loudest %1$d dB</string>
+    <string name="ins_noise_loud">About %1$s in loud surroundings (85 dB or more). Long or repeated exposure can damage your hearing; ear plugs help at concerts and parties.</string>
+    <string name="ins_noise_ok">No loud surroundings measured (85 dB or more).</string>
+    <string name="ins_noise_peak_time">Loudest: %1$d dB at %2$s.</string>
+    <string name="ins_noise_peak_day">Loudest: %1$d dB on %2$s.</string>
+    <string name="ins_noise_night_quiet">Quiet night: around %1$d dB between midnight and 6:00.</string>
+    <string name="ins_noise_night_loud">Around %1$d dB between midnight and 6:00. Below 40 dB is best for sleep.</string>
+    <string name="alarms">Alarms</string>
+    <string name="alarms_detail">Vibrating alarms on the watch</string>
+    <string name="alarms_none_short">None set</string>
+    <string name="alarms_none">No alarms yet. Tap Add alarm; the watch vibrates at that time, even without the phone.</string>
+    <string name="alarms_reading">Reading alarms from the watch…</string>
+    <string name="alarm_add">Add alarm</string>
+    <string name="alarm_edit">Edit alarm</string>
+    <string name="alarm_repeat">Repeat on</string>
+    <string name="alarm_once">Once</string>
+    <string name="alarm_name">Name (optional)</string>
+    <string name="every_day">Every day</string>
+    <string name="weekdays">Weekdays</string>
+    <string name="weekends">Weekends</string>
+    <string name="delete">Delete</string>
 </resources>

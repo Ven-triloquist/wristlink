@@ -84,6 +84,7 @@ object MetricColors {
     val hrv = Color(0xFF00B39B)
     val breathing = Color(0xFF4FC3F7)
     val battery = Color(0xFF2FBF71)
+    val noise = Color(0xFF7CB342)
 }
 
 /** Vivid two- or three-stop gradients for the filled dashboard cards (white text on top). */
@@ -95,6 +96,7 @@ object Gradients {
     val stress = listOf(Color(0xFFFFC233), Color(0xFFF7781F))
     val hrv = listOf(Color(0xFF1FD1AE), Color(0xFF0E9F7E))
     val breathing = listOf(Color(0xFF4FD8F0), Color(0xFF0EA5C9))
+    val noise = listOf(Color(0xFFA5D64B), Color(0xFF3F9A3A))
     val watch = listOf(Color(0xFF3A7BF2), Color(0xFF6A5CFF), Color(0xFF9B4DFF))
     val exercise = listOf(Color(0xFFFF6CAB), Color(0xFF9B5CFF), Color(0xFF7366FF))
     val quick = listOf(Color(0xFFFFB347), Color(0xFFFF6A3D))

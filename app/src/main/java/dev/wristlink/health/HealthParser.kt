@@ -17,6 +17,7 @@ object HealthParser {
     const val HEART_RATE = 0x03
     const val SLEEP = 0x07
     const val STEPS = 0x08
+    const val NOISE = 0x09
     const val BREATHING = 0x0E
     const val HRV = 0x10
 
@@ -60,6 +61,7 @@ object HealthParser {
                 SPO2, STRESS, HRV -> minutePairs(type, p, n, data)
                 HEART_RATE -> heartRate(p, n, data)
                 BREATHING -> breathing(p, n, data)
+                NOISE -> noise(p, n, data)
                 STEPS -> steps(p, n, data)
                 SLEEP -> sleep(p, n, data)
                 else -> Result(type, date(p, 14), n) // known to exist, layout not decoded yet
@@ -93,6 +95,23 @@ object HealthParser {
             if (v in 25..240) out += Sample(HEART_RATE, epoch(t), v)
         }
         return Result(HEART_RATE, day, n, samples = out)
+    }
+
+    /**
+     * Ambient sound level ("Ambient sound level" in VeryFit). Date at 14; pairs (seconds since
+     * previous, dB) counted from midnight; (255, 0) = gap. The watch takes two readings 5 s apart
+     * about every 15 minutes. Always requested from the start of the day.
+     */
+    private fun noise(p: ByteArray, n: Int, d: ByteArray): Result {
+        val day = date(p, 14) ?: return Result(NOISE, null, n)
+        var t = day.atStartOfDay()
+        val out = ArrayList<Sample>()
+        for (i in 0 until minOf(n, d.size / 2)) {
+            t = t.plusSeconds(u8(d, 2 * i).toLong())
+            val v = u8(d, 2 * i + 1)
+            if (v in 20..140 && t.toLocalDate() == day) out += Sample(NOISE, epoch(t), v)
+        }
+        return Result(NOISE, day, n, samples = out)
     }
 
     /** Date at 14, records of (second of day u32, breaths per minute). */

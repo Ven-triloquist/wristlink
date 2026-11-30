@@ -69,6 +69,22 @@ object WatchLink {
         get() = autoSportValue.value
         private set(v) { autoSportValue.value = v }
 
+    /** The watch's 10 alarm slots as last read; null until read. */
+    private val alarmsValue = mutableStateOf<List<IdoV3.Alarm>?>(null)
+    var alarms: List<IdoV3.Alarm>?
+        get() = alarmsValue.value
+        private set(v) { alarmsValue.value = v }
+
+    fun readAlarms() = main.post { conn?.sendV3(IdoV3.CMD_ALARMS_GET, byteArrayOf(0), "read alarms") }
+
+    /** Writes all 10 slots, then reads them back. */
+    fun saveAlarms(list: List<IdoV3.Alarm>) = main.post {
+        if (conn == null || state != State.CONNECTED) { log("Alarms not saved: watch not connected"); return@post }
+        alarms = list
+        conn?.sendV3(IdoV3.CMD_ALARMS_SET, IdoV3.alarmsPayload(list), "alarms")
+        main.postDelayed({ conn?.sendV3(IdoV3.CMD_ALARMS_GET, byteArrayOf(0), "read alarms") }, 600)
+    }
+
     fun autoSportOn(i: Int) = autoSport?.getOrNull(i) == 0xAA.toByte()
 
     /** Last time we saw watch replies to another app (usually VeryFit); 0 = never. */
@@ -207,6 +223,7 @@ object WatchLink {
         HealthSync.cancel()
         raiseWake = null
         autoSport = null
+        alarms = null
         updateState(State.DISCONNECTED)
         if (keepConnected) scheduleRetry()
     }
@@ -241,6 +258,7 @@ object WatchLink {
     private fun readWatchSettings() {
         conn?.send(Ido.getRaiseWake(), "read raise to wake")
         conn?.send(Ido.getAutoSport(), "read auto workout detection")
+        conn?.sendV3(IdoV3.CMD_ALARMS_GET, byteArrayOf(0), "read alarms")
     }
 
     fun setRaiseWake(r: Ido.RaiseWake) = main.post {
@@ -297,6 +315,11 @@ object WatchLink {
         val ours = distance == 0 || distance > 0xFFFF - 50
         if (!ours) { otherAppSeen(); return }
         HealthSync.onReply(cmd, payload)
+        if (cmd == IdoV3.CMD_ALARMS_GET) IdoV3.parseAlarms(payload)?.let { list ->
+            alarms = list
+            log("Watch alarms: " + list.filter { it.used }.joinToString { "%02d:%02d%s".format(it.hour, it.minute, if (it.on) "" else " (off)") }
+                .ifEmpty { "none" })
+        }
         if (cmd == IdoV3.CMD_ICON_LIST) {
             val list = IdoV3.parseIconList(payload)
             if (list != null) {

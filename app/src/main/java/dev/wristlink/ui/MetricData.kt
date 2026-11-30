@@ -23,15 +23,16 @@ enum class Metric(@StringRes val title: Int, @DrawableRes val icon: Int, val sam
     SPO2(R.string.blood_oxygen, R.drawable.ic_drop, HealthParser.SPO2),
     STRESS(R.string.stress, R.drawable.ic_bolt, HealthParser.STRESS),
     HRV(R.string.hrv_long, R.drawable.ic_wave, HealthParser.HRV),
-    BREATHING(R.string.breathing_rate, R.drawable.ic_air, HealthParser.BREATHING);
+    BREATHING(R.string.breathing_rate, R.drawable.ic_air, HealthParser.BREATHING),
+    NOISE(R.string.noise, R.drawable.ic_volume, HealthParser.NOISE);
 
     val color: Color get() = when (this) {
         STEPS -> MetricColors.steps; HEART -> MetricColors.heart; SLEEP -> MetricColors.sleep; SPO2 -> MetricColors.spo2
-        STRESS -> MetricColors.stress; HRV -> MetricColors.hrv; BREATHING -> MetricColors.breathing
+        STRESS -> MetricColors.stress; HRV -> MetricColors.hrv; BREATHING -> MetricColors.breathing; NOISE -> MetricColors.noise
     }
     val gradient: List<Color> get() = when (this) {
         STEPS -> Gradients.activity; HEART -> Gradients.heart; SLEEP -> Gradients.sleep; SPO2 -> Gradients.spo2
-        STRESS -> Gradients.stress; HRV -> Gradients.hrv; BREATHING -> Gradients.breathing
+        STRESS -> Gradients.stress; HRV -> Gradients.hrv; BREATHING -> Gradients.breathing; NOISE -> Gradients.noise
     }
     /** Fixed chart scale, where it makes sense. */
     val fixedRange: Pair<Int, Int>? get() = when (this) {
@@ -206,12 +207,12 @@ private fun samples(ctx: Context, db: HealthDb, metric: Metric, period: Period, 
     }
     val avg = if (values.isEmpty()) null else values.average().roundToInt()
     val unit = when (metric) {
-        Metric.HEART -> "bpm"; Metric.SPO2 -> "%"; Metric.HRV -> "ms"; Metric.BREATHING -> g(R.string.per_min); else -> ""
+        Metric.HEART -> "bpm"; Metric.SPO2 -> "%"; Metric.HRV -> "ms"; Metric.BREATHING -> g(R.string.per_min); Metric.NOISE -> "dB"; else -> ""
     }
     val last = s.lastOrNull()
     val headline: String
     val caption: String
-    if (period == Period.DAY && last != null && metric in setOf(Metric.HEART, Metric.SPO2, Metric.STRESS)) {
+    if (period == Period.DAY && last != null && metric in setOf(Metric.HEART, Metric.SPO2, Metric.STRESS, Metric.NOISE)) {
         headline = "${last.value}"
         caption = g(R.string.latest_at, clock(last.time))
     } else if (metric == Metric.HEART && period != Period.DAY) {
@@ -295,6 +296,24 @@ private fun samples(ctx: Context, db: HealthDb, metric: Metric, period: Period, 
             val a = avg ?: 0
             insights += if (a in 12..20) Insight(g(R.string.ins_breathing_normal, a), Tone.GOOD)
             else Insight(g(R.string.ins_breathing_outside, a), Tone.INFO)
+        }
+        Metric.NOISE -> {
+            // Readings come in pairs about every 15 minutes; count loud quarter-hours.
+            val loudQuarters = s.filter { it.value >= 85 }.map { it.time / 900 }.distinct().size
+            val loudest = s.maxBy { it.value }
+            stats += Stat(g(R.string.average), "$avg dB"); stats += Stat(g(R.string.loudest), "${loudest.value} dB")
+            stats += Stat(g(R.string.loud_time), duration(loudQuarters * 15))
+            insights += if (loudQuarters > 0) Insight(g(R.string.ins_noise_loud, duration(loudQuarters * 15)), Tone.WARN)
+            else Insight(g(R.string.ins_noise_ok), Tone.GOOD)
+            insights += Insight(
+                if (period == Period.DAY) g(R.string.ins_noise_peak_time, loudest.value, clock(loudest.time))
+                else g(R.string.ins_noise_peak_day, loudest.value, shortDay(dateOf(loudest.time))), Tone.INFO,
+            )
+            val night = s.filter { hourOf(it.time) < 6 }.map { it.value }
+            if (period == Period.DAY && night.size >= 4) {
+                val n = night.average().roundToInt()
+                insights += if (n <= 40) Insight(g(R.string.ins_noise_night_quiet, n), Tone.GOOD) else Insight(g(R.string.ins_noise_night_loud, n), Tone.INFO)
+            }
         }
         else -> Unit
     }

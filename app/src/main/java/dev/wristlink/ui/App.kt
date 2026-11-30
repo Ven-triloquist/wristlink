@@ -65,6 +65,7 @@ fun WristLinkApp(resumeTick: Int) {
     val arg = route?.substringAfter('/', "").orEmpty()
     when {
         route == "apps" -> AppsScreen(onBack = ::back)
+        route == "alarms" -> AlarmsScreen(onBack = ::back)
         route == "advanced" -> AdvancedScreen(refresh, onBack = ::back)
         route?.startsWith("metric/") == true ->
             MetricScreen(Metric.valueOf(arg), refresh, onBack = ::back, onOpen = ::open)
@@ -107,7 +108,7 @@ fun WristLinkApp(resumeTick: Int) {
                 Tab.TODAY -> TodayTab(refresh, m, onOpenMetric = { open("metric/" + it.name) }, onOpenWatch = { tab = Tab.WATCH },
                     onOpenExercise = { tab = Tab.EXERCISE })
                 Tab.EXERCISE -> ExerciseTab(refresh, m, onOpen = ::open)
-                Tab.WATCH -> WatchTab(refresh, changed, m, onOpenApps = { open("apps") })
+                Tab.WATCH -> WatchTab(refresh, changed, m, onOpenApps = { open("apps") }, onOpenAlarms = { open("alarms") })
                 Tab.SETTINGS -> SettingsTab(refresh, changed, m, onOpenAdvanced = { open("advanced") })
             }
         }

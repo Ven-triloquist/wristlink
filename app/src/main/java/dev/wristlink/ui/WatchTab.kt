@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
@@ -67,7 +68,7 @@ import dev.wristlink.WatchService
 
 /** The watch: battery and connection, setup checklist, notifications and what the watch can do. */
 @Composable
-fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenApps: () -> Unit) {
+fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenApps: () -> Unit, onOpenAlarms: () -> Unit) {
     val ctx = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { changed() }
     val hasBluetooth = Setup.hasBluetooth(ctx)
@@ -150,7 +151,7 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
             }
         }
 
-        item { WatchSettingsCard(ctx) }
+        item { WatchSettingsCard(ctx, onOpenAlarms) }
 
         item {
             Card(Modifier.fillMaxWidth()) {
@@ -304,13 +305,20 @@ private fun InfoRow(icon: ImageVector, color: Color, title: String, detail: Stri
 
 /** Settings stored on the watch itself: raise to wake and automatic workout detection. */
 @Composable
-private fun WatchSettingsCard(ctx: Context) {
+private fun WatchSettingsCard(ctx: Context, onOpenAlarms: () -> Unit) {
     val connected = WatchLink.state == WatchLink.State.CONNECTED
     val raise = WatchLink.raiseWake
     val sport = WatchLink.autoSport
     Card(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.on_watch), style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
+        val alarms = WatchLink.alarms?.filter { it.used }
+        NavRow(Icons.Filled.DateRange, stringResource(R.string.alarms),
+            when {
+                alarms == null -> stringResource(R.string.alarms_detail)
+                alarms.isEmpty() -> stringResource(R.string.alarms_none_short)
+                else -> alarms.sortedBy { it.hour * 60 + it.minute }.joinToString { "%02d:%02d".format(it.hour, it.minute) + if (it.on) "" else " ⏸" }
+            }, onOpenAlarms)
         if (!connected || raise == null && sport == null) {
             Text(stringResource(if (connected) R.string.on_watch_reading else R.string.on_watch_offline),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,

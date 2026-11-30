@@ -214,6 +214,7 @@ private fun valueText(ctx: android.content.Context, metric: Metric, b: Bucket): 
         Metric.HEART -> "%d bpm".format(v.toInt()) + rangeText(b)
         Metric.SPO2 -> "%d%%".format(v.toInt()) + rangeText(b)
         Metric.HRV -> "%d ms".format(v.toInt()) + rangeText(b)
+        Metric.NOISE -> "%d dB".format(v.toInt()) + rangeText(b)
         else -> "%d".format(v.toInt()) + rangeText(b)
     }
 }
