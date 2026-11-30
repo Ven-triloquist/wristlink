@@ -363,4 +363,39 @@
     <string name="weekdays">Werkdagen</string>
     <string name="weekends">Weekend</string>
     <string name="delete">Verwijderen</string>
+
+    <!-- 0.13.0: watch health monitoring, pages, face, language -->
+    <string name="watch_health">Gezondheidsmetingen</string>
+    <string name="watch_health_detail">Hartslag, stress en SpO2 de hele dag, meldingen op het horloge</string>
+    <string name="watch_health_intro">Wat het horloge zelf meet en wanneer het je waarschuwt. Wijzigingen gaan meteen naar het horloge.</string>
+    <string name="wh_allday_hr">Hartslag de hele dag</string>
+    <string name="wh_allday_hr_detail">Meet doorlopend; nodig voor de meldingen</string>
+    <string name="wh_high_alert">Melding bij hoge hartslag</string>
+    <string name="wh_high_value">Hoog boven %1$d bpm</string>
+    <string name="wh_low_alert">Melding bij lage hartslag</string>
+    <string name="wh_low_value">Laag onder %1$d bpm</string>
+    <string name="wh_stress_reminder">Stressherinnering</string>
+    <string name="wh_stress_reminder_detail">Spoort je aan te ontspannen bij hoge stress, %1$s – %2$s</string>
+    <string name="wh_stress_hours">Actieve uren</string>
+    <string name="wh_allday_spo2">Bloedzuurstof de hele dag</string>
+    <string name="wh_allday_spo2_detail">Meet automatisch; nodig voor de melding</string>
+    <string name="wh_spo2_alert">Melding bij laag bloedzuurstof</string>
+    <string name="wh_spo2_value">Laag onder %1$d%%</string>
+    <string name="watch_pages">Pagina's op het horloge</string>
+    <string name="watch_pages_detail">Kies en orden de pagina's waar je doorheen veegt</string>
+    <string name="watch_pages_detail_n">%1$d pagina's zichtbaar</string>
+    <string name="watch_pages_intro">Vink de pagina's aan die je wilt, verander de volgorde met de pijlen en bewaar.</string>
+    <string name="page_health">Gezondheidsgegevens</string>
+    <string name="page_training">Laatste training</string>
+    <string name="page_weather">Weer</string>
+    <string name="page_other">Pagina %1$s</string>
+    <string name="move_up">Omhoog</string>
+    <string name="move_down">Omlaag</string>
+    <string name="watch_face">Wijzerplaat</string>
+    <string name="watch_face_detail">Wissel tussen de wijzerplaten op je horloge</string>
+    <string name="watch_language">Taal van het horloge</string>
+    <string name="watch_language_follow">Zelfde als WristLink</string>
+    <string name="watch_language_note">Als het horloge een taal niet heeft, blijft het misschien Engels.</string>
+    <string name="auto_bike">Fietsen herkennen</string>
+    <string name="auto_bike_detail">Buiten fietsen</string>
 </resources>

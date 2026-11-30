@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0
+- **Health monitoring on the watch**: switch all-day heart rate, stress reminders and blood oxygen on or off, with your own high/low heart rate and low oxygen alert levels
+- **Watch pages**: choose which pages you swipe through on the watch and in what order
+- **Watch face**: switch between the faces installed on the watch
+- **Watch language**: set the watch's language (or keep it the same as WristLink)
+- **Detect cycling** next to walk and run detection
+
 ## 0.12.0
 - **Noise**: the watch's ambient sound level as a new tile and detail screen, with time spent in loud surroundings (85 dB or more), the loudest moment and how quiet your night was
 - **Alarms**: add, change, switch off and delete the watch's own vibrating alarms (up to 10) from the Watch tab

@@ -85,6 +85,43 @@ object WatchLink {
         main.postDelayed({ conn?.sendV3(IdoV3.CMD_ALARMS_GET, byteArrayOf(0), "read alarms") }, 600)
     }
 
+    /** Watch pages (tiles) as last read; null until read. */
+    private val pagesValue = mutableStateOf<Ido.Pages?>(null)
+    var pages: Ido.Pages?
+        get() = pagesValue.value
+        private set(v) { pagesValue.value = v }
+
+    fun readPages() = main.post { conn?.send(Ido.getPages(), "read watch pages") }
+
+    fun savePages(shownIds: List<Int>, all: List<Int>) = main.post {
+        if (conn == null || state != State.CONNECTED || shownIds.isEmpty()) return@post
+        pages = Ido.Pages(shownIds + all.filter { it !in shownIds }, shownIds.size)
+        conn?.send(Ido.setPages(shownIds), "watch pages")
+        main.postDelayed({ conn?.send(Ido.getPages(), "read watch pages") }, 500)
+    }
+
+    /** Watch face in use and the installed ones (file names); null until read. */
+    private val facesValue = mutableStateOf<Pair<String, List<String>>?>(null)
+    var faces: Pair<String, List<String>>?
+        get() = facesValue.value
+        private set(v) { facesValue.value = v }
+
+    fun readFaces() = main.post { conn?.sendV3(IdoV3.CMD_FACES, ByteArray(0), "read watch faces") }
+
+    fun setFace(name: String) = main.post {
+        if (conn == null || state != State.CONNECTED) return@post
+        faces = faces?.let { name to it.second }
+        conn?.sendV3(IdoV3.CMD_FACE_SET, IdoV3.setFace(name), "watch face")
+        main.postDelayed({ conn?.sendV3(IdoV3.CMD_FACES, ByteArray(0), "read watch faces") }, 800)
+    }
+
+    /** Sends a whole settings packet (health monitoring, language); false when not connected. */
+    fun sendSetting(data: ByteArray, label: String): Boolean {
+        if (state != State.CONNECTED) { log("Not sent (watch not connected): $label"); return false }
+        send(data, label)
+        return true
+    }
+
     fun autoSportOn(i: Int) = autoSport?.getOrNull(i) == 0xAA.toByte()
 
     /** Last time we saw watch replies to another app (usually VeryFit); 0 = never. */
@@ -224,6 +261,8 @@ object WatchLink {
         raiseWake = null
         autoSport = null
         alarms = null
+        pages = null
+        faces = null
         updateState(State.DISCONNECTED)
         if (keepConnected) scheduleRetry()
     }
@@ -241,6 +280,7 @@ object WatchLink {
             }
             Ido.parseRaiseWake(v) != null -> raiseWake = Ido.parseRaiseWake(v)
             Ido.parseAutoSport(v) != null -> autoSport = Ido.parseAutoSport(v)
+            Ido.parsePages(v) != null -> pages = Ido.parsePages(v)
             Ido.isFindPhone(v) -> FindPhone.toggle(app)
             Ido.isMusicButton(v) -> MusicBridge.onWatchButton(v)
             Ido.isCameraButton(v) -> log("Camera button on the watch (not supported yet)")
@@ -315,6 +355,7 @@ object WatchLink {
         val ours = distance == 0 || distance > 0xFFFF - 50
         if (!ours) { otherAppSeen(); return }
         HealthSync.onReply(cmd, payload)
+        if (cmd == IdoV3.CMD_FACES) IdoV3.parseFaces(payload)?.let { faces = it }
         if (cmd == IdoV3.CMD_ALARMS_GET) IdoV3.parseAlarms(payload)?.let { list ->
             alarms = list
             log("Watch alarms: " + list.filter { it.used }.joinToString { "%02d:%02d%s".format(it.hour, it.minute, if (it.on) "" else " (off)") }

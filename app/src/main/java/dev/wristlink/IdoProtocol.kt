@@ -106,6 +106,7 @@ object Ido {
      */
     const val AUTO_WALK = 0
     const val AUTO_RUN = 1
+    const val AUTO_BIKE = 2
 
     fun getAutoSport() = bytes(0x02, 0xEA)
 
@@ -113,6 +114,44 @@ object Ido {
         if (b.size >= 12 && b[0] == 0x02.toByte() && b[1] == 0xEA.toByte()) b.copyOfRange(3, 12) else null
 
     fun setAutoSport(switches: ByteArray) = bytes(0x03, 0x49) + switches.copyOf(9) + bytes(0x00)
+
+    // ---- health monitoring on the watch (layouts from a capture of the official app; no read command seen) ----
+
+    /**
+     * 03 63 heart rate: all-day aa/55 | 01 | high alert aa/55 | low alert aa/55 | high bpm | low bpm
+     * | 00 00 17 3b (00:00–23:59) | 08 07 00 00. The bytes are kept whole; see [Prefs.watchHr].
+     */
+    fun heartRatePacket(b: ByteArray) = bytes(0x03, 0x63) + b
+    /** 03 45 stress: on | 09 00 | 18 00 | reminder aa/55 | days (bit 0 on, bits 1-7 Mon-Sun) | interval min u16 | 50 00 01 00 1e. */
+    fun stressPacket(b: ByteArray) = bytes(0x03, 0x45) + b
+    /** 03 44 SpO2: all-day aa/55 | 00 00 | 17 3b | low alert aa/55 | low % | 01 1e. */
+    fun spo2Packet(b: ByteArray) = bytes(0x03, 0x44) + b
+
+    /**
+     * Watch pages ("tiles"): read 02 a8 → 01 | 08 | list count | ids… (padded) | shown count;
+     * the first <shown> ids are visible. Write 03 61 | count | ids…, padded to 18 bytes.
+     */
+    data class Pages(val ids: List<Int>, val shown: Int)
+
+    fun getPages() = bytes(0x02, 0xA8)
+
+    fun parsePages(b: ByteArray): Pages? {
+        if (b.size < 20 || b[0] != 0x02.toByte() || b[1] != 0xA8.toByte()) return null
+        val n = (b[4].toInt() and 0xFF).coerceAtMost(b.size - 6)
+        val ids = (0 until n).map { b[5 + it].toInt() and 0xFF }.filter { it != 0 }
+        val shown = (b[b.size - 1].toInt() and 0xFF).coerceIn(0, ids.size)
+        return Pages(ids, shown)
+    }
+
+    fun setPages(shownIds: List<Int>): ByteArray {
+        val out = ByteArray(20)
+        out[0] = 0x03; out[1] = 0x61; out[2] = shownIds.size.toByte()
+        shownIds.take(17).forEachIndexed { i, id -> out[3 + i] = id.toByte() }
+        return out
+    }
+
+    /** Units and watch language: 03 11, captured bytes with the language at position 4 (IDO codes, 2 = English). */
+    fun setLanguage(code: Int) = bytes(0x03, 0x11, 0x01, 0x01, 0x01, 0x00, code, 0x01, 0x00, 0x00, 0x01, 0x01, 0x01, 0x01, 0x01, 0x00, 0x00)
 
     /** 07 40 00 00 08 / 10: a setting was changed on the watch itself. */
     fun isSettingChanged(b: ByteArray) = isEvent(b) && b.size >= 5 && b[2] == 0x00.toByte() &&
@@ -144,6 +183,12 @@ object Ido {
                     ", run " + (if (s[AUTO_RUN] == 0xAA.toByte()) "on" else "off")
             }
             cmd == 0x03 && key == 0x28 -> "raise to wake saved"
+            cmd == 0x02 && key == 0xA8 -> parsePages(b)?.let { "watch pages: ${it.shown} of ${it.ids.size} shown" }
+            cmd == 0x03 && key == 0x61 -> "watch pages saved"
+            cmd == 0x03 && key == 0x63 -> "heart rate settings saved"
+            cmd == 0x03 && key == 0x45 -> "stress settings saved"
+            cmd == 0x03 && key == 0x44 -> "SpO2 settings saved"
+            cmd == 0x03 && key == 0x11 -> "watch language saved"
             cmd == 0x03 && key == 0x49 -> "auto workout detection saved"
             cmd == 0x07 && key == 0x40 && b.size >= 3 -> "watch event 0x%02x (auto-acked)".format(b[2]) +
                 if (b[2] == EVENT_ICON_MISSING) ": watch has no picture for that icon" else ""
@@ -217,6 +262,24 @@ object IdoV3 {
             // title field = length (2) + 64 bytes; the artist follows the same way
             head + t + a
         }
+    }
+
+    // ---- watch faces: 0x0031 lists them, 0x0008 with 01 + file name switches ----
+    const val CMD_FACES = 0x0031
+    const val CMD_FACE_SET = 0x0008
+
+    /** File names in the face list; the first one is the face in use, then the installed faces. */
+    fun parseFaces(p: ByteArray): Pair<String, List<String>>? {
+        val names = Regex("[!-~]{1,40}[.]iwf").findAll(String(p, Charsets.ISO_8859_1)).map { it.value }.toList()
+        if (names.isEmpty()) return null
+        return names.first() to names.drop(1).distinct()
+    }
+
+    fun setFace(name: String): ByteArray {
+        val out = ByteArray(31)
+        out[0] = 1
+        name.toByteArray(Charsets.US_ASCII).take(30).forEachIndexed { i, b -> out[1 + i] = b }
+        return out
     }
 
     // ---- alarms: 0x000f read (payload 00), 0x000e write; both 2 header bytes + 10 × 34-byte records ----

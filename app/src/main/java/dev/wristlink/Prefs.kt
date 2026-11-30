@@ -75,6 +75,25 @@ object Prefs {
 
     fun iconFor(c: Context, pkg: String) = appIcon(c, pkg) ?: KNOWN_ICONS[pkg] ?: defaultIcon(c)
 
+    // ---- health monitoring on the watch ----
+    // The watch has no read command we know of, so we keep the whole packet; defaults = the user's watch
+    // as captured on 2026-11-30 (official app's values).
+
+    private fun bytesPref(c: Context, key: String, def: String): ByteArray =
+        parseHex(sp(c).getString(key, null) ?: def) ?: parseHex(def)!!
+    private fun setBytes(c: Context, key: String, b: ByteArray) = sp(c).edit().putString(key, b.hex()).apply()
+
+    fun watchHr(c: Context) = bytesPref(c, "watchHr", "aa 01 aa aa 78 32 00 00 17 3b 08 07 00 00")
+    fun setWatchHr(c: Context, b: ByteArray) = setBytes(c, "watchHr", b)
+    fun watchStress(c: Context) = bytesPref(c, "watchStress", "aa 09 00 12 00 aa 3f 3c 00 50 00 01 00 1e")
+    fun setWatchStress(c: Context, b: ByteArray) = setBytes(c, "watchStress", b)
+    fun watchSpo2(c: Context) = bytesPref(c, "watchSpo2", "aa 00 00 17 3b aa 55 01 1e")
+    fun setWatchSpo2(c: Context, b: ByteArray) = setBytes(c, "watchSpo2", b)
+
+    /** Watch language as an IDO code; 0 = follow the app's language. */
+    fun watchLanguage(c: Context) = sp(c).getInt("watchLanguage", 0)
+    fun setWatchLanguage(c: Context, code: Int) = sp(c).edit().putInt("watchLanguage", code).apply()
+
     // ---- quiet hours ----
 
     fun quietOn(c: Context) = sp(c).getBoolean("quietOn", false)

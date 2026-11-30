@@ -28,6 +28,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
@@ -68,7 +70,7 @@ import dev.wristlink.WatchService
 
 /** The watch: battery and connection, setup checklist, notifications and what the watch can do. */
 @Composable
-fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenApps: () -> Unit, onOpenAlarms: () -> Unit) {
+fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenApps: () -> Unit, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { changed() }
     val hasBluetooth = Setup.hasBluetooth(ctx)
@@ -151,7 +153,7 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
             }
         }
 
-        item { WatchSettingsCard(ctx, onOpenAlarms) }
+        item { WatchSettingsCard(ctx, onOpen) }
 
         item {
             Card(Modifier.fillMaxWidth()) {
@@ -305,7 +307,7 @@ private fun InfoRow(icon: ImageVector, color: Color, title: String, detail: Stri
 
 /** Settings stored on the watch itself: raise to wake and automatic workout detection. */
 @Composable
-private fun WatchSettingsCard(ctx: Context, onOpenAlarms: () -> Unit) {
+private fun WatchSettingsCard(ctx: Context, onOpen: (String) -> Unit) {
     val connected = WatchLink.state == WatchLink.State.CONNECTED
     val raise = WatchLink.raiseWake
     val sport = WatchLink.autoSport
@@ -318,7 +320,20 @@ private fun WatchSettingsCard(ctx: Context, onOpenAlarms: () -> Unit) {
                 alarms == null -> stringResource(R.string.alarms_detail)
                 alarms.isEmpty() -> stringResource(R.string.alarms_none_short)
                 else -> alarms.sortedBy { it.hour * 60 + it.minute }.joinToString { "%02d:%02d".format(it.hour, it.minute) + if (it.on) "" else " ⏸" }
-            }, onOpenAlarms)
+            }) { onOpen("alarms") }
+        NavRow(Icons.Filled.Favorite, stringResource(R.string.watch_health), stringResource(R.string.watch_health_detail)) { onOpen("watch-health") }
+        NavRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.watch_pages),
+            WatchLink.pages?.let { stringResource(R.string.watch_pages_detail_n, it.shown) } ?: stringResource(R.string.watch_pages_detail)) { onOpen("watch-pages") }
+        var faceDialog by remember { mutableStateOf(false) }
+        NavRow(Icons.Filled.Face, stringResource(R.string.watch_face),
+            WatchLink.faces?.first?.let { faceName(it) } ?: stringResource(R.string.watch_face_detail)) {
+            WatchLink.readFaces(); faceDialog = true
+        }
+        if (faceDialog) FaceDialog { faceDialog = false }
+        var langDialog by remember { mutableStateOf(false) }
+        NavRow(Icons.Filled.Info, stringResource(R.string.watch_language), languageName(Prefs.watchLanguage(ctx))) { langDialog = true }
+        if (langDialog) LanguageDialog(ctx) { langDialog = false }
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
         if (!connected || raise == null && sport == null) {
             Text(stringResource(if (connected) R.string.on_watch_reading else R.string.on_watch_offline),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -347,8 +362,70 @@ private fun WatchSettingsCard(ctx: Context, onOpenAlarms: () -> Unit) {
                 stringResource(R.string.auto_walk_detail), WatchLink.autoSportOn(Ido.AUTO_WALK), painter = R.drawable.ic_steps) { WatchLink.setAutoSport(Ido.AUTO_WALK, it) }
             ToggleRow(null, MetricColors.heart, stringResource(R.string.auto_run),
                 stringResource(R.string.auto_run_detail), WatchLink.autoSportOn(Ido.AUTO_RUN), painter = R.drawable.ic_fitness) { WatchLink.setAutoSport(Ido.AUTO_RUN, it) }
+            ToggleRow(null, MetricColors.spo2, stringResource(R.string.auto_bike),
+                stringResource(R.string.auto_bike_detail), WatchLink.autoSportOn(Ido.AUTO_BIKE), painter = R.drawable.ic_fitness) { WatchLink.setAutoSport(Ido.AUTO_BIKE, it) }
         }
     }
+}
+
+/** IDO language codes we offer; 0 = follow the app. */
+private val WATCH_LANGUAGES = listOf(0, 2, 12, 4, 3, 6, 23)
+
+@Composable
+private fun languageName(code: Int): String = when (code) {
+    0 -> stringResource(R.string.watch_language_follow)
+    2 -> "English"; 12 -> "Nederlands"; 4 -> "Deutsch"; 3 -> "Français"; 6 -> "Español"; 23 -> "Português"
+    else -> "#$code"
+}
+
+@Composable
+private fun LanguageDialog(ctx: Context, onClose: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.watch_language)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.watch_language_note), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+                WATCH_LANGUAGES.forEach { code ->
+                    ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        headlineContent = { Text(languageName(code)) },
+                        leadingContent = { androidx.compose.material3.RadioButton(Prefs.watchLanguage(ctx) == code, null) },
+                        modifier = Modifier.clickable {
+                            val send = if (code == 0) (if (dev.wristlink.exercise.Library.lang(ctx) == "nl") 12 else 2) else code
+                            if (WatchLink.sendSetting(Ido.setLanguage(send), "watch language")) Prefs.setWatchLanguage(ctx, code)
+                            onClose()
+                        },
+                    )
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onClose) { Text(stringResource(R.string.close)) } },
+    )
+}
+
+@Composable
+private fun FaceDialog(onClose: () -> Unit) {
+    val faces = WatchLink.faces
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.watch_face)) },
+        text = {
+            Column {
+                if (faces == null) Text(stringResource(R.string.on_watch_reading))
+                else faces.second.forEach { f ->
+                    ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        headlineContent = { Text(faceName(f)) },
+                        leadingContent = { androidx.compose.material3.RadioButton(faces.first == f, null) },
+                        modifier = Modifier.clickable { WatchLink.setFace(f) },
+                    )
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onClose) { Text(stringResource(R.string.close)) } },
+    )
 }
 
 /** Asks "rest from" then "until"; stored on the watch as the opposite window (until → from). */

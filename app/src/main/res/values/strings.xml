@@ -364,4 +364,39 @@
     <string name="weekdays">Weekdays</string>
     <string name="weekends">Weekends</string>
     <string name="delete">Delete</string>
+
+    <!-- 0.13.0: watch health monitoring, pages, face, language -->
+    <string name="watch_health">Health monitoring</string>
+    <string name="watch_health_detail">All-day heart rate, stress and SpO2, alerts on the watch</string>
+    <string name="watch_health_intro">What the watch measures by itself and when it alerts you. Changes are sent to the watch right away.</string>
+    <string name="wh_allday_hr">All-day heart rate</string>
+    <string name="wh_allday_hr_detail">Measures continuously; needed for the alerts</string>
+    <string name="wh_high_alert">Alert when heart rate is high</string>
+    <string name="wh_high_value">High above %1$d bpm</string>
+    <string name="wh_low_alert">Alert when heart rate is low</string>
+    <string name="wh_low_value">Low below %1$d bpm</string>
+    <string name="wh_stress_reminder">Stress reminder</string>
+    <string name="wh_stress_reminder_detail">Nudges you to relax when stress is high, %1$s – %2$s</string>
+    <string name="wh_stress_hours">Active hours</string>
+    <string name="wh_allday_spo2">All-day blood oxygen</string>
+    <string name="wh_allday_spo2_detail">Measures automatically; needed for the alert</string>
+    <string name="wh_spo2_alert">Alert when blood oxygen is low</string>
+    <string name="wh_spo2_value">Low below %1$d%%</string>
+    <string name="watch_pages">Watch pages</string>
+    <string name="watch_pages_detail">Choose and order the pages you swipe through</string>
+    <string name="watch_pages_detail_n">%1$d pages shown</string>
+    <string name="watch_pages_intro">Tick the pages you want and use the arrows to change their order, then save.</string>
+    <string name="page_health">Health data</string>
+    <string name="page_training">Last training</string>
+    <string name="page_weather">Weather</string>
+    <string name="page_other">Page %1$s</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="watch_face">Watch face</string>
+    <string name="watch_face_detail">Switch between the faces on your watch</string>
+    <string name="watch_language">Watch language</string>
+    <string name="watch_language_follow">Same as WristLink</string>
+    <string name="watch_language_note">If the watch doesn't have a language, it may stay in English.</string>
+    <string name="auto_bike">Detect cycling</string>
+    <string name="auto_bike_detail">Outdoor cycling</string>
 </resources>
