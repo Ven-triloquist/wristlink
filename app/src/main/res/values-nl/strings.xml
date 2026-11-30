@@ -381,10 +381,10 @@
     <string name="wh_allday_spo2_detail">Meet automatisch; nodig voor de melding</string>
     <string name="wh_spo2_alert">Melding bij laag bloedzuurstof</string>
     <string name="wh_spo2_value">Laag onder %1$d%%</string>
-    <string name="watch_pages">Pagina's op het horloge</string>
-    <string name="watch_pages_detail">Kies en orden de pagina's waar je doorheen veegt</string>
-    <string name="watch_pages_detail_n">%1$d pagina's zichtbaar</string>
-    <string name="watch_pages_intro">Vink de pagina's aan die je wilt, verander de volgorde met de pijlen en bewaar.</string>
+    <string name="watch_pages">Pagina’s op het horloge</string>
+    <string name="watch_pages_detail">Kies en orden de pagina’s waar je doorheen veegt</string>
+    <string name="watch_pages_detail_n">%1$d pagina’s zichtbaar</string>
+    <string name="watch_pages_intro">Vink de pagina’s aan die je wilt, verander de volgorde met de pijlen en bewaar.</string>
     <string name="page_health">Gezondheidsgegevens</string>
     <string name="page_training">Laatste training</string>
     <string name="page_weather">Weer</string>

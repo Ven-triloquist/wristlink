@@ -396,7 +396,7 @@
     <string name="watch_face_detail">Switch between the faces on your watch</string>
     <string name="watch_language">Watch language</string>
     <string name="watch_language_follow">Same as WristLink</string>
-    <string name="watch_language_note">If the watch doesn't have a language, it may stay in English.</string>
+    <string name="watch_language_note">If the watch doesn’t have a language, it may stay in English.</string>
     <string name="auto_bike">Detect cycling</string>
     <string name="auto_bike_detail">Outdoor cycling</string>
 </resources>
