@@ -79,6 +79,45 @@ object Ido {
         intervalMin.coerceIn(15, 240),
     )
 
+    /**
+     * Raise to wake ("up hand gesture"). Read with 02 b1, set with 03 28; both carry
+     * on (aa) / off (55) | screen-on seconds | time range used (1/0) | start h m | end h m.
+     * The range is when the gesture works (the watch's default is 07:00–22:00).
+     */
+    data class RaiseWake(val on: Boolean, val seconds: Int, val ranged: Boolean, val startMin: Int, val endMin: Int)
+
+    fun getRaiseWake() = bytes(0x02, 0xB1)
+
+    fun parseRaiseWake(b: ByteArray): RaiseWake? {
+        if (b.size < 9 || b[0] != 0x02.toByte() || b[1] != 0xB1.toByte()) return null
+        fun u(i: Int) = b[i].toInt() and 0xFF
+        return RaiseWake(u(2) == 0xAA, u(3), u(4) == 1, u(5) * 60 + u(6), u(7) * 60 + u(8))
+    }
+
+    fun setRaiseWake(r: RaiseWake) = bytes(
+        0x03, 0x28, if (r.on) 0xAA else 0x55, r.seconds.coerceIn(1, 255), if (r.ranged) 1 else 0,
+        r.startMin / 60, r.startMin % 60, r.endMin / 60, r.endMin % 60,
+    )
+
+    /**
+     * Automatic workout detection. Read with 02 ea (reply: 00 + 9 switches), set with 03 49
+     * (9 switches + 00). Switch order per IDO's docs: walk, run, bike, auto-pause, end reminder,
+     * elliptical, rowing, swim, rope skipping; aa = on, 55 = off.
+     */
+    const val AUTO_WALK = 0
+    const val AUTO_RUN = 1
+
+    fun getAutoSport() = bytes(0x02, 0xEA)
+
+    fun parseAutoSport(b: ByteArray): ByteArray? =
+        if (b.size >= 12 && b[0] == 0x02.toByte() && b[1] == 0xEA.toByte()) b.copyOfRange(3, 12) else null
+
+    fun setAutoSport(switches: ByteArray) = bytes(0x03, 0x49) + switches.copyOf(9) + bytes(0x00)
+
+    /** 07 40 00 00 08 / 10: a setting was changed on the watch itself. */
+    fun isSettingChanged(b: ByteArray) = isEvent(b) && b.size >= 5 && b[2] == 0x00.toByte() &&
+        (b[4] == 0x08.toByte() || b[4] == 0x10.toByte())
+
     /** Tells the watch the phone's media volume: 03 e3 | max steps | current step. */
     fun setVolume(max: Int, current: Int) = bytes(0x03, 0xE3, max.coerceIn(0, 255), current.coerceIn(0, 255))
 
@@ -96,6 +135,16 @@ object Ido {
             cmd == 0x02 && key == 0xF0 && b.size >= 4 ->
                 "max packet ${((b[2].toInt() and 0xFF) shl 8) or (b[3].toInt() and 0xFF)} bytes"
             cmd == 0x03 && key == 0x01 -> "time set OK"
+            cmd == 0x02 && key == 0xB1 -> parseRaiseWake(b)?.let { r ->
+                "raise to wake " + (if (r.on) "on" else "off") + ", ${r.seconds} s" +
+                    if (r.ranged) ", only %02d:%02d–%02d:%02d".format(r.startMin / 60, r.startMin % 60, r.endMin / 60, r.endMin % 60) else ""
+            }
+            cmd == 0x02 && key == 0xEA -> parseAutoSport(b)?.let { s ->
+                "auto workout detection: walk " + (if (s[AUTO_WALK] == 0xAA.toByte()) "on" else "off") +
+                    ", run " + (if (s[AUTO_RUN] == 0xAA.toByte()) "on" else "off")
+            }
+            cmd == 0x03 && key == 0x28 -> "raise to wake saved"
+            cmd == 0x03 && key == 0x49 -> "auto workout detection saved"
             cmd == 0x07 && key == 0x40 && b.size >= 3 -> "watch event 0x%02x (auto-acked)".format(b[2]) +
                 if (b[2] == EVENT_ICON_MISSING) ": watch has no picture for that icon" else ""
             cmd == 0x33 && b.size >= 10 && b[1] == 0xDA.toByte() && b[2] == 0xAD.toByte() -> {

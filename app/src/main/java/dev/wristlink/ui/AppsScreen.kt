@@ -147,10 +147,12 @@ fun iconLabel(id: Int): String = "%04x".format(id) + (Prefs.iconName(id)?.let { 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun IconDialog(appLabel: String, current: Int, custom: Boolean, onSave: (Int?) -> Unit, onDismiss: () -> Unit) {
+internal fun IconDialog(appLabel: String, current: Int, custom: Boolean, onSave: (Int?) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf("%04x".format(current)) }
     val parsed = text.trim().toIntOrNull(16)?.takeIf { it in 0..0xFFFF }
     val known = WatchLink.icons
+    val tryTitle = stringResource(R.string.app_name)
+    val tryText = stringResource(R.string.icon_try_text)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.icon_dialog_title, appLabel)) },
@@ -167,7 +169,11 @@ private fun IconDialog(appLabel: String, current: Int, custom: Boolean, onSave: 
                         known.forEach { id ->
                             FilterChip(
                                 selected = parsed == id,
-                                onClick = { text = "%04x".format(id) },
+                                onClick = {
+                                    text = "%04x".format(id)
+                                    // Show it on the watch right away, so picking is just looking.
+                                    WatchLink.forward(tryTitle, "%04x".format(id), tryText, id)
+                                },
                                 label = {
                                     Text(iconLabel(id) + if (id in WatchLink.missingIcons) " ★" else "",
                                         fontFamily = FontFamily.Monospace)

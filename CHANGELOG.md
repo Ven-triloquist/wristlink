@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0
+- **Watch settings** on the Watch tab: raise to wake on/off, with an optional pause at night
+- **Automatic workout detection**: switch off walk and run detection, so the watch stops asking whether to record a walk
+- **Icon for other apps**: choose the icon used for apps without their own. Tapping an icon in the picker now shows it on the watch straight away
+- **Missing sleep explained**: the watch hands each night's sleep out once, and VeryFit usually takes it first. The Sleep screen and the VeryFit notice now open VeryFit's Android settings so you can remove its Nearby devices permission
+
 ## 0.10.0
 - **Details per measurement**: tap a tile on Today for its own screen with day, week and month views, a chart you can tap for each hour or day, a breakdown and personal insights
 - **Exercise tab** with 27 exercises, each with an animated illustration and step-by-step instructions (cardio, strength, stretching)

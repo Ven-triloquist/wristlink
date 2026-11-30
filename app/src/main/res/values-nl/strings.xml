@@ -58,7 +58,7 @@
     <string name="status_not_connected">Niet verbonden</string>
     <string name="connect_now">Nu verbinden</string>
     <string name="veryfit_doubles">VeryFit gebruikt het horloge ook en kan meldingen lezen, dus ze komen dubbel binnen. Zet de meldingstoegang van VeryFit uit of forceer het stoppen.</string>
-    <string name="veryfit_running">VeryFit draait nog op de achtergrond. Meldingen komen niet dubbel, maar VeryFit kan de slaap van afgelopen nacht eerder ophalen dan WristLink (het horloge geeft slaap maar één keer af). Forceer het stoppen of verwijder VeryFit als je het niet meer nodig hebt.</string>
+    <string name="veryfit_running">VeryFit is nog met het horloge verbonden. Het horloge geeft de slaap van elke nacht maar één keer af, en VeryFit pakt die meestal eerst. Tik hier en kies Rechten → Apparaten in de buurt → Niet toestaan (of verwijder VeryFit).</string>
     <string name="finish_setup">Instellen afronden</string>
     <string name="setup_bt">Bluetooth-toegang</string>
     <string name="setup_bt_detail">Nodig om met het horloge te praten</string>
@@ -164,7 +164,7 @@
     <string name="watch_icon">Horloge-icoon %1$s</string>
     <string name="icon_dialog_title">Horloge-icoon voor %1$s</string>
     <string name="icon_dialog_none">Verbind het horloge om de bekende iconen te zien. Je kunt ook een ID typen.</string>
-    <string name="icon_dialog_hint">Iconen die je horloge kent. Probeer ze met de icoontour (Geavanceerd). ★ = het horloge heeft er geen plaatje voor.</string>
+    <string name="icon_dialog_hint">Tik op een icoon om het op je horloge te zien en bewaar het icoon dat je wilt. ★ = het horloge heeft er geen plaatje voor en toont misschien zijn gewone berichticoon.</string>
     <string name="icon_id">Icoon-ID (hex)</string>
     <string name="back">Terug</string>
 
@@ -313,4 +313,28 @@
     <string name="breathing_done">Sessie voltooid</string>
     <string name="breathing_done_detail">%1$d minuten rustig ademen. Merk op hoe je je voelt.</string>
     <string name="cue_breathing_done">Goed gedaan. Je kunt weer normaal ademen.</string>
+
+    <!-- 0.11.0: watch settings, sleep hint -->
+    <string name="on_watch">Instellingen op het horloge</string>
+    <string name="on_watch_offline">Verbind het horloge om deze te wijzigen.</string>
+    <string name="on_watch_reading">Instellingen worden van het horloge gelezen…</string>
+    <string name="raise_wake">Pols optillen om te activeren</string>
+    <string name="raise_wake_detail">Het scherm gaat aan als je je pols optilt</string>
+    <string name="raise_pause">Pauze ’s nachts</string>
+    <string name="raise_pause_range">Uit van %1$s tot %2$s · tik om te wijzigen</string>
+    <string name="raise_pause_off">Werkt de hele dag · tik om een pauze in te stellen</string>
+    <string name="raise_pause_from">Pols optillen pauzeren vanaf</string>
+    <string name="raise_pause_until">Tot</string>
+    <string name="auto_walk">Wandelingen herkennen</string>
+    <string name="auto_walk_detail">Het horloge vraagt of het een wandeling moet opnemen als het er een merkt</string>
+    <string name="auto_run">Hardlopen herkennen</string>
+    <string name="auto_run_detail">Hetzelfde voor hardlopen</string>
+    <string name="default_icon">Icoon voor andere apps</string>
+    <string name="default_icon_detail">Voor apps zonder eigen icoon · %1$s</string>
+    <string name="default_icon_apps">andere apps</string>
+    <string name="icon_try_text">Zo ziet dit icoon eruit.</string>
+    <string name="sleep_missing_title">Waar is mijn slaap?</string>
+    <string name="sleep_missing_veryfit">Het horloge geeft de slaap van elke nacht maar één keer af, aan de eerste app die erom vraagt nadat je wakker bent. VeryFit is geïnstalleerd en was waarschijnlijk eerder. Haal bij VeryFit de toestemming Apparaten in de buurt weg (of verwijder de app), dan verschijnt de slaap van morgen hier.</string>
+    <string name="sleep_missing_other">Het horloge meet slaap alleen als je het in bed draagt, en geeft elke nacht één keer af nadat je wakker bent. Draag het vannacht en synchroniseer ’s ochtends.</string>
+    <string name="open_veryfit_settings">Instellingen van VeryFit openen</string>
 </resources>

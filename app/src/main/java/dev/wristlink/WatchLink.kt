@@ -57,6 +57,20 @@ object WatchLink {
         get() = missingValue.value
         private set(v) { missingValue.value = v }
 
+    /** Raise-to-wake setting as last read from the watch; null until read. */
+    private val raiseValue = mutableStateOf<Ido.RaiseWake?>(null)
+    var raiseWake: Ido.RaiseWake?
+        get() = raiseValue.value
+        private set(v) { raiseValue.value = v }
+
+    /** Automatic workout detection switches (9 bytes, aa = on) as last read; null until read. */
+    private val autoSportValue = mutableStateOf<ByteArray?>(null)
+    var autoSport: ByteArray?
+        get() = autoSportValue.value
+        private set(v) { autoSportValue.value = v }
+
+    fun autoSportOn(i: Int) = autoSport?.getOrNull(i) == 0xAA.toByte()
+
     /** Last time we saw watch replies to another app (usually VeryFit); 0 = never. */
     private val otherAppValue = mutableLongStateOf(0L)
     var otherAppSeenAt: Long
@@ -146,6 +160,7 @@ object WatchLink {
         conn?.send(Ido.setTime(), "set time")
         sendStatus()
         conn?.sendV3(IdoV3.CMD_ICON_LIST, IdoV3.ICON_LIST_REQUEST, "icon list")
+        readWatchSettings()
         MusicBridge.attach(app) // also tells the watch the phone's volume
         Reminders.pushMoveReminder(app)
         main.removeCallbacks(poll)
@@ -190,6 +205,8 @@ object WatchLink {
         MusicBridge.detach()
         main.removeCallbacks(healthTimer)
         HealthSync.cancel()
+        raiseWake = null
+        autoSport = null
         updateState(State.DISCONNECTED)
         if (keepConnected) scheduleRetry()
     }
@@ -205,15 +222,41 @@ object WatchLink {
                 if (SystemClock.elapsedRealtime() - lastStatusSentAt > 3_000) otherAppSeen()
                 changed()
             }
+            Ido.parseRaiseWake(v) != null -> raiseWake = Ido.parseRaiseWake(v)
+            Ido.parseAutoSport(v) != null -> autoSport = Ido.parseAutoSport(v)
             Ido.isFindPhone(v) -> FindPhone.toggle(app)
             Ido.isMusicButton(v) -> MusicBridge.onWatchButton(v)
             Ido.isCameraButton(v) -> log("Camera button on the watch (not supported yet)")
             Ido.isEvent(v) && v[2] == Ido.EVENT_ICON_MISSING -> Unit // explained in the line above
             Ido.isEvent(v) && v[2] in routineEvents -> Unit
-            Ido.isEvent(v) && v[2] == 0x00.toByte() -> Unit // "a watch setting changed"
+            Ido.isSettingChanged(v) -> main.postDelayed({ readWatchSettings() }, 500)
+            Ido.isEvent(v) && v[2] == 0x00.toByte() -> Unit // other "something changed" events
             Ido.isEvent(v) -> log("WATCH EVENT 0x%02x (unknown so far; note what you just did on the watch)".format(v[2]))
             v.isNotEmpty() && v[0] == 0x33.toByte() -> collectV3(v)
         }
+    }
+
+    // ---- watch settings ----
+
+    private fun readWatchSettings() {
+        conn?.send(Ido.getRaiseWake(), "read raise to wake")
+        conn?.send(Ido.getAutoSport(), "read auto workout detection")
+    }
+
+    fun setRaiseWake(r: Ido.RaiseWake) = main.post {
+        if (conn == null || state != State.CONNECTED) return@post
+        raiseWake = r
+        conn?.send(Ido.setRaiseWake(r), "raise to wake")
+        main.postDelayed({ conn?.send(Ido.getRaiseWake(), "read raise to wake") }, 400)
+    }
+
+    fun setAutoSport(index: Int, on: Boolean) = main.post {
+        val cur = autoSport ?: return@post
+        if (conn == null || state != State.CONNECTED) return@post
+        val next = cur.copyOf().also { it[index] = (if (on) 0xAA else 0x55).toByte() }
+        autoSport = next
+        conn?.send(Ido.setAutoSport(next), "auto workout detection")
+        main.postDelayed({ conn?.send(Ido.getAutoSport(), "read auto workout detection") }, 400)
     }
 
     fun sendV3(command: Int, payload: ByteArray, label: String) = main.post {

@@ -53,5 +53,19 @@ object Setup {
         return name
     }
 
+    fun veryFitInstalled(c: Context) = try {
+        c.packageManager.getPackageInfo(VERYFIT_PACKAGE, 0); true
+    } catch (e: Exception) { false }
+
+    /** Opens Android's page for VeryFit (permissions, force stop, uninstall). */
+    fun openVeryFitSettings(c: Context) {
+        try {
+            c.startActivity(
+                android.content.Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$VERYFIT_PACKAGE"))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        } catch (e: Exception) { }
+    }
+
     fun hm(minutes: Int) = "%02d:%02d".format(minutes / 60, minutes % 60)
 }

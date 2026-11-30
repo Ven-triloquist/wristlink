@@ -44,6 +44,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -119,6 +123,15 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
                 )
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 NavRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.apps), stringResource(R.string.apps_detail, Prefs.apps(ctx).size), onOpenApps)
+                var pickDefault by remember { mutableStateOf(false) }
+                NavRow(Icons.Filled.Notifications, stringResource(R.string.default_icon), stringResource(R.string.default_icon_detail, iconLabel(Prefs.defaultIcon(ctx)))) {
+                    pickDefault = true
+                }
+                if (pickDefault) IconDialog(
+                    stringResource(R.string.default_icon_apps), Prefs.defaultIcon(ctx), false,
+                    onSave = { if (it != null) Prefs.setDefaultIcon(ctx, it); pickDefault = false },
+                    onDismiss = { pickDefault = false },
+                )
                 ToggleRow(
                     Icons.Filled.Call, MetricColors.battery, stringResource(R.string.calls), stringResource(R.string.calls_detail),
                     Prefs.forwardCalls(ctx),
@@ -136,6 +149,8 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
                 )
             }
         }
+
+        item { WatchSettingsCard(ctx) }
 
         item {
             Card(Modifier.fillMaxWidth()) {
@@ -211,7 +226,8 @@ private fun WatchHero(forwarding: Boolean) {
             val fg = if (doubles) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
             Spacer(Modifier.height(12.dp))
             Row(
-                Modifier.fillMaxWidth().background(bg, RoundedCornerShape(20.dp)).padding(16.dp),
+                Modifier.fillMaxWidth().background(bg, RoundedCornerShape(20.dp))
+                    .clickable { Setup.openVeryFitSettings(ctx) }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(if (doubles) Icons.Filled.Warning else Icons.Filled.Info, null, tint = fg)
@@ -263,10 +279,13 @@ fun NavRow(icon: ImageVector?, title: String, detail: String, onClick: () -> Uni
 }
 
 @Composable
-private fun ToggleRow(icon: ImageVector, color: Color, title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun ToggleRow(
+    icon: ImageVector?, color: Color, title: String, detail: String, checked: Boolean,
+    painter: Int? = null, onChange: (Boolean) -> Unit,
+) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        leadingContent = { IconBadge(icon, color) },
+        leadingContent = { IconBadge(icon, color, painter) },
         headlineContent = { Text(title) },
         supportingContent = { Text(detail) },
         trailingContent = { Switch(checked, onChange) },
@@ -281,6 +300,56 @@ private fun InfoRow(icon: ImageVector, color: Color, title: String, detail: Stri
         headlineContent = { Text(title) },
         supportingContent = { Text(detail) },
     )
+}
+
+/** Settings stored on the watch itself: raise to wake and automatic workout detection. */
+@Composable
+private fun WatchSettingsCard(ctx: Context) {
+    val connected = WatchLink.state == WatchLink.State.CONNECTED
+    val raise = WatchLink.raiseWake
+    val sport = WatchLink.autoSport
+    Card(Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.on_watch), style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
+        if (!connected || raise == null && sport == null) {
+            Text(stringResource(if (connected) R.string.on_watch_reading else R.string.on_watch_offline),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp))
+            return@Card
+        }
+        if (raise != null) {
+            ToggleRow(null, MaterialTheme.colorScheme.primary, stringResource(R.string.raise_wake),
+                stringResource(R.string.raise_wake_detail), raise.on, painter = R.drawable.ic_watch) { WatchLink.setRaiseWake(raise.copy(on = it)) }
+            if (raise.on) {
+                // The watch stores when the gesture works; people think in when it should rest.
+                val pause = stringResource(R.string.raise_pause_range, Setup.hm(raise.endMin), Setup.hm(raise.startMin))
+                ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    leadingContent = { IconBadge(null, MetricColors.sleep, painter = R.drawable.ic_moon) },
+                    headlineContent = { Text(stringResource(R.string.raise_pause)) },
+                    supportingContent = { Text(if (raise.ranged) pause else stringResource(R.string.raise_pause_off)) },
+                    trailingContent = { Switch(raise.ranged, { WatchLink.setRaiseWake(raise.copy(ranged = it)) }) },
+                    modifier = Modifier.clickable { pickRaisePause(ctx, raise) },
+                )
+            }
+        }
+        if (sport != null) {
+            if (raise != null) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            ToggleRow(null, MetricColors.steps, stringResource(R.string.auto_walk),
+                stringResource(R.string.auto_walk_detail), WatchLink.autoSportOn(Ido.AUTO_WALK), painter = R.drawable.ic_steps) { WatchLink.setAutoSport(Ido.AUTO_WALK, it) }
+            ToggleRow(null, MetricColors.heart, stringResource(R.string.auto_run),
+                stringResource(R.string.auto_run_detail), WatchLink.autoSportOn(Ido.AUTO_RUN), painter = R.drawable.ic_fitness) { WatchLink.setAutoSport(Ido.AUTO_RUN, it) }
+        }
+    }
+}
+
+/** Asks "rest from" then "until"; stored on the watch as the opposite window (until → from). */
+private fun pickRaisePause(ctx: Context, r: Ido.RaiseWake) {
+    TimePickerDialog(ctx, { _, fh, fm ->
+        TimePickerDialog(ctx, { _, uh, um ->
+            WatchLink.setRaiseWake(r.copy(ranged = true, startMin = uh * 60 + um, endMin = fh * 60 + fm))
+        }, r.startMin / 60, r.startMin % 60, true).apply { setTitle(ctx.getString(R.string.raise_pause_until)) }.show()
+    }, r.endMin / 60, r.endMin % 60, true).apply { setTitle(ctx.getString(R.string.raise_pause_from)) }.show()
 }
 
 private fun pickQuietHours(ctx: Context, changed: () -> Unit) {

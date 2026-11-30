@@ -135,6 +135,7 @@ fun MetricScreen(metric: Metric, refresh: Int, onBack: () -> Unit, onOpen: (Stri
                     Text(stringResource(R.string.no_data_period), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth().padding(24.dp))
                 }
+                if (metric == Metric.SLEEP) item { SleepMissingCard() }
                 return@LazyColumn
             }
             item { ChartCard(metric, period, d, selected) { selected = if (selected == it) null else it } }
@@ -444,5 +445,25 @@ private fun BreakdownRow(label: String, value: String, note: String?, fraction: 
             Box(Modifier.fillMaxWidth(fraction.coerceIn(0.02f, 1f)).height(6.dp).background(color, RoundedCornerShape(3.dp)))
         }
         if (note != null) Text(note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Why sleep can be missing: the watch hands each night out once, often to VeryFit. */
+@Composable
+private fun SleepMissingCard() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val veryFit = dev.wristlink.Setup.veryFitInstalled(ctx)
+    androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.sleep_missing_title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(if (veryFit) R.string.sleep_missing_veryfit else R.string.sleep_missing_other),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            if (veryFit) androidx.compose.material3.FilledTonalButton(
+                onClick = { dev.wristlink.Setup.openVeryFitSettings(ctx) }, modifier = Modifier.padding(top = 12.dp),
+            ) { Text(stringResource(R.string.open_veryfit_settings)) }
+        }
     }
 }

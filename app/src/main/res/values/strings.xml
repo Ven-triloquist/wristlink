@@ -59,7 +59,7 @@
     <string name="status_not_connected">Not connected</string>
     <string name="connect_now">Connect now</string>
     <string name="veryfit_doubles">VeryFit is also using the watch and can read notifications, so they arrive twice. Turn off its notification access or force-stop it.</string>
-    <string name="veryfit_running">VeryFit is still running in the background. Notifications won’t double, but it may take last night’s sleep before WristLink does (the watch hands sleep out once). Force-stop or uninstall VeryFit when you no longer need it.</string>
+    <string name="veryfit_running">VeryFit is still connected to the watch. The watch hands each night’s sleep out only once, and VeryFit usually takes it first. Tap here, then Permissions → Nearby devices → Don’t allow (or uninstall VeryFit).</string>
     <string name="finish_setup">Finish setup</string>
     <string name="setup_bt">Bluetooth access</string>
     <string name="setup_bt_detail">Needed to talk to the watch</string>
@@ -165,7 +165,7 @@
     <string name="watch_icon">Watch icon %1$s</string>
     <string name="icon_dialog_title">Watch icon for %1$s</string>
     <string name="icon_dialog_none">Connect to the watch to see the icons it knows. You can still type an ID.</string>
-    <string name="icon_dialog_hint">Icons your watch knows. Try them with the icon tour (Advanced). ★ = the watch has no picture for it.</string>
+    <string name="icon_dialog_hint">Tap an icon to see it on your watch, then save the one you like. ★ = the watch has no picture for it and may show its plain message icon.</string>
     <string name="icon_id">Icon ID (hex)</string>
     <string name="back">Back</string>
 
@@ -314,4 +314,28 @@
     <string name="breathing_done">Session complete</string>
     <string name="breathing_done_detail">%1$d minutes of calm breathing. Notice how you feel.</string>
     <string name="cue_breathing_done">Well done. You can breathe normally again.</string>
+
+    <!-- 0.11.0: watch settings, sleep hint -->
+    <string name="on_watch">Watch settings</string>
+    <string name="on_watch_offline">Connect the watch to change these.</string>
+    <string name="on_watch_reading">Reading settings from the watch…</string>
+    <string name="raise_wake">Raise to wake</string>
+    <string name="raise_wake_detail">Screen lights up when you lift your wrist</string>
+    <string name="raise_pause">Pause at night</string>
+    <string name="raise_pause_range">Off from %1$s until %2$s · tap to change</string>
+    <string name="raise_pause_off">Works all day · tap to set a pause</string>
+    <string name="raise_pause_from">Pause raise to wake from</string>
+    <string name="raise_pause_until">Until</string>
+    <string name="auto_walk">Detect walks</string>
+    <string name="auto_walk_detail">The watch asks whether to record a walk when it notices one</string>
+    <string name="auto_run">Detect runs</string>
+    <string name="auto_run_detail">The same for running</string>
+    <string name="default_icon">Icon for other apps</string>
+    <string name="default_icon_detail">Used for apps without their own icon · %1$s</string>
+    <string name="default_icon_apps">other apps</string>
+    <string name="icon_try_text">This is how this icon looks.</string>
+    <string name="sleep_missing_title">Where is my sleep?</string>
+    <string name="sleep_missing_veryfit">The watch hands each night’s sleep out only once, to the first app that asks after you wake up. VeryFit is installed and probably got it first. Remove VeryFit’s Nearby devices permission (or uninstall it), and tomorrow’s sleep will show up here.</string>
+    <string name="sleep_missing_other">The watch only records sleep when you wear it in bed, and hands each night out once after you wake up. Wear it tonight and sync in the morning.</string>
+    <string name="open_veryfit_settings">Open VeryFit settings</string>
 </resources>
