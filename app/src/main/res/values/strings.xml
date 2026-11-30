@@ -399,4 +399,25 @@
     <string name="watch_language_note">If the watch doesn’t have a language, it may stay in English.</string>
     <string name="auto_bike">Detect cycling</string>
     <string name="auto_bike_detail">Outdoor cycling</string>
+
+    <!-- 0.14.0: Today layout, setting confirmations -->
+    <string name="customize">Customize</string>
+    <string name="customize_hint">Move cards with the arrows, switch between half and full width with the size button, and hide what you don’t need. Changes are saved right away.</string>
+    <string name="reset_layout">Reset layout</string>
+    <string name="move_earlier">Move earlier</string>
+    <string name="move_later">Move later</string>
+    <string name="card_size">Half or full width</string>
+    <string name="card_hide">Hide</string>
+    <string name="card_show">Show</string>
+    <string name="card_hidden">Hidden</string>
+    <string name="tile_latest">Latest · %1$s</string>
+    <string name="last_night">Last night</string>
+    <string name="range_today">Range %1$d–%2$d</string>
+    <string name="pct_goal_short">%1$d%% of goal</string>
+    <string name="auto_workouts">Workout detection</string>
+    <string name="save_saving">Sending to the watch…</string>
+    <string name="save_saved">%1$s: saved on the watch ✓</string>
+    <string name="save_refused">%1$s: the watch kept its old setting. Try again, or change it on the watch itself.</string>
+    <string name="save_no_answer">The watch didn’t answer. Check that it’s connected and try again.</string>
+    <string name="save_offline">Not sent: the watch isn’t connected.</string>
 </resources>

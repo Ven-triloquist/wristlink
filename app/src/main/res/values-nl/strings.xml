@@ -398,4 +398,25 @@
     <string name="watch_language_note">Als het horloge een taal niet heeft, blijft het misschien Engels.</string>
     <string name="auto_bike">Fietsen herkennen</string>
     <string name="auto_bike_detail">Buiten fietsen</string>
+
+    <!-- 0.14.0: Today layout, setting confirmations -->
+    <string name="customize">Aanpassen</string>
+    <string name="customize_hint">Verplaats kaarten met de pijlen, wissel tussen halve en volle breedte met de grootteknop en verberg wat je niet nodig hebt. Wijzigingen worden meteen bewaard.</string>
+    <string name="reset_layout">Standaardindeling</string>
+    <string name="move_earlier">Naar voren</string>
+    <string name="move_later">Naar achteren</string>
+    <string name="card_size">Halve of volle breedte</string>
+    <string name="card_hide">Verbergen</string>
+    <string name="card_show">Tonen</string>
+    <string name="card_hidden">Verborgen</string>
+    <string name="tile_latest">Laatste · %1$s</string>
+    <string name="last_night">Afgelopen nacht</string>
+    <string name="range_today">Bereik %1$d–%2$d</string>
+    <string name="pct_goal_short">%1$d%% van doel</string>
+    <string name="auto_workouts">Trainingsherkenning</string>
+    <string name="save_saving">Naar het horloge sturen…</string>
+    <string name="save_saved">%1$s: opgeslagen op het horloge ✓</string>
+    <string name="save_refused">%1$s: het horloge hield de oude instelling. Probeer het opnieuw of wijzig het op het horloge zelf.</string>
+    <string name="save_no_answer">Het horloge gaf geen antwoord. Controleer of het verbonden is en probeer het opnieuw.</string>
+    <string name="save_offline">Niet verstuurd: het horloge is niet verbonden.</string>
 </resources>

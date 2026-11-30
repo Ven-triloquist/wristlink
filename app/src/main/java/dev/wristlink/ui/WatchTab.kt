@@ -365,6 +365,22 @@ private fun WatchSettingsCard(ctx: Context, onOpen: (String) -> Unit) {
             ToggleRow(null, MetricColors.spo2, stringResource(R.string.auto_bike),
                 stringResource(R.string.auto_bike_detail), WatchLink.autoSportOn(Ido.AUTO_BIKE), painter = R.drawable.ic_fitness) { WatchLink.setAutoSport(Ido.AUTO_BIKE, it) }
         }
+        WatchLink.lastSave?.let { s ->
+            val what = stringResource(s.what)
+            val ok = s.result == WatchLink.Save.SAVED || s.result == WatchLink.Save.SAVING
+            Text(
+                when (s.result) {
+                    WatchLink.Save.SAVING -> stringResource(R.string.save_saving)
+                    WatchLink.Save.SAVED -> stringResource(R.string.save_saved, what)
+                    WatchLink.Save.REFUSED -> stringResource(R.string.save_refused, what)
+                    WatchLink.Save.NO_ANSWER -> stringResource(R.string.save_no_answer)
+                    WatchLink.Save.OFFLINE -> stringResource(R.string.save_offline)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            )
+        }
     }
 }
 

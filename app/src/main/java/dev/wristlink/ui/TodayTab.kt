@@ -19,34 +19,46 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.wristlink.Prefs
 import dev.wristlink.R
@@ -59,18 +71,81 @@ import java.time.format.DateTimeFormatter
 
 private val White70 = Color.White.copy(alpha = 0.78f)
 
-/** Dashboard: a bright activity card for steps, then a colour tile per measurement. */
+/** The cards the Today tab can show, in their default order and width. */
+enum class TodayCard(val key: String, val defaultWide: Boolean) {
+    ACTIVITY("activity", true), HEART("heart", false), SLEEP("sleep", false), SPO2("spo2", false),
+    STRESS("stress", false), HRV("hrv", false), BREATHING("breathing", false), NOISE("noise", false),
+    EXERCISE("exercise", true),
+}
+
+data class CardSlot(val card: TodayCard, val wide: Boolean, val shown: Boolean)
+
+/** Reads the saved order; cards missing from it (new in an update) go at the end. */
+fun parseLayout(s: String): List<CardSlot> {
+    val out = mutableListOf<CardSlot>()
+    for (part in s.split(',')) {
+        val hidden = part.startsWith("-")
+        val bits = part.removePrefix("-").split(':')
+        val c = TodayCard.entries.firstOrNull { it.key == bits[0] } ?: continue
+        if (out.any { it.card == c }) continue
+        out += CardSlot(c, bits.getOrNull(1)?.let { it == "w" } ?: c.defaultWide, !hidden)
+    }
+    TodayCard.entries.filter { c -> out.none { it.card == c } }.forEach { out += CardSlot(it, it.defaultWide, true) }
+    return out
+}
+
+fun layoutString(l: List<CardSlot>) =
+    l.joinToString(",") { (if (it.shown) "" else "-") + it.card.key + ":" + (if (it.wide) "w" else "h") }
+
+/** Full-width cards get a row of their own; half-width cards pair up in reading order. */
+private fun rows(slots: List<CardSlot>): List<List<CardSlot>> {
+    val rows = mutableListOf<List<CardSlot>>()
+    var pending: CardSlot? = null
+    for (s in slots) {
+        val p = pending
+        when {
+            s.wide -> { if (p != null) rows += listOf(p); pending = null; rows += listOf(s) }
+            p == null -> pending = s
+            else -> { rows += listOf(p, s); pending = null }
+        }
+    }
+    pending?.let { rows += listOf(it) }
+    return rows
+}
+
+/** Dashboard: cards the user can reorder, resize (half/full width) and hide. */
 @Composable
 fun TodayTab(refresh: Int, modifier: Modifier, onOpenMetric: (Metric) -> Unit, onOpenWatch: () -> Unit, onOpenExercise: () -> Unit) {
     val ctx = LocalContext.current
     var d by remember { mutableStateOf<DayHealth?>(null) }
     var week by remember { mutableStateOf<ExerciseWeek?>(null) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(refresh) {
         d = withContext(Dispatchers.IO) { loadDay(ctx, LocalDate.now()) }
         week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) }
     }
     val connected = WatchLink.state == WatchLink.State.CONNECTED
     val goal = Prefs.stepGoal(ctx)
+    val layout = parseLayout(Prefs.todayLayout(ctx))
+    fun save(l: List<CardSlot>) = Prefs.setTodayLayout(ctx, layoutString(l))
+    fun change(c: TodayCard, f: (CardSlot) -> CardSlot) = save(layout.map { if (it.card == c) f(it) else it })
+    fun move(c: TodayCard, by: Int) {
+        val i = layout.indexOfFirst { it.card == c }
+        val j = i + by
+        if (i < 0 || j !in layout.indices) return
+        save(layout.toMutableList().apply { add(j, removeAt(i)) })
+    }
+    fun open(c: TodayCard) = when (c) {
+        TodayCard.ACTIVITY -> onOpenMetric(Metric.STEPS)
+        TodayCard.HEART -> onOpenMetric(Metric.HEART)
+        TodayCard.SLEEP -> onOpenMetric(Metric.SLEEP)
+        TodayCard.SPO2 -> onOpenMetric(Metric.SPO2)
+        TodayCard.STRESS -> onOpenMetric(Metric.STRESS)
+        TodayCard.HRV -> onOpenMetric(Metric.HRV)
+        TodayCard.BREATHING -> onOpenMetric(Metric.BREATHING)
+        TodayCard.NOISE -> onOpenMetric(Metric.NOISE)
+        TodayCard.EXERCISE -> onOpenExercise()
+    }
 
     LazyColumn(
         modifier,
@@ -80,21 +155,34 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenMetric: (Metric) -> Unit, o
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.today_title), style = MaterialTheme.typography.displaySmall)
-                    Text(
+                    Text(stringResource(if (editing) R.string.customize else R.string.today_title), style = MaterialTheme.typography.displaySmall)
+                    if (!editing) Text(
                         LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM")) + " · " +
                             if (HealthSync.running) stringResource(R.string.syncing_short) else syncLabel(ctx).replaceFirstChar { it.lowercase() },
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (HealthSync.running) CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
-                else FilledTonalIconButton(enabled = connected, onClick = { WatchLink.syncHealthNow() }) {
-                    Icon(Icons.Filled.Refresh, stringResource(R.string.sync_now))
+                if (editing) {
+                    FilledTonalButton(onClick = { editing = false }) { Text(stringResource(R.string.done)) }
+                } else {
+                    IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, stringResource(R.string.customize)) }
+                    if (HealthSync.running) CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
+                    else FilledTonalIconButton(enabled = connected, onClick = { WatchLink.syncHealthNow() }) {
+                        Icon(Icons.Filled.Refresh, stringResource(R.string.sync_now))
+                    }
                 }
             }
         }
 
-        if (!connected) item {
+        if (editing) item {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Text(stringResource(R.string.customize_hint), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { Prefs.setTodayLayout(ctx, "") }) { Text(stringResource(R.string.reset_layout)) }
+            }
+        }
+
+        if (!connected && !editing) item {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
                     .background(MaterialTheme.colorScheme.primaryContainer)
@@ -114,90 +202,159 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenMetric: (Metric) -> Unit, o
         }
 
         val day = d ?: return@LazyColumn
-
-        item { ActivityCard(day, goal) { onOpenMetric(Metric.STEPS) } }
-
-        item {
-            TileRow(
-                {
-                    val hr = day.heartRate
-                    GradientTile(stringResource(R.string.heart_rate), Gradients.heart, vector = Icons.Filled.Favorite,
-                        value = hr.lastOrNull()?.value?.toString() ?: "–", unit = "bpm",
-                        detail = if (hr.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.hr_range_today, hr.minOf { it.value }, hr.maxOf { it.value }),
-                        onClick = { onOpenMetric(Metric.HEART) }) {
-                        if (hr.size > 1) LineChart(hr.takeLast(300), Color.White, height = 40.dp, fullDay = false, showGrid = false, showDots = false)
+        val shown = if (editing) layout else layout.filter { it.shown }
+        for (row in rows(shown)) {
+            item(key = row.joinToString { it.card.key }) {
+                val cell: @Composable (CardSlot) -> Unit = { slot ->
+                    val i = layout.indexOfFirst { it.card == slot.card }
+                    EditableCard(
+                        slot, editing, canEarlier = i > 0, canLater = i < layout.lastIndex,
+                        onEarlier = { move(slot.card, -1) }, onLater = { move(slot.card, 1) },
+                        onSize = { change(slot.card) { it.copy(wide = !it.wide) } },
+                        onShow = { change(slot.card) { it.copy(shown = !it.shown) } },
+                    ) {
+                        CardContent(slot, day, week, goal, Prefs.exerciseGoal(ctx), onClick = if (editing) ({}) else ({ open(slot.card) }))
                     }
-                },
-                {
-                    val s = day.sleep
-                    GradientTile(stringResource(R.string.sleep), Gradients.sleep, icon = R.drawable.ic_moon,
-                        value = s?.let { "${it.totalMin / 60}h %02d".format(it.totalMin % 60) } ?: "–", unit = if (s != null) "m" else "",
-                        detail = s?.let { "${clock(it.start)} – ${clock(it.end)}" } ?: stringResource(R.string.no_sleep),
-                        onClick = { onOpenMetric(Metric.SLEEP) }) {
-                        if (s != null && s.stages.isNotEmpty()) StageBar(s.stages, height = 14.dp, colorFor = ::stageColorOnPurple)
-                    }
-                },
-            )
+                }
+                if (row.size == 1 && row[0].wide) cell(row[0])
+                else Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    row.forEach { s -> Box(Modifier.weight(1f)) { cell(s) } }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
         }
-        item {
-            TileRow(
-                {
-                    val s = day.spo2
-                    GradientTile(stringResource(R.string.blood_oxygen), Gradients.spo2, icon = R.drawable.ic_drop,
-                        value = s.lastOrNull()?.value?.toString() ?: "–", unit = "%",
-                        detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.lowest_pct, s.minOf { it.value }),
-                        onClick = { onOpenMetric(Metric.SPO2) }) {
-                        if (s.size > 1) LineChart(s, Color.White, height = 40.dp, fixedMin = 80, fixedMax = 100, fullDay = false, showGrid = false, showDots = false)
-                    }
-                },
-                {
-                    val s = day.stress
-                    val v = s.lastOrNull()?.value
-                    GradientTile(stringResource(R.string.stress), Gradients.stress, icon = R.drawable.ic_bolt,
-                        value = v?.toString() ?: "–", unit = v?.let { stressLabel(it) } ?: "",
-                        detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.average_n, s.map { it.value }.average().toInt()),
-                        onClick = { onOpenMetric(Metric.STRESS) }) {
-                        if (v != null) StressGauge(v)
-                    }
-                },
-            )
-        }
-        item {
-            TileRow(
-                {
-                    GradientTile(stringResource(R.string.hrv), Gradients.hrv, icon = R.drawable.ic_wave,
-                        value = day.hrv.takeIf { it.isNotEmpty() }?.let { "${it.map { s -> s.value }.average().toInt()}" } ?: "–",
-                        unit = "ms", detail = stringResource(R.string.hrv_long), onClick = { onOpenMetric(Metric.HRV) }) {}
-                },
-                {
-                    GradientTile(stringResource(R.string.breathing), Gradients.breathing, icon = R.drawable.ic_air,
-                        value = day.breathing.takeIf { it.isNotEmpty() }?.let { "${it.map { s -> s.value }.average().toInt()}" } ?: "–",
-                        unit = "/min", detail = stringResource(R.string.during_sleep), onClick = { onOpenMetric(Metric.BREATHING) }) {}
-                },
-            )
-        }
-        item {
-            TileRow(
-                {
-                    val s = day.noise
-                    GradientTile(stringResource(R.string.noise), Gradients.noise, icon = R.drawable.ic_volume,
-                        value = s.lastOrNull()?.value?.toString() ?: "–", unit = "dB",
-                        detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.loudest_db, s.maxOf { it.value }),
-                        onClick = { onOpenMetric(Metric.NOISE) }) {
-                        if (s.size > 1) LineChart(s, Color.White, height = 40.dp, fullDay = false, showGrid = false, showDots = false)
-                    }
-                },
-                { Spacer(Modifier.height(0.dp)) },
-            )
-        }
-        item { WeekCard(week, Prefs.exerciseGoal(ctx), onOpenExercise) }
-        item {
+        if (!editing) item {
             Text(
                 stringResource(R.string.data_local),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             )
         }
+    }
+}
+
+/** A card, with move / size / hide buttons on top of it while customizing. */
+@Composable
+private fun EditableCard(
+    slot: CardSlot, editing: Boolean, canEarlier: Boolean, canLater: Boolean,
+    onEarlier: () -> Unit, onLater: () -> Unit, onSize: () -> Unit, onShow: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(Modifier.fillMaxWidth()) {
+        Box(Modifier.alpha(if (slot.shown || !editing) 1f else 0.35f)) { content() }
+        if (!editing) return@Box
+        if (!slot.shown) Text(
+            stringResource(R.string.card_hidden), style = MaterialTheme.typography.labelMedium, color = Color.White,
+            modifier = Modifier.align(Alignment.TopEnd).padding(14.dp)
+                .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+        Row(
+            Modifier.align(if (slot.wide) Alignment.BottomEnd else Alignment.BottomCenter).padding(10.dp)
+                .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(22.dp)).padding(horizontal = 2.dp),
+        ) {
+            EditButton(rememberVectorPainter(if (slot.wide) Icons.Filled.KeyboardArrowUp else Icons.AutoMirrored.Filled.KeyboardArrowLeft),
+                stringResource(R.string.move_earlier), canEarlier, onEarlier)
+            EditButton(rememberVectorPainter(if (slot.wide) Icons.Filled.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight),
+                stringResource(R.string.move_later), canLater, onLater)
+            EditButton(painterResource(R.drawable.ic_resize), stringResource(R.string.card_size), true, onSize)
+            EditButton(painterResource(if (slot.shown) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
+                stringResource(if (slot.shown) R.string.card_hide else R.string.card_show), true, onShow)
+        }
+    }
+}
+
+@Composable
+private fun EditButton(icon: Painter, label: String, enabled: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(40.dp)) {
+        Icon(icon, label, Modifier.size(22.dp), tint = if (enabled) Color.White else Color.White.copy(alpha = 0.3f))
+    }
+}
+
+@Composable
+private fun CardContent(slot: CardSlot, day: DayHealth, week: ExerciseWeek?, goal: Int, exerciseGoal: Int, onClick: () -> Unit) {
+    when (slot.card) {
+        TodayCard.ACTIVITY -> if (slot.wide) ActivityCard(day, goal, onClick) else {
+            val pct = 100 * day.totalSteps / goal.coerceAtLeast(1)
+            GradientTile(stringResource(R.string.steps), Gradients.activity, icon = R.drawable.ic_steps,
+                value = "%,d".format(day.totalSteps), unit = "", caption = stringResource(R.string.pct_goal_short, pct.coerceAtMost(999)),
+                detail = "%.2f km · %,d kcal".format(day.totalKm, day.totalKcal), onClick = onClick) {
+                val hourly = IntArray(24).also { a -> day.steps.forEach { a[hourOf(it.time)] += it.steps } }
+                if (hourly.any { it > 0 }) BarChart(hourly, Color.White, height = 40.dp)
+            }
+        }
+        TodayCard.HEART -> {
+            val hr = day.heartRate
+            val last = hr.lastOrNull()
+            GradientTile(stringResource(R.string.heart_rate), Gradients.heart, vector = Icons.Filled.Favorite,
+                value = last?.value?.toString() ?: "–", unit = "bpm", caption = last?.let { stringResource(R.string.tile_latest, clock(it.time)) },
+                detail = if (hr.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.hr_range_today, hr.minOf { it.value }, hr.maxOf { it.value }),
+                onClick = onClick) {
+                if (hr.size > 1) LineChart(hr.takeLast(300), Color.White, height = 40.dp, fullDay = false, showGrid = false, showDots = false)
+            }
+        }
+        TodayCard.SLEEP -> {
+            val s = day.sleep
+            GradientTile(stringResource(R.string.sleep), Gradients.sleep, icon = R.drawable.ic_moon,
+                value = s?.let { "${it.totalMin / 60}h %02d".format(it.totalMin % 60) } ?: "–", unit = if (s != null) "m" else "",
+                caption = s?.let { stringResource(R.string.last_night) },
+                detail = s?.let { "${clock(it.start)} – ${clock(it.end)}" } ?: stringResource(R.string.no_sleep), onClick = onClick) {
+                if (s != null && s.stages.isNotEmpty()) StageBar(s.stages, height = 14.dp, colorFor = ::stageColorOnPurple)
+            }
+        }
+        TodayCard.SPO2 -> {
+            val s = day.spo2
+            val last = s.lastOrNull()
+            GradientTile(stringResource(R.string.blood_oxygen), Gradients.spo2, icon = R.drawable.ic_drop,
+                value = last?.value?.toString() ?: "–", unit = "%", caption = last?.let { stringResource(R.string.tile_latest, clock(it.time)) },
+                detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.lowest_pct, s.minOf { it.value }),
+                onClick = onClick) {
+                if (s.size > 1) LineChart(s, Color.White, height = 40.dp, fixedMin = 80, fixedMax = 100, fullDay = false, showGrid = false, showDots = false)
+            }
+        }
+        TodayCard.STRESS -> {
+            val s = day.stress
+            val last = s.lastOrNull()
+            GradientTile(stringResource(R.string.stress), Gradients.stress, icon = R.drawable.ic_bolt,
+                value = last?.value?.toString() ?: "–", unit = last?.let { stressLabel(it.value) } ?: "",
+                caption = last?.let { stringResource(R.string.tile_latest, clock(it.time)) },
+                detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.average_n, s.map { it.value }.average().toInt()),
+                onClick = onClick) {
+                if (last != null) Gauge(last.value / 100f)
+            }
+        }
+        TodayCard.HRV -> AverageTile(stringResource(R.string.hrv), Gradients.hrv, R.drawable.ic_wave, day.hrv, "ms", onClick)
+        TodayCard.BREATHING -> AverageTile(stringResource(R.string.breathing), Gradients.breathing, R.drawable.ic_air, day.breathing, "/min", onClick)
+        TodayCard.NOISE -> {
+            val s = day.noise
+            val last = s.lastOrNull()
+            GradientTile(stringResource(R.string.noise), Gradients.noise, icon = R.drawable.ic_volume,
+                value = last?.value?.toString() ?: "–", unit = "dB", caption = last?.let { stringResource(R.string.tile_latest, clock(it.time)) },
+                detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.loudest_db, s.maxOf { it.value }),
+                onClick = onClick) {
+                if (s.size > 1) LineChart(s, Color.White, height = 40.dp, fullDay = false, showGrid = false, showDots = false)
+            }
+        }
+        TodayCard.EXERCISE -> if (slot.wide) WeekCard(week, exerciseGoal, onClick) else {
+            val min = week?.weekMin ?: 0
+            GradientTile(stringResource(R.string.this_week), Gradients.exercise, icon = R.drawable.ic_fitness,
+                value = "$min", unit = "/ " + stringResource(R.string.minutes_n, exerciseGoal), caption = null,
+                detail = stringResource(R.string.week_detail, week?.todayMin ?: 0, week?.weekSessions ?: 0, week?.breathingMin ?: 0),
+                onClick = onClick) {
+                Gauge(min / exerciseGoal.coerceAtLeast(1).toFloat())
+            }
+        }
+    }
+}
+
+/** For measurements taken now and then (HRV, breathing): the day's average and range. */
+@Composable
+private fun AverageTile(title: String, colors: List<Color>, @DrawableRes icon: Int, s: List<dev.wristlink.health.HealthParser.Sample>, unit: String, onClick: () -> Unit) {
+    GradientTile(title, colors, icon = icon,
+        value = s.takeIf { it.isNotEmpty() }?.let { "${it.map { x -> x.value }.average().toInt()}" } ?: "–", unit = unit,
+        caption = if (s.isEmpty()) null else stringResource(R.string.average_today),
+        detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.range_today, s.minOf { it.value }, s.maxOf { it.value }),
+        onClick = onClick) {
+        if (s.size > 1) LineChart(s, Color.White, height = 40.dp, fullDay = false, showGrid = false, showDots = false)
     }
 }
 
@@ -258,49 +415,46 @@ private fun Chip(value: String, label: String) {
 }
 
 @Composable
-private fun TileRow(left: @Composable () -> Unit, right: @Composable () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.weight(1f)) { left() }
-        Box(Modifier.weight(1f)) { right() }
-    }
-}
-
-@Composable
 private fun GradientTile(
     title: String, colors: List<Color>, @DrawableRes icon: Int? = null, vector: ImageVector? = null,
-    value: String, unit: String, detail: String, onClick: () -> Unit, chart: @Composable () -> Unit,
+    value: String, unit: String, caption: String?, detail: String, onClick: () -> Unit, chart: @Composable () -> Unit,
 ) {
-    GradientCard(colors, onClick, Modifier.fillMaxWidth().height(176.dp)) {
+    GradientCard(colors, onClick, Modifier.fillMaxWidth().height(190.dp)) {
         Column(Modifier.padding(16.dp)) {
-            Box(Modifier.size(36.dp).background(Color.White.copy(alpha = 0.22f), CircleShape), contentAlignment = Alignment.Center) {
-                when {
-                    icon != null -> Icon(painterResource(icon), null, Modifier.size(20.dp), tint = Color.White)
-                    vector != null -> Icon(vector, null, Modifier.size(20.dp), tint = Color.White)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(34.dp).background(Color.White.copy(alpha = 0.22f), CircleShape), contentAlignment = Alignment.Center) {
+                    when {
+                        icon != null -> Icon(painterResource(icon), null, Modifier.size(19.dp), tint = Color.White)
+                        vector != null -> Icon(vector, null, Modifier.size(19.dp), tint = Color.White)
+                    }
                 }
+                Spacer(Modifier.width(10.dp))
+                Text(title, style = MaterialTheme.typography.labelLarge, color = White70, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(10.dp))
-            Text(title, style = MaterialTheme.typography.labelLarge, color = White70)
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(value, style = MaterialTheme.typography.headlineMedium, color = Color.White)
                 if (unit.isNotEmpty()) {
                     Spacer(Modifier.width(4.dp))
-                    Text(unit, style = MaterialTheme.typography.labelLarge, color = White70, modifier = Modifier.padding(bottom = 4.dp))
+                    Text(unit, style = MaterialTheme.typography.labelLarge, color = White70, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
                 }
             }
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = White70, maxLines = 1)
+            if (caption != null) Text(caption, style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = White70, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.weight(1f))
             chart()
         }
     }
 }
 
-/** 0–100 gauge with a marker at the value, on the amber tile. */
+/** 0–1 bar with the filled part in white, on a gradient tile. */
 @Composable
-private fun StressGauge(v: Int) {
+private fun Gauge(fraction: Float) {
     Box(Modifier.fillMaxWidth().height(12.dp)) {
         Box(Modifier.fillMaxWidth().height(8.dp).align(Alignment.Center).background(Color.White.copy(alpha = 0.3f), RoundedCornerShape(4.dp)))
         Box(
-            Modifier.fillMaxWidth(v.coerceIn(2, 100) / 100f).height(8.dp).align(Alignment.CenterStart)
+            Modifier.fillMaxWidth(fraction.coerceIn(0.02f, 1f)).height(8.dp).align(Alignment.CenterStart)
                 .background(Color.White, RoundedCornerShape(4.dp))
         )
     }

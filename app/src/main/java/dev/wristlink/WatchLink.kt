@@ -278,8 +278,23 @@ object WatchLink {
                 if (SystemClock.elapsedRealtime() - lastStatusSentAt > 3_000) otherAppSeen()
                 changed()
             }
-            Ido.parseRaiseWake(v) != null -> raiseWake = Ido.parseRaiseWake(v)
-            Ido.parseAutoSport(v) != null -> autoSport = Ido.parseAutoSport(v)
+            Ido.parseRaiseWake(v) != null -> {
+                val r = Ido.parseRaiseWake(v)!!
+                raiseWanted?.let { w ->
+                    raiseWanted = null
+                    val same = r.on == w.on && (!w.on || (r.ranged == w.ranged && (!w.ranged || (r.startMin == w.startMin && r.endMin == w.endMin))))
+                    confirm(R.string.raise_wake, same)
+                }
+                raiseWake = r
+            }
+            Ido.parseAutoSport(v) != null -> {
+                val s = Ido.parseAutoSport(v)!!
+                sportWanted?.let { w ->
+                    sportWanted = null
+                    confirm(R.string.auto_workouts, s.copyOf(3).contentEquals(w.copyOf(3)))
+                }
+                autoSport = s
+            }
             Ido.parsePages(v) != null -> pages = Ido.parsePages(v)
             Ido.isFindPhone(v) -> FindPhone.toggle(app)
             Ido.isMusicButton(v) -> MusicBridge.onWatchButton(v)
@@ -301,20 +316,57 @@ object WatchLink {
         conn?.sendV3(IdoV3.CMD_ALARMS_GET, byteArrayOf(0), "read alarms")
     }
 
+    /** Outcome of the last change to a setting on the watch, shown under the switches. */
+    enum class Save { SAVING, SAVED, REFUSED, NO_ANSWER, OFFLINE }
+    data class SaveStatus(val what: Int, val result: Save)
+    private val saveValue = mutableStateOf<SaveStatus?>(null)
+    var lastSave: SaveStatus?
+        get() = saveValue.value
+        private set(v) { saveValue.value = v }
+    private var raiseWanted: Ido.RaiseWake? = null
+    private var sportWanted: ByteArray? = null
+
+    private fun confirm(what: Int, same: Boolean) {
+        main.removeCallbacks(noAnswer)
+        lastSave = SaveStatus(what, if (same) Save.SAVED else Save.REFUSED)
+        log(if (same) "Watch confirmed: ${app.getString(what)}" else "⚠ Watch kept its old setting: ${app.getString(what)}")
+    }
+
+    private val noAnswer = Runnable {
+        if (raiseWanted == null && sportWanted == null) return@Runnable
+        val what = if (raiseWanted != null) R.string.raise_wake else R.string.auto_workouts
+        raiseWanted = null; sportWanted = null
+        lastSave = SaveStatus(what, Save.NO_ANSWER)
+        log("⚠ Watch didn't answer after changing: ${app.getString(what)}")
+    }
+
     fun setRaiseWake(r: Ido.RaiseWake) = main.post {
-        if (conn == null || state != State.CONNECTED) return@post
+        if (conn == null || state != State.CONNECTED) {
+            lastSave = SaveStatus(R.string.raise_wake, Save.OFFLINE); log("Raise to wake not sent: watch not connected"); return@post
+        }
         raiseWake = r
-        conn?.send(Ido.setRaiseWake(r), "raise to wake")
-        main.postDelayed({ conn?.send(Ido.getRaiseWake(), "read raise to wake") }, 400)
+        raiseWanted = r
+        lastSave = SaveStatus(R.string.raise_wake, Save.SAVING)
+        conn?.send(Ido.setRaiseWake(r), "raise to wake " + (if (r.on) "on" else "off") +
+            if (r.on && r.ranged) ", works %s–%s".format(Setup.hm(r.startMin), Setup.hm(r.endMin)) else "")
+        main.postDelayed({ conn?.send(Ido.getRaiseWake(), "read raise to wake") }, 600)
+        main.removeCallbacks(noAnswer)
+        main.postDelayed(noAnswer, 4_000)
     }
 
     fun setAutoSport(index: Int, on: Boolean) = main.post {
-        val cur = autoSport ?: return@post
-        if (conn == null || state != State.CONNECTED) return@post
+        val cur = autoSport
+        if (cur == null || conn == null || state != State.CONNECTED) {
+            lastSave = SaveStatus(R.string.auto_workouts, Save.OFFLINE); log("Workout detection not sent: watch not connected"); return@post
+        }
         val next = cur.copyOf().also { it[index] = (if (on) 0xAA else 0x55).toByte() }
         autoSport = next
+        sportWanted = next
+        lastSave = SaveStatus(R.string.auto_workouts, Save.SAVING)
         conn?.send(Ido.setAutoSport(next), "auto workout detection")
-        main.postDelayed({ conn?.send(Ido.getAutoSport(), "read auto workout detection") }, 400)
+        main.postDelayed({ conn?.send(Ido.getAutoSport(), "read auto workout detection") }, 600)
+        main.removeCallbacks(noAnswer)
+        main.postDelayed(noAnswer, 4_000)
     }
 
     fun sendV3(command: Int, payload: ByteArray, label: String) = main.post {

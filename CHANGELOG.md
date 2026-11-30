@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0
+- **Arrange the Today tab**: tap the pencil to move cards, switch each between half and full width, or hide it. Reset layout puts everything back
+- **Clearer tiles**: each tile now says whether the big number is the latest reading (with its time) or today's average, with the day's range underneath
+- **Noise fixed**: 0.12 and 0.13 read the date from the wrong place in the watch's noise data and stored nothing. Noise readings now come through
+- **Watch settings confirm**: after you flip raise to wake or workout detection, WristLink reads the setting back and says whether the watch saved it, kept its old setting or didn't answer
+
 ## 0.13.0
 - **Health monitoring on the watch**: switch all-day heart rate, stress reminders and blood oxygen on or off, with your own high/low heart rate and low oxygen alert levels
 - **Watch pages**: choose which pages you swipe through on the watch and in what order

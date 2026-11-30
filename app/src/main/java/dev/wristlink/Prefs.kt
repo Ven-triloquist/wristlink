@@ -171,4 +171,8 @@ object Prefs {
 
     /** Weekly exercise goal in minutes (WHO: 150 minutes of moderate activity). */
     fun exerciseGoal(c: Context) = sp(c).getInt("exerciseGoal", 150)
+
+    /** Today tab cards in order, e.g. "activity:w,heart:h,-sleep:h" (w = full width, - = hidden); "" = default. */
+    fun todayLayout(c: Context): String = sp(c).getString("todayLayout", "") ?: ""
+    fun setTodayLayout(c: Context, v: String) = sp(c).edit().putString("todayLayout", v).apply()
 }

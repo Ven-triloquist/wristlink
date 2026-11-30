@@ -98,12 +98,13 @@ object HealthParser {
     }
 
     /**
-     * Ambient sound level ("Ambient sound level" in VeryFit). Date at 14; pairs (seconds since
-     * previous, dB) counted from midnight; (255, 0) = gap. The watch takes two readings 5 s apart
-     * about every 15 minutes. Always requested from the start of the day.
+     * Ambient sound level ("Ambient sound level" in VeryFit). Date at 15 (like steps; 0.12–0.13
+     * read it at 14 and so stored nothing), then the sync time, and the day's count, average,
+     * max and min at 26–30. Pairs (seconds since previous, dB) counted from midnight;
+     * (255, 0) = gap. Two readings 5 s apart about every 15 minutes. Always requested from midnight.
      */
     private fun noise(p: ByteArray, n: Int, d: ByteArray): Result {
-        val day = date(p, 14) ?: return Result(NOISE, null, n)
+        val day = date(p, 15) ?: date(p, 14) ?: return Result(NOISE, null, n)
         var t = day.atStartOfDay()
         val out = ArrayList<Sample>()
         for (i in 0 until minOf(n, d.size / 2)) {
