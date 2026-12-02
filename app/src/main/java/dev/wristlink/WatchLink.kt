@@ -296,7 +296,7 @@ object WatchLink {
                 autoSport = s
             }
             Ido.parsePages(v) != null -> pages = Ido.parsePages(v)
-            Ido.isFindPhone(v) -> FindPhone.toggle(app)
+            Ido.isFindPhone(v) -> { log("Watch: Find phone pressed"); FindPhone.toggle(app) }
             Ido.isMusicButton(v) -> MusicBridge.onWatchButton(v)
             Ido.isCameraButton(v) -> log("Camera button on the watch (not supported yet)")
             Ido.isEvent(v) && v[2] == Ido.EVENT_ICON_MISSING -> Unit // explained in the line above

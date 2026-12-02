@@ -336,9 +336,9 @@ private fun CardContent(slot: CardSlot, day: DayHealth, week: ExerciseWeek?, goa
         }
         TodayCard.EXERCISE -> if (slot.wide) WeekCard(week, exerciseGoal, onClick) else {
             val min = week?.weekMin ?: 0
-            GradientTile(stringResource(R.string.this_week), Gradients.exercise, icon = R.drawable.ic_fitness,
-                value = "$min", unit = "/ " + stringResource(R.string.minutes_n, exerciseGoal), caption = null,
-                detail = stringResource(R.string.week_detail, week?.todayMin ?: 0, week?.weekSessions ?: 0, week?.breathingMin ?: 0),
+            GradientTile(stringResource(R.string.exercise_title), Gradients.exercise, icon = R.drawable.ic_fitness,
+                value = "$min", unit = "/ " + stringResource(R.string.minutes_n, exerciseGoal), caption = stringResource(R.string.this_week_short),
+                detail = stringResource(R.string.week_detail_short, week?.todayMin ?: 0, week?.weekSessions ?: 0),
                 onClick = onClick) {
                 Gauge(min / exerciseGoal.coerceAtLeast(1).toFloat())
             }

@@ -186,7 +186,7 @@
     <string name="through_the_day">Through the day</string>
     <string name="per_day">Per day</string>
     <string name="tap_for_details">Tap a bar for details</string>
-    <string name="tap_hour">Tap here for an hour\'s values</string>
+    <string name="tap_chart_hour">Tap the chart to see one hour</string>
     <string name="insights">Insights</string>
     <string name="breakdown">Breakdown</string>
     <string name="typical">Typical: %1$s</string>
@@ -420,4 +420,6 @@
     <string name="save_refused">%1$s: the watch kept its old setting. Try again, or change it on the watch itself.</string>
     <string name="save_no_answer">The watch didn’t answer. Check that it’s connected and try again.</string>
     <string name="save_offline">Not sent: the watch isn’t connected.</string>
+    <string name="this_week_short">This week</string>
+    <string name="week_detail_short">Today %1$d min · %2$d workouts</string>
 </resources>

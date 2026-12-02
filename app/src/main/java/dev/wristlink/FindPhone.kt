@@ -9,10 +9,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.Ringtone
 import android.media.RingtoneManager
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.VibratorManager
@@ -31,40 +33,76 @@ object FindPhone {
     private lateinit var app: Context
     private val main = Handler(Looper.getMainLooper())
     private var ringtone: Ringtone? = null
-    val ringing get() = ringtone != null
+    val ringing get() = active
+
+    /** Started (rather than ringtone set), so a ring that failed to play can still be stopped from the watch. */
+    private var active = false
+    private var lastToggle = 0L
+    /** Alarm volume before we turned it up, restored on stop. */
+    private var savedVolume: Int? = null
 
     fun toggle(ctx: Context) {
         app = ctx.applicationContext
-        if (ringing) stop() else start()
+        // The watch can repeat the event; a second one right after the first would stop the ring at once.
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastToggle < 2_000) { WatchLink.log("Find phone: repeated press ignored"); return }
+        lastToggle = now
+        if (active) stop() else start()
     }
 
     private fun start() {
-        WatchLink.log("Find phone: ringing")
-        val uri = RingtoneManager.getActualDefaultRingtoneUri(app, RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getActualDefaultRingtoneUri(app, RingtoneManager.TYPE_RINGTONE)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        ringtone = RingtoneManager.getRingtone(app, uri)?.apply {
-            audioAttributes = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-            isLooping = true
-            play()
-        }
-        app.getSystemService(VibratorManager::class.java)?.defaultVibrator?.vibrate(
-            VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0),
-            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM),
-        )
+        active = true
         showNotification()
         main.removeCallbacks(timeout)
         main.postDelayed(timeout, TIMEOUT_MS)
+        // Loud enough to hear: raise the alarm volume to at least 80 % while ringing.
+        try {
+            val am = app.getSystemService(AudioManager::class.java)
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            val cur = am.getStreamVolume(AudioManager.STREAM_ALARM)
+            val want = (max * 0.8f).toInt().coerceAtLeast(1)
+            if (cur < want) { savedVolume = cur; am.setStreamVolume(AudioManager.STREAM_ALARM, want, 0) }
+            WatchLink.log("Find phone: alarm volume $cur/$max" + if (cur < want) " → $want" else "")
+        } catch (e: Exception) {
+            WatchLink.log("Find phone: couldn’t change the volume (${e.javaClass.simpleName})")
+        }
+        try {
+            val uri = RingtoneManager.getActualDefaultRingtoneUri(app, RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getActualDefaultRingtoneUri(app, RingtoneManager.TYPE_RINGTONE)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            ringtone = RingtoneManager.getRingtone(app, uri)?.apply {
+                audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                isLooping = true
+                play()
+            }
+            WatchLink.log(if (ringtone != null) "Find phone: ringing ($uri)" else "Find phone: no sound found to play ($uri)")
+        } catch (e: Exception) {
+            WatchLink.log("Find phone: sound failed (${e.javaClass.simpleName}: ${e.message})")
+        }
+        try {
+            app.getSystemService(VibratorManager::class.java)?.defaultVibrator?.vibrate(
+                VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0),
+                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM),
+            )
+        } catch (e: Exception) {
+            WatchLink.log("Find phone: vibration failed (${e.javaClass.simpleName})")
+        }
     }
 
     fun stop() {
         if (!::app.isInitialized) return
+        active = false
         main.removeCallbacks(timeout)
-        ringtone?.stop()
+        try { ringtone?.stop() } catch (_: Exception) {}
         ringtone = null
+        savedVolume?.let { v ->
+            try { app.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_ALARM, v, 0) } catch (_: Exception) {}
+        }
+        savedVolume = null
         app.getSystemService(VibratorManager::class.java)?.defaultVibrator?.cancel()
         app.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
         WatchLink.log("Find phone: stopped")

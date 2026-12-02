@@ -241,15 +241,22 @@ private fun ChartCard(metric: Metric, period: Period, d: MetricData, selected: I
         }
         // what the selected bar says, or a hint
         val sel = selected?.let { d.buckets.getOrNull(it) }
+        val lineChart = period == Period.DAY && metric != Metric.STEPS && d.samples.size > 1
         Text(
-            if (sel != null) bucketLabel(period, sel) + " · " + valueText(ctx, metric, sel) else stringResource(R.string.tap_for_details),
+            when {
+                sel != null -> bucketLabel(period, sel) + " · " + valueText(ctx, metric, sel)
+                lineChart -> stringResource(R.string.tap_chart_hour)
+                else -> stringResource(R.string.tap_for_details)
+            },
             style = MaterialTheme.typography.labelLarge,
             color = if (sel != null) metric.color else MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (period == Period.DAY && metric != Metric.STEPS && d.samples.size > 1) {
+        if (lineChart) {
             val r = metric.fixedRange
-            LineChart(d.samples, metric.color, height = 150.dp, fixedMin = r?.first, fixedMax = r?.second)
-            BucketTapRow(d.buckets.size, onSelect)
+            LineChart(
+                d.samples, metric.color, height = 170.dp, fixedMin = r?.first, fixedMax = r?.second,
+                selectedHour = selected, onTapHour = onSelect,
+            )
             AxisHours()
         } else {
             val goal = when {
@@ -263,19 +270,6 @@ private fun ChartCard(metric: Metric, period: Period, d: MetricData, selected: I
             )
             if (period == Period.DAY) AxisHours() else DayLabels(d.buckets, period)
         }
-    }
-}
-
-/** Invisible tap targets over a line chart, one per hour. */
-@Composable
-private fun BucketTapRow(n: Int, onSelect: (Int) -> Unit) {
-    Box(
-        Modifier.fillMaxWidth().height(24.dp).pointerInput(n) {
-            detectTapGestures { o -> onSelect((o.x / size.width * n).toInt().coerceIn(0, n - 1)) }
-        },
-    ) {
-        Text(stringResource(R.string.tap_hour), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.align(Alignment.Center))
     }
 }
 

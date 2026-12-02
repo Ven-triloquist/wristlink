@@ -2,6 +2,7 @@ package dev.wristlink.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -21,6 +24,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -92,14 +96,25 @@ fun LineChart(
     points: List<HealthParser.Sample>, color: Color, height: Dp = 120.dp,
     fixedMin: Int? = null, fixedMax: Int? = null, fullDay: Boolean = true, showGrid: Boolean = true,
     showDots: Boolean = true,
+    /** Day charts only: the highlighted hour, and a tap handler that gets the tapped hour (0–23). */
+    selectedHour: Int? = null,
+    onTapHour: ((Int) -> Unit)? = null,
 ) {
     if (points.isEmpty()) return
+    val tap by rememberUpdatedState(onTapHour)
     val lo = fixedMin ?: (points.minOf { it.value } - 5)
     val hi = (fixedMax ?: (points.maxOf { it.value } + 5)).coerceAtLeast(lo + 1)
     val grid = MaterialTheme.colorScheme.outlineVariant
     val t0 = points.first().time
     val t1 = points.last().time.coerceAtLeast(t0 + 1)
-    Canvas(Modifier.fillMaxWidth().height(height)) {
+    val tapModifier = if (onTapHour != null && fullDay) Modifier.pointerInput(Unit) {
+        detectTapGestures { o -> tap?.invoke((o.x / size.width * 24).toInt().coerceIn(0, 23)) }
+    } else Modifier
+    Canvas(Modifier.fillMaxWidth().height(height).then(tapModifier)) {
+        if (fullDay && selectedHour != null) {
+            val w = size.width / 24
+            drawRect(color.copy(alpha = 0.16f), Offset(selectedHour * w, 0f), Size(w, size.height))
+        }
         if (showGrid) for (k in 0..2) {
             val y = size.height * k / 2
             drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)

@@ -185,7 +185,7 @@
     <string name="through_the_day">Door de dag heen</string>
     <string name="per_day">Per dag</string>
     <string name="tap_for_details">Tik op een balk voor details</string>
-    <string name="tap_hour">Tik hier voor de waarden per uur</string>
+    <string name="tap_chart_hour">Tik op de grafiek om één uur te zien</string>
     <string name="insights">Inzichten</string>
     <string name="breakdown">Uitsplitsing</string>
     <string name="typical">Gebruikelijk: %1$s</string>
@@ -419,4 +419,6 @@
     <string name="save_refused">%1$s: het horloge hield de oude instelling. Probeer het opnieuw of wijzig het op het horloge zelf.</string>
     <string name="save_no_answer">Het horloge gaf geen antwoord. Controleer of het verbonden is en probeer het opnieuw.</string>
     <string name="save_offline">Niet verstuurd: het horloge is niet verbonden.</string>
+    <string name="this_week_short">Deze week</string>
+    <string name="week_detail_short">Vandaag %1$d min · %2$d trainingen</string>
 </resources>

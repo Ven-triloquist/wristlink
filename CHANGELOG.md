@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.1
+- **Tap the day chart**: on a measurement's day view, tap anywhere on the line to see that hour's average and range. The hour you picked is highlighted, and tapping it again clears it
+- **Find phone from the watch**: the phone now turns the alarm volume up to at least 80 % while ringing (and back afterwards), ignores a repeated press from the watch, and writes each step to the log, so the log shows what went wrong if it still stays silent
+- **Exercise tile** at half width now reads "Exercise · This week" instead of a cut-off title
+
 ## 0.14.0
 - **Arrange the Today tab**: tap the pencil to move cards, switch each between half and full width, or hide it. Reset layout puts everything back
 - **Clearer tiles**: each tile now says whether the big number is the latest reading (with its time) or today's average, with the day's range underneath
