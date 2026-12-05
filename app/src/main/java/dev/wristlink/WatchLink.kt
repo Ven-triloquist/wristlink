@@ -96,6 +96,8 @@ object WatchLink {
     fun savePages(shownIds: List<Int>, all: List<Int>) = main.post {
         if (conn == null || state != State.CONNECTED || shownIds.isEmpty()) return@post
         pages = Ido.Pages(shownIds + all.filter { it !in shownIds }, shownIds.size)
+        pagesWanted = shownIds
+        startSave(R.string.watch_pages)
         conn?.send(Ido.setPages(shownIds), "watch pages")
         main.postDelayed({ conn?.send(Ido.getPages(), "read watch pages") }, 500)
     }
@@ -111,6 +113,8 @@ object WatchLink {
     fun setFace(name: String) = main.post {
         if (conn == null || state != State.CONNECTED) return@post
         faces = faces?.let { name to it.second }
+        faceWanted = name
+        startSave(R.string.watch_face)
         conn?.sendV3(IdoV3.CMD_FACE_SET, IdoV3.setFace(name), "watch face")
         main.postDelayed({ conn?.sendV3(IdoV3.CMD_FACES, ByteArray(0), "read watch faces") }, 800)
     }
@@ -295,11 +299,25 @@ object WatchLink {
                 val s = Ido.parseAutoSport(v)!!
                 sportWanted?.let { w ->
                     sportWanted = null
-                    confirm(R.string.auto_workouts, s.copyOf(3).contentEquals(w.copyOf(3)))
+                    val bikeOnly = w[Ido.AUTO_BIKE] == 0xAA.toByte() && s[Ido.AUTO_BIKE] != w[Ido.AUTO_BIKE] &&
+                        s[Ido.AUTO_WALK] == w[Ido.AUTO_WALK] && s[Ido.AUTO_RUN] == w[Ido.AUTO_RUN]
+                    if (bikeOnly) {
+                        // VeryFit sends exactly the same command (capture 30 Nov), so the watch itself ignores it.
+                        main.removeCallbacks(noAnswer); pendingSave = null
+                        lastSave = SaveStatus(R.string.auto_bike, Save.NOT_SUPPORTED)
+                        log("⚠ Watch won't keep cycling detection on (it saved walk/run, but byte 3 stays 55)")
+                    } else confirm(R.string.auto_workouts, s.copyOf(3).contentEquals(w.copyOf(3)))
                 }
                 autoSport = s
             }
-            Ido.parsePages(v) != null -> pages = Ido.parsePages(v)
+            Ido.parsePages(v) != null -> {
+                val p = Ido.parsePages(v)!!
+                pagesWanted?.let { w ->
+                    pagesWanted = null
+                    confirm(R.string.watch_pages, p.shown == w.size && p.ids.take(p.shown) == w)
+                }
+                pages = p
+            }
             Ido.isFindPhone(v) -> { log("Watch: Find phone pressed"); FindPhone.toggle(app) }
             Ido.isMusicButton(v) -> MusicBridge.onWatchButton(v)
             Ido.isCameraButton(v) -> log("Camera button on the watch (not supported yet)")
@@ -332,7 +350,7 @@ object WatchLink {
     }
 
     /** Outcome of the last change to a setting on the watch, shown under the switches. */
-    enum class Save { SAVING, SAVED, REFUSED, NO_ANSWER, OFFLINE }
+    enum class Save { SAVING, SAVED, REFUSED, NO_ANSWER, OFFLINE, NOT_SUPPORTED }
     data class SaveStatus(val what: Int, val result: Save)
     private val saveValue = mutableStateOf<SaveStatus?>(null)
     var lastSave: SaveStatus?
@@ -340,17 +358,29 @@ object WatchLink {
         private set(v) { saveValue.value = v }
     private var raiseWanted: Ido.RaiseWake? = null
     private var sportWanted: ByteArray? = null
+    private var pagesWanted: List<Int>? = null
+    private var faceWanted: String? = null
+    /** The setting we're waiting on the watch to confirm (for the "no answer" message). */
+    private var pendingSave: Int? = null
+
+    private fun startSave(what: Int) {
+        lastSave = SaveStatus(what, Save.SAVING)
+        pendingSave = what
+        main.removeCallbacks(noAnswer)
+        main.postDelayed(noAnswer, 4_000)
+    }
 
     private fun confirm(what: Int, same: Boolean) {
         main.removeCallbacks(noAnswer)
+        pendingSave = null
         lastSave = SaveStatus(what, if (same) Save.SAVED else Save.REFUSED)
         log(if (same) "Watch confirmed: ${app.getString(what)}" else "⚠ Watch kept its old setting: ${app.getString(what)}")
     }
 
     private val noAnswer = Runnable {
-        if (raiseWanted == null && sportWanted == null) return@Runnable
-        val what = if (raiseWanted != null) R.string.raise_wake else R.string.auto_workouts
-        raiseWanted = null; sportWanted = null
+        val what = pendingSave ?: return@Runnable
+        pendingSave = null
+        raiseWanted = null; sportWanted = null; pagesWanted = null; faceWanted = null
         lastSave = SaveStatus(what, Save.NO_ANSWER)
         log("⚠ Watch didn't answer after changing: ${app.getString(what)}")
     }
@@ -361,7 +391,7 @@ object WatchLink {
         }
         raiseWake = r
         raiseWanted = r
-        lastSave = SaveStatus(R.string.raise_wake, Save.SAVING)
+        startSave(R.string.raise_wake)
         conn?.send(Ido.setRaiseWake(r), "raise to wake " + (if (r.on) "on" else "off") +
             if (r.on && r.ranged) ", works %s–%s".format(Setup.hm(r.startMin), Setup.hm(r.endMin)) else "")
         main.postDelayed({ conn?.send(Ido.getRaiseWake(), "read raise to wake") }, 600)
@@ -377,7 +407,7 @@ object WatchLink {
         val next = cur.copyOf().also { it[index] = (if (on) 0xAA else 0x55).toByte() }
         autoSport = next
         sportWanted = next
-        lastSave = SaveStatus(R.string.auto_workouts, Save.SAVING)
+        startSave(R.string.auto_workouts)
         conn?.send(Ido.setAutoSport(next), "auto workout detection")
         main.postDelayed({ conn?.send(Ido.getAutoSport(), "read auto workout detection") }, 600)
         main.removeCallbacks(noAnswer)
@@ -423,7 +453,10 @@ object WatchLink {
         val ours = distance == 0 || distance > 0xFFFF - 50
         if (!ours) { otherAppSeen(); return }
         HealthSync.onReply(cmd, payload)
-        if (cmd == IdoV3.CMD_FACES) IdoV3.parseFaces(payload)?.let { faces = it }
+        if (cmd == IdoV3.CMD_FACES) IdoV3.parseFaces(payload)?.let { f ->
+            faceWanted?.let { w -> faceWanted = null; confirm(R.string.watch_face, f.first == w) }
+            faces = f
+        }
         if (cmd == IdoV3.CMD_ALARMS_GET) IdoV3.parseAlarms(payload)?.let { list ->
             alarms = list
             log("Watch alarms: " + list.filter { it.used }.joinToString { "%02d:%02d%s".format(it.hour, it.minute, if (it.on) "" else " (off)") }

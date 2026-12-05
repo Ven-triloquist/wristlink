@@ -365,23 +365,30 @@ private fun WatchSettingsCard(ctx: Context, onOpen: (String) -> Unit) {
             ToggleRow(null, MetricColors.spo2, stringResource(R.string.auto_bike),
                 stringResource(R.string.auto_bike_detail), WatchLink.autoSportOn(Ido.AUTO_BIKE), painter = R.drawable.ic_fitness) { WatchLink.setAutoSport(Ido.AUTO_BIKE, it) }
         }
-        WatchLink.lastSave?.let { s ->
-            val what = stringResource(s.what)
-            val ok = s.result == WatchLink.Save.SAVED || s.result == WatchLink.Save.SAVING
-            Text(
-                when (s.result) {
-                    WatchLink.Save.SAVING -> stringResource(R.string.save_saving)
-                    WatchLink.Save.SAVED -> stringResource(R.string.save_saved, what)
-                    WatchLink.Save.REFUSED -> stringResource(R.string.save_refused, what)
-                    WatchLink.Save.NO_ANSWER -> stringResource(R.string.save_no_answer)
-                    WatchLink.Save.OFFLINE -> stringResource(R.string.save_offline)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = if (ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
-            )
-        }
+        SaveLine(setOf(R.string.raise_wake, R.string.auto_workouts, R.string.auto_bike),
+            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
     }
+}
+
+/** "Saved on the watch ✓" / "kept its old setting" for the last change to one of [only]. */
+@Composable
+fun SaveLine(only: Set<Int>, modifier: Modifier = Modifier) {
+    val s = WatchLink.lastSave?.takeIf { it.what in only } ?: return
+    val what = stringResource(s.what)
+    val ok = s.result == WatchLink.Save.SAVED || s.result == WatchLink.Save.SAVING
+    Text(
+        when (s.result) {
+            WatchLink.Save.SAVING -> stringResource(R.string.save_saving)
+            WatchLink.Save.SAVED -> stringResource(R.string.save_saved, what)
+            WatchLink.Save.REFUSED -> stringResource(R.string.save_refused, what)
+            WatchLink.Save.NO_ANSWER -> stringResource(R.string.save_no_answer)
+            WatchLink.Save.OFFLINE -> stringResource(R.string.save_offline)
+            WatchLink.Save.NOT_SUPPORTED -> stringResource(R.string.save_bike_unsupported)
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = if (ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+        modifier = modifier,
+    )
 }
 
 /** IDO language codes we offer; 0 = follow the app. */
@@ -430,7 +437,7 @@ private fun FaceDialog(onClose: () -> Unit) {
         text = {
             Column {
                 if (faces == null) Text(stringResource(R.string.on_watch_reading))
-                else faces.second.forEach { f ->
+                else faces.second.sortedBy { faceName(it).lowercase() }.forEach { f ->
                     ListItem(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         headlineContent = { Text(faceName(f)) },
@@ -438,6 +445,7 @@ private fun FaceDialog(onClose: () -> Unit) {
                         modifier = Modifier.clickable { WatchLink.setFace(f) },
                     )
                 }
+                SaveLine(setOf(R.string.watch_face), Modifier.padding(top = 8.dp))
             }
         },
         confirmButton = { androidx.compose.material3.TextButton(onClick = onClose) { Text(stringResource(R.string.close)) } },

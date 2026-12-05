@@ -233,7 +233,7 @@
     <string name="ins_hr_rest_up">Your resting heart rate is %1$d bpm higher than the previous period. Take it easy if you feel tired.</string>
     <string name="ins_spo2_normal">All readings were 95%% or higher: normal.</string>
     <string name="ins_spo2_slightly_low">Your lowest reading was %1$d%%: slightly low. Make sure the watch fits snugly; a loose watch measures lower.</string>
-    <string name="ins_spo2_under90">%1$d readings were below 90%%. A single dip can be a measuring error, but talk to a doctor if it happens often.</string>
+    <string name="ins_spo2_under90">Readings below 90%%: %1$d. A single dip can be a measuring error, but talk to a doctor if it happens often.</string>
     <string name="ins_stress_relaxed_share">You were relaxed during %1$d%% of the measurements.</string>
     <string name="ins_stress_peak_hour">Stress was highest around %1$s.</string>
     <string name="ins_stress_days">Calmest day: %1$s. Most stressful day: %2$s.</string>
@@ -420,6 +420,8 @@
     <string name="save_refused">%1$s: the watch kept its old setting. Try again, or change it on the watch itself.</string>
     <string name="save_no_answer">The watch didn’t answer. Check that it’s connected and try again.</string>
     <string name="save_offline">Not sent: the watch isn’t connected.</string>
+    <string name="save_bike_unsupported">The watch won’t keep cycling detection on. VeryFit sends exactly the same command, so this watch most likely can’t detect rides by itself.</string>
+    <string name="alarm_repeat_once_hint">No days ticked: the alarm rings once and then switches off.</string>
     <string name="this_week_short">This week</string>
     <string name="week_detail_short">Today %1$d min · %2$d workouts</string>
 </resources>

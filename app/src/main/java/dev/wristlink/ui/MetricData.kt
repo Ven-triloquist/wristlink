@@ -346,8 +346,8 @@ private fun sleep(ctx: Context, db: HealthDb, period: Period, end: LocalDate, da
             insights += Insight(g(R.string.ins_sleep_times, clock(s.start), clock(s.end)), Tone.INFO)
         }
         val stats = if (s == null) emptyList() else listOfNotNull(
-            Stat(g(R.string.stage_deep), "${duration(s.deepMin)} · ${share(s.deepMin, s.totalMin)}%"),
-            Stat(g(R.string.stage_rem), "${duration(s.remMin)} · ${share(s.remMin, s.totalMin)}%"),
+            Stat("${g(R.string.stage_deep)} · ${share(s.deepMin, s.totalMin)}%", duration(s.deepMin)),
+            Stat("${g(R.string.stage_rem)} · ${share(s.remMin, s.totalMin)}%", duration(s.remMin)),
             if (s.score > 0) Stat(g(R.string.score), "${s.score}") else Stat(g(R.string.stage_awake), duration(s.awakeMin)),
         )
         return MetricData(

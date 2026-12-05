@@ -79,7 +79,7 @@ fun AlarmsScreen(onBack: () -> Unit) {
         },
         floatingActionButton = {
             if (connected && free != null) ExtendedFloatingActionButton(
-                onClick = { editing = free.copy(used = true, on = true, hour = 7, minute = 0, days = 0x1F, name = "") },
+                onClick = { editing = free.copy(used = true, on = true, hour = 7, minute = 0, days = 0, name = "") },
                 icon = { Icon(Icons.Filled.Add, null) }, text = { Text(stringResource(R.string.alarm_add)) },
             )
         },
@@ -149,6 +149,11 @@ private fun AlarmDialog(start: IdoV3.Alarm, isNew: Boolean, onSave: (IdoV3.Alarm
                 }
                 Text(stringResource(R.string.alarm_repeat), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(0 to R.string.alarm_once, 0x1F to R.string.weekdays, 0x7F to R.string.every_day).forEach { (days, label) ->
+                        FilterChip(selected = a.days == days, onClick = { a = a.copy(days = days) }, label = { Text(stringResource(label)) })
+                    }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     DayOfWeek.entries.forEachIndexed { i, d ->
                         val bit = 1 shl i
                         FilterChip(
@@ -158,7 +163,8 @@ private fun AlarmDialog(start: IdoV3.Alarm, isNew: Boolean, onSave: (IdoV3.Alarm
                         )
                     }
                 }
-                Text(daysText(a.days), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (a.days == 0) stringResource(R.string.alarm_repeat_once_hint) else daysText(a.days),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(
                     value = a.name, onValueChange = { if (it.toByteArray().size <= 23) a = a.copy(name = it) },
                     label = { Text(stringResource(R.string.alarm_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),

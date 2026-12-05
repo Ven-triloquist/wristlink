@@ -231,6 +231,7 @@ fun WatchPagesScreen(onBack: () -> Unit) {
                     onClick = { WatchLink.savePages(visible, order) }, enabled = visible.isNotEmpty(),
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 ) { Text(stringResource(R.string.save)) }
+                SaveLine(setOf(R.string.watch_pages), Modifier.padding(top = 8.dp))
             }
         }
     }

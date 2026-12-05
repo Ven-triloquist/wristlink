@@ -292,11 +292,14 @@ object IdoV3 {
     const val CMD_FACES = 0x0031
     const val CMD_FACE_SET = 0x0008
 
-    /** File names in the face list; the first one is the face in use, then the installed faces. */
+    /**
+     * File names in the face list. The watch lists the face in use first (after switching, the new
+     * face moves to the front), so the first is the current one; the list keeps it too.
+     */
     fun parseFaces(p: ByteArray): Pair<String, List<String>>? {
         val names = Regex("[!-~]{1,40}[.]iwf").findAll(String(p, Charsets.ISO_8859_1)).map { it.value }.toList()
         if (names.isEmpty()) return null
-        return names.first() to names.drop(1).distinct()
+        return names.first() to names.distinct()
     }
 
     fun setFace(name: String): ByteArray {

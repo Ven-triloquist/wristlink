@@ -232,7 +232,7 @@
     <string name="ins_hr_rest_up">Je rusthartslag is %1$d bpm hoger dan de vorige periode. Doe rustig aan als je je moe voelt.</string>
     <string name="ins_spo2_normal">Alle metingen waren 95%% of hoger: normaal.</string>
     <string name="ins_spo2_slightly_low">Je laagste meting was %1$d%%: iets laag. Draag het horloge goed aansluitend; een los horloge meet lager.</string>
-    <string name="ins_spo2_under90">%1$d metingen waren lager dan 90%%. Een enkele dip kan een meetfout zijn, maar overleg met een arts als het vaker gebeurt.</string>
+    <string name="ins_spo2_under90">Metingen onder 90%%: %1$d. Een enkele dip kan een meetfout zijn, maar overleg met een arts als het vaker gebeurt.</string>
     <string name="ins_stress_relaxed_share">Je was ontspannen tijdens %1$d%% van de metingen.</string>
     <string name="ins_stress_peak_hour">De stress was het hoogst rond %1$s.</string>
     <string name="ins_stress_days">Rustigste dag: %1$s. Drukste dag: %2$s.</string>
@@ -419,6 +419,8 @@
     <string name="save_refused">%1$s: het horloge hield de oude instelling. Probeer het opnieuw of wijzig het op het horloge zelf.</string>
     <string name="save_no_answer">Het horloge gaf geen antwoord. Controleer of het verbonden is en probeer het opnieuw.</string>
     <string name="save_offline">Niet verstuurd: het horloge is niet verbonden.</string>
+    <string name="save_bike_unsupported">Het horloge laat fietsen herkennen niet aan staan. VeryFit stuurt precies hetzelfde commando, dus dit horloge kan ritten waarschijnlijk niet zelf herkennen.</string>
+    <string name="alarm_repeat_once_hint">Geen dagen aangevinkt: de wekker gaat één keer af en zet zichzelf dan uit.</string>
     <string name="this_week_short">Deze week</string>
     <string name="week_detail_short">Vandaag %1$d min · %2$d trainingen</string>
 </resources>

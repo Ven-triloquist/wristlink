@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.14.4
+- **Watch pages and watch face confirm the change**: after Save or picking a face you now see "Sending to the watch…" and then "saved on the watch ✓" (or a warning) once the watch confirms it
+- **Watch face list marks the face in use**: the current face is in the list with its button filled, and the list stays in alphabetical order
+- **Detect cycling explains itself**: this watch won't keep cycling detection on, even though it accepts the command (VeryFit sends exactly the same one). WristLink now says that instead of "try again"
+- **Alarms can ring once**: new Once / Weekdays / Every day choices, and a new alarm starts as Once
+- **Sleep chips**: Deep and REM show the time on top and the percentage next to the name, so nothing is cut off
+- **Blood oxygen**: "Readings below 90%: 1" instead of "1 readings"
+
+## 0.14.3
+- **Find the muting switch**: WristLink re-reads the watch's switches after a setting changes on the watch, and Advanced has a Switches button
+- **Status button no longer triggers the VeryFit warning**
+
+## 0.14.2
+- **Watch alerts check**: the log compares the watch's switches with 28 Nov, when alerts still buzzed
+- **Fewer false VeryFit warnings**: a late answer from the watch no longer counts as another app
+
 ## 0.14.1
 - **Tap the day chart**: on a measurement's day view, tap anywhere on the line to see that hour's average and range. The hour you picked is highlighted, and tapping it again clears it
 - **Find phone from the watch**: the phone now turns the alarm volume up to at least 80 % while ringing (and back afterwards), ignores a repeated press from the watch, and writes each step to the log, so the log shows what went wrong if it still stays silent
