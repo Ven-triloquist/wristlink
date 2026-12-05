@@ -157,6 +157,29 @@ object Ido {
     fun isSettingChanged(b: ByteArray) = isEvent(b) && b.size >= 5 && b[2] == 0x00.toByte() &&
         (b[4] == 0x08.toByte() || b[4] == 0x10.toByte())
 
+    /**
+     * 02 b6: a block of the watch's own on/off switches (aa = on, 55 = off). VeryFit reads it on its
+     * notification page. Which byte is which is not known yet, so the log compares it with the value
+     * read on 28 Nov, when alerts on the watch still buzzed.
+     */
+    fun getSwitches() = bytes(0x02, 0xB6)
+    val SWITCHES_WHEN_ALERTS_WORKED = bytes(
+        0xaa, 0xaa, 0xaa, 0xaa, 0x00, 0x55, 0x55, 0xaa, 0x00, 0x55, 0x01, 0x01, 0x01, 0x01, 0x00, 0x01, 0xaa, 0xaa,
+    )
+
+    fun describeSwitches(b: ByteArray): String {
+        val now = b.copyOfRange(2, b.size)
+        val diffs = SWITCHES_WHEN_ALERTS_WORKED.indices.filter { i ->
+            i >= now.size || now[i] != SWITCHES_WHEN_ALERTS_WORKED[i]
+        }
+        return if (diffs.isEmpty()) "watch switches: same as on 28 Nov, when alerts still buzzed"
+        else "watch switches DIFFER from 28 Nov (when alerts buzzed) at " + diffs.joinToString { i ->
+            "byte ${i + 2}: was %02x, now %s".format(
+                SWITCHES_WHEN_ALERTS_WORKED[i], if (i < now.size) "%02x".format(now[i]) else "missing",
+            )
+        }
+    }
+
     /** Tells the watch the phone's media volume: 03 e3 | max steps | current step. */
     fun setVolume(max: Int, current: Int) = bytes(0x03, 0xE3, max.coerceIn(0, 255), current.coerceIn(0, 255))
 
@@ -182,6 +205,7 @@ object Ido {
                 "auto workout detection: walk " + (if (s[AUTO_WALK] == 0xAA.toByte()) "on" else "off") +
                     ", run " + (if (s[AUTO_RUN] == 0xAA.toByte()) "on" else "off")
             }
+            cmd == 0x02 && key == 0xB6 -> describeSwitches(b)
             cmd == 0x03 && key == 0x28 -> "raise to wake saved"
             cmd == 0x02 && key == 0xA8 -> parsePages(b)?.let { "watch pages: ${it.shown} of ${it.ids.size} shown" }
             cmd == 0x03 && key == 0x61 -> "watch pages saved"

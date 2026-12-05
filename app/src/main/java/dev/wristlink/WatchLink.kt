@@ -131,6 +131,7 @@ object WatchLink {
         private set(v) { otherAppValue.longValue = v }
     val otherAppActive get() = otherAppSeenAt != 0L && SystemClock.elapsedRealtime() - otherAppSeenAt < 3 * 60_000
     private var lastStatusSentAt = 0L
+    private var statusPending = false
     private var lastOtherAppWarning = 0L
 
     /** When true (background forwarding on), the link reconnects by itself after a drop. */
@@ -274,8 +275,11 @@ object WatchLink {
         when {
             v.size >= 8 && v[0] == 0x02.toByte() && v[1] == 0x01.toByte() -> {
                 battery = v[7].toInt() and 0xFF
-                // A status reply we didn't ask for: another app polled the watch.
-                if (SystemClock.elapsedRealtime() - lastStatusSentAt > 3_000) otherAppSeen()
+                // A status reply we didn't ask for: another app polled the watch. The watch sometimes
+                // answers ours 5 s late, so a reply while ours is still open counts as ours.
+                val ours = statusPending && SystemClock.elapsedRealtime() - lastStatusSentAt < 30_000
+                statusPending = false
+                if (!ours) otherAppSeen()
                 changed()
             }
             Ido.parseRaiseWake(v) != null -> {
@@ -313,6 +317,7 @@ object WatchLink {
     private fun readWatchSettings() {
         conn?.send(Ido.getRaiseWake(), "read raise to wake")
         conn?.send(Ido.getAutoSport(), "read auto workout detection")
+        conn?.send(Ido.getSwitches(), "read watch switches")
         conn?.sendV3(IdoV3.CMD_ALARMS_GET, byteArrayOf(0), "read alarms")
     }
 
@@ -375,6 +380,7 @@ object WatchLink {
 
     private fun sendStatus() {
         lastStatusSentAt = SystemClock.elapsedRealtime()
+        statusPending = true
         conn?.send(Ido.getStatus(), "status")
     }
 
