@@ -306,18 +306,28 @@ object WatchLink {
             Ido.isEvent(v) && v[2] == Ido.EVENT_ICON_MISSING -> Unit // explained in the line above
             Ido.isEvent(v) && v[2] in routineEvents -> Unit
             Ido.isSettingChanged(v) -> main.postDelayed({ readWatchSettings() }, 500)
-            Ido.isEvent(v) && v[2] == 0x00.toByte() -> Unit // other "something changed" events
-            Ido.isEvent(v) -> log("WATCH EVENT 0x%02x (unknown so far; note what you just did on the watch)".format(v[2]))
+            // Other "something changed" events, and unknown ones: read the switch block again, so the
+            // log shows which byte a change on the watch itself flipped.
+            Ido.isEvent(v) && v[2] == 0x00.toByte() -> main.postDelayed({ readSwitches() }, 500)
+            Ido.isEvent(v) -> {
+                log("WATCH EVENT 0x%02x (unknown so far; note what you just did on the watch)".format(v[2]))
+                main.postDelayed({ readSwitches() }, 500)
+            }
             v.isNotEmpty() && v[0] == 0x33.toByte() -> collectV3(v)
         }
     }
 
     // ---- watch settings ----
 
+    fun readSwitches() = main.post { conn?.send(Ido.getSwitches(), "read watch switches") }
+
+    /** Status request from the Advanced screen; marked as ours so it isn't mistaken for VeryFit. */
+    fun requestStatus() = main.post { sendStatus() }
+
     private fun readWatchSettings() {
         conn?.send(Ido.getRaiseWake(), "read raise to wake")
         conn?.send(Ido.getAutoSport(), "read auto workout detection")
-        conn?.send(Ido.getSwitches(), "read watch switches")
+        readSwitches()
         conn?.sendV3(IdoV3.CMD_ALARMS_GET, byteArrayOf(0), "read alarms")
     }
 

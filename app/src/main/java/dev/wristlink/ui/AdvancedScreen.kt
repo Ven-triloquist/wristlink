@@ -86,7 +86,8 @@ fun AdvancedScreen(@Suppress("UNUSED_PARAMETER") refresh: Int, onBack: () -> Uni
                                 if (WatchLink.state == WatchLink.State.DISCONNECTED) WatchLink.connect() else WatchLink.disconnect("Disconnect tapped")
                             }) { Text(if (WatchLink.state == WatchLink.State.DISCONNECTED) "Connect" else "Disconnect") }
                         }
-                        FilledTonalButton(enabled = connected, onClick = { WatchLink.send(Ido.getStatus(), "status") }) { Text("Status") }
+                        FilledTonalButton(enabled = connected, onClick = { WatchLink.requestStatus() }) { Text("Status") }
+                        FilledTonalButton(enabled = connected, onClick = { WatchLink.readSwitches() }) { Text("Switches") }
                         FilledTonalButton(enabled = connected, onClick = { WatchLink.send(Ido.setTime(), "set time") }) { Text("Set time") }
                     }
                 }
