@@ -54,6 +54,36 @@ object Ido {
     /** Ack = the event echoed back, padded to 17 bytes (what the official app sends). */
     fun ackEvent(event: ByteArray) = event.copyOf(17)
 
+    // ---- workouts started on the watch ("exchange data", 10 xx) ----
+
+    /**
+     * 10 11 day hour minute second sportType operate: the watch started a workout. operate 01 = it asks
+     * the phone for GPS (the outdoor-walk prompt, resent every 2 s until answered); 00 = it started on
+     * its own after the prompt was dismissed. Seen 5 Dec 2026; field order from the IDO SDK docs
+     * (IDOBleStartExchangeModel: day, hour, minute, second, sportType, operate).
+     */
+    data class WorkoutStart(val day: Int, val hour: Int, val minute: Int, val second: Int, val sport: Int, val operate: Int)
+
+    fun parseWorkoutStart(b: ByteArray): WorkoutStart? =
+        if (b.size >= 8 && b[0] == 0x10.toByte() && b[1] == 0x11.toByte())
+            WorkoutStart(b[2].u(), b[3].u(), b[4].u(), b[5].u(), b[6].u(), b[7].u())
+        else null
+
+    /** 10 13 day hour minute second: the watch ended the workout that started at that time. */
+    fun isWorkoutEnd(b: ByteArray) = b.size >= 2 && b[0] == 0x10.toByte() && b[1] == 0x13.toByte()
+
+    fun isWorkoutMessage(b: ByteArray) = b.size >= 2 && b[0] == 0x10.toByte()
+
+    /**
+     * Answer to the GPS request: "no phone GPS". The SDK's reply (IDOBleStartReplyExchangeModel) has
+     * the request's fields plus ret_code, 0 = success, anything else = failure; the wire layout isn't
+     * documented, so this echoes the request and appends ret_code 01. Read as a short "10 11 ret_code"
+     * reply it is a failure too (its third byte, the day, is never 0).
+     */
+    fun workoutGpsRefusal(request: ByteArray) = request.copyOf(8) + byteArrayOf(0x01)
+
+    private fun Byte.u() = toInt() and 0xFF
+
     /** 07 40 00 00 04: the watch's "find phone" button. */
     fun isFindPhone(b: ByteArray) = isEvent(b) && b.size >= 5 && b[2] == 0x00.toByte() && b[4] == 0x04.toByte()
 

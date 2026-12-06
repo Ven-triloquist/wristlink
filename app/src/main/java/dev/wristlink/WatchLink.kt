@@ -275,6 +275,41 @@ object WatchLink {
     /** Events the watch sends on its own around connecting; harmless, acked automatically. */
     private val routineEvents = setOf<Byte>(0x18, 0x37, 0x38, 0x39, 0x3A)
 
+    // ---- workouts started on the watch ----
+
+    /** When the watch last started a workout (elapsedRealtime), null when none is running. */
+    private var workoutSince: Long? = null
+    private var workoutEndedAt = 0L
+    private var lastGpsAsk = ""
+
+    /**
+     * Holding the watch button to end a workout also sends the Find phone signal, so Find phone is
+     * ignored while a workout runs and for a minute after it ends (capped at 3 hours in case the
+     * end message never arrives).
+     */
+    private fun inWorkout(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        val since = workoutSince
+        return (since != null && now - since < 3 * 3_600_000L) || (workoutEndedAt > 0 && now - workoutEndedAt < 60_000L)
+    }
+
+    private fun onWorkoutStart(w: Ido.WorkoutStart, raw: ByteArray) {
+        if (workoutSince == null) {
+            workoutSince = SystemClock.elapsedRealtime()
+            log("Watch: workout started (type %d)".format(w.sport))
+        }
+        if (w.operate == 1) {
+            // Outdoor workout asking for phone GPS. WristLink has no route recording, so say no
+            // straight away and let the watch record the walk itself, instead of a 50 s wait that fails.
+            conn?.send(Ido.workoutGpsRefusal(raw), "no phone GPS")
+            val key = "%d %d %d".format(w.day, w.hour, w.minute)
+            if (key != lastGpsAsk) {
+                lastGpsAsk = key
+                log("Watch asks for phone GPS → answered no, so it records the workout itself")
+            }
+        }
+    }
+
     private fun onValue(v: ByteArray) {
         when {
             v.size >= 8 && v[0] == 0x02.toByte() && v[1] == 0x01.toByte() -> {
@@ -318,6 +353,15 @@ object WatchLink {
                 }
                 pages = p
             }
+            Ido.parseWorkoutStart(v) != null -> onWorkoutStart(Ido.parseWorkoutStart(v)!!, v)
+            Ido.isWorkoutEnd(v) -> {
+                log("Watch: workout ended")
+                workoutSince = null
+                workoutEndedAt = SystemClock.elapsedRealtime()
+            }
+            Ido.isWorkoutMessage(v) -> log("Watch: workout message (not handled yet)")
+            Ido.isFindPhone(v) && inWorkout() ->
+                log("Watch: Find phone signal during a workout ignored (holding the button to stop sends it)")
             Ido.isFindPhone(v) -> { log("Watch: Find phone pressed"); FindPhone.toggle(app) }
             Ido.isMusicButton(v) -> MusicBridge.onWatchButton(v)
             Ido.isCameraButton(v) -> log("Camera button on the watch (not supported yet)")

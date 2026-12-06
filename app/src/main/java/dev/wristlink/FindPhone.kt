@@ -18,6 +18,9 @@ import android.os.SystemClock
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.VibratorManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /**
  * "Find phone" from the watch: rings (alarm sound, so it's loud even on silent) and vibrates
@@ -35,8 +38,11 @@ object FindPhone {
     private var ringtone: Ringtone? = null
     val ringing get() = active
 
-    /** Started (rather than ringtone set), so a ring that failed to play can still be stopped from the watch. */
-    private var active = false
+    /**
+     * Started (rather than ringtone set), so a ring that failed to play can still be stopped from the
+     * watch. Compose state, so the full-screen Find phone screen closes when the ring stops.
+     */
+    private var active by mutableStateOf(false)
     private var lastToggle = 0L
     /** Alarm volume before we turned it up, restored on stop. */
     private var savedVolume: Int? = null
@@ -122,6 +128,14 @@ object FindPhone {
             app, 0, Intent(ACTION_STOP).setPackage(app.packageName),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        // Full-screen: turns the screen on and shows a big Stop button, even on the lock screen.
+        // With the phone in use, Android shows it as a pop-up notification instead.
+        val screen = PendingIntent.getActivity(
+            app, 1, Intent(app, FindPhoneActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        if (android.os.Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent())
+            WatchLink.log("Find phone: Android doesn’t allow WristLink full-screen alerts, so it shows a notification only")
         val n = Notification.Builder(app, CHANNEL)
             .setSmallIcon(R.drawable.ic_watch)
             .setContentTitle(app.getString(R.string.fp_title))
@@ -129,7 +143,8 @@ object FindPhone {
             .setCategory(Notification.CATEGORY_ALARM)
             .setOngoing(true)
             .addAction(Notification.Action.Builder(null, app.getString(R.string.stop), stopIntent).build())
-            .setContentIntent(stopIntent)
+            .setContentIntent(screen)
+            .setFullScreenIntent(screen, true)
             .build()
         nm.notify(NOTIFICATION_ID, n)
     }

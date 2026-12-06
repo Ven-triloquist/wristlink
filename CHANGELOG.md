@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.5
+- **Outdoor workouts start straight away**: when the watch asks for phone GPS at the start of an outdoor walk, WristLink now answers "no phone GPS" at once, so the watch records the walk itself instead of trying and failing for almost a minute
+- **No more Find phone when you end a workout**: holding the watch button to stop a workout also sends the Find phone signal. WristLink now ignores it during a workout and for a minute afterwards
+- **Find phone shows on screen**: while the phone rings, it turns the screen on and shows a big Stop button, also on the lock screen
+
 ## 0.14.4
 - **Watch pages and watch face confirm the change**: after Save or picking a face you now see "Sending to the watch…" and then "saved on the watch ✓" (or a warning) once the watch confirms it
 - **Watch face list marks the face in use**: the current face is in the list with its button filled, and the list stays in alphabetical order
