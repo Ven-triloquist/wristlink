@@ -171,6 +171,15 @@ object MicTest {
             }
             WatchLink.log("Mic test: call audio link open after %d ms".format(SystemClock.elapsedRealtime() - start))
             Thread.sleep(800) // let the link settle before recording
+            // With the link open, does Android now list the watch as an audio device?
+            WatchLink.log("Mic test: inputs now: " + am.getDevices(AudioManager.GET_DEVICES_INPUTS)
+                .joinToString { "${it.productName} (${typeName(it.type)})" })
+            WatchLink.log("Mic test: call devices now: " + am.availableCommunicationDevices
+                .joinToString { "${it.productName} (${typeName(it.type)})" } +
+                "; in use: " + (am.communicationDevice?.let { "${it.productName} (${typeName(it.type)})" } ?: "none"))
+            am.availableCommunicationDevices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }?.let {
+                WatchLink.log("Mic test: switching call audio to ${it.productName}: " + am.setCommunicationDevice(it))
+            }
             return record(am)
         } finally {
             am.stopBluetoothSco()
@@ -201,7 +210,7 @@ object MicTest {
         }
         am.getDevices(AudioManager.GET_DEVICES_INPUTS)
             .firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
-            ?.let { rec.setPreferredDevice(it) }
+            .let { WatchLink.log("Mic test: watch microphone as input: " + (it?.let { d -> rec.setPreferredDevice(d).toString() } ?: "not listed")) }
         val pcm = ShortArray(RATE * SECONDS)
         say("recording 5 seconds: talk to your watch now")
         rec.startRecording()
@@ -260,6 +269,9 @@ object MicTest {
         AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "Bluetooth media audio"
         AudioDeviceInfo.TYPE_BLE_SPEAKER -> "Bluetooth LE speaker"
         AudioDeviceInfo.TYPE_TELEPHONY -> "phone network"
+        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE -> "phone speaker (safe)"
+        AudioDeviceInfo.TYPE_REMOTE_SUBMIX -> "internal mix"
+        AudioDeviceInfo.TYPE_ECHO_REFERENCE -> "echo reference"
         else -> "type $t"
     }
 }
