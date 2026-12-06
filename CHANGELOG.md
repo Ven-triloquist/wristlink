@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.14.6
+- **Watch microphone test** (Settings → Advanced): records 5 seconds through the watch’s microphone and plays it back on the phone, to find out whether voice replies from the watch can work
+
 ## 0.14.5
 - **Outdoor workouts start straight away**: when the watch asks for phone GPS at the start of an outdoor walk, WristLink now answers "no phone GPS" at once, so the watch records the walk itself instead of trying and failing for almost a minute
 - **No more Find phone when you end a workout**: holding the watch button to stop a workout also sends the Find phone signal. WristLink now ignores it during a workout and for a minute afterwards
