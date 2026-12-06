@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.14.9
+- **Watch microphone test**: now first opens the watch’s microphone the way a headset’s assistant button does, because Android won’t pick a watch as the call device by itself
+
 ## 0.14.8
 - **Watch microphone test**: once the watch’s call audio is open, it now tries to switch the recording over to the watch, and logs which microphones Android sees at that moment
 

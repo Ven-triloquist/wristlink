@@ -1,6 +1,7 @@
 package dev.wristlink
 
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothHeadset
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
@@ -95,9 +96,13 @@ object MicTest {
                 am.mode = AudioManager.MODE_NORMAL
             }
         } else {
-            // Not offered as a call device: try the older way of asking for the Bluetooth call audio link.
-            say("the watch isn’t offered as a call device; trying the older way…")
-            legacySco(app, am, start) ?: return
+            // Not offered as a call device: Android doesn't make a watch the active call device by itself.
+            // Bluetooth voice-assistant mode does (it's what a headset's assistant button uses), so try that
+            // first, then the older way of asking for the call audio link.
+            viaVoiceAssistant(app, am, start) ?: run {
+                say("trying the older way…")
+                legacySco(app, am, start)
+            } ?: return
         }
 
         val fromWatch = rec.from?.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
@@ -146,6 +151,65 @@ object MicTest {
         if (!asked) return "couldn’t ask Bluetooth"
         done.await(3, TimeUnit.SECONDS)
         return result
+    }
+
+    /** Bluetooth's hands-free connection, kept open while the caller needs it (close with closeProfileProxy). */
+    @SuppressLint("MissingPermission")
+    private fun headsetProxy(app: Context): Pair<BluetoothAdapter, BluetoothHeadset>? {
+        val adapter = app.getSystemService(BluetoothManager::class.java)?.adapter ?: return null
+        val done = CountDownLatch(1)
+        var headset: BluetoothHeadset? = null
+        val asked = adapter.getProfileProxy(app, object : BluetoothProfile.ServiceListener {
+            override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
+                headset = proxy as BluetoothHeadset
+                done.countDown()
+            }
+
+            override fun onServiceDisconnected(profile: Int) {}
+        }, BluetoothProfile.HEADSET)
+        if (!asked) return null
+        done.await(3, TimeUnit.SECONDS)
+        return headset?.let { adapter to it }
+    }
+
+    /**
+     * Opens the watch microphone the way a headset's assistant button does: Bluetooth voice recognition
+     * makes the watch the active call device and opens its audio, after which Android lists it as a mic.
+     */
+    @SuppressLint("MissingPermission")
+    private fun viaVoiceAssistant(app: Context, am: AudioManager, start: Long): Recording? {
+        val (adapter, hs) = headsetProxy(app) ?: return null
+        try {
+            val watch = hs.connectedDevices.firstOrNull() ?: return null
+            say("asking ${watch.name ?: "the watch"} to open its microphone (voice assistant mode)…")
+            val ok = hs.startVoiceRecognition(watch)
+            WatchLink.log("Mic test: voice assistant mode start: $ok")
+            if (!ok) return null
+            try {
+                val until = SystemClock.elapsedRealtime() + 5_000
+                var sco: AudioDeviceInfo? = null
+                while (sco == null && SystemClock.elapsedRealtime() < until) {
+                    sco = am.availableCommunicationDevices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+                    if (sco == null) Thread.sleep(100)
+                }
+                WatchLink.log("Mic test: after %d ms the watch is %s as a call device, call audio %s".format(
+                    SystemClock.elapsedRealtime() - start, if (sco != null) "listed" else "still not listed",
+                    if (hs.isAudioConnected(watch)) "on" else "off"))
+                if (sco == null) return null
+                am.mode = AudioManager.MODE_IN_COMMUNICATION
+                WatchLink.log("Mic test: switching call audio to ${sco.productName}: " + am.setCommunicationDevice(sco))
+                Thread.sleep(500)
+                WatchLink.log("Mic test: inputs now: " + am.getDevices(AudioManager.GET_DEVICES_INPUTS)
+                    .joinToString { "${it.productName} (${typeName(it.type)})" })
+                return record(am)
+            } finally {
+                am.clearCommunicationDevice()
+                am.mode = AudioManager.MODE_NORMAL
+                WatchLink.log("Mic test: voice assistant mode stop: " + hs.stopVoiceRecognition(watch))
+            }
+        } finally {
+            adapter.closeProfileProxy(BluetoothProfile.HEADSET, hs)
+        }
     }
 
     /** The pre-Android 12 way to open the Bluetooth call audio link, for when the watch isn't offered as a call device. */
