@@ -1,7 +1,13 @@
 package dev.wristlink
 
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothHeadset
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
@@ -13,6 +19,8 @@ import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.sqrt
@@ -55,35 +63,41 @@ object MicTest {
 
     private fun run(app: Context) {
         val am = app.getSystemService(AudioManager::class.java)
+        say("checking the Bluetooth call link…")
+        WatchLink.log("Mic test: Bluetooth calls: " + headsetState(app))
+        WatchLink.log("Mic test: all audio devices: " + am.getDevices(AudioManager.GET_DEVICES_ALL)
+            .joinToString { "${it.productName} ${if (it.isSource) "in" else "out"} (${typeName(it.type)})" })
         val devices = am.availableCommunicationDevices
         WatchLink.log("Mic test: call audio devices: " +
             devices.joinToString { "${it.productName} (${typeName(it.type)})" })
         val sco = devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
-        if (sco == null) {
-            say("the watch isn’t available as a Bluetooth call device. Is it connected for calls (Bluetooth settings → the watch → Phone calls)?")
-            return
-        }
-        say("opening the watch microphone (${sco.productName})…")
         val start = SystemClock.elapsedRealtime()
-        val rec = try {
-            am.mode = AudioManager.MODE_IN_COMMUNICATION
-            if (!am.setCommunicationDevice(sco)) {
-                say("Android refused to switch call audio to the watch")
-                return
+        val rec = if (sco != null) {
+            say("opening the watch microphone (${sco.productName})…")
+            try {
+                am.mode = AudioManager.MODE_IN_COMMUNICATION
+                if (!am.setCommunicationDevice(sco)) {
+                    say("Android refused to switch call audio to the watch")
+                    return
+                }
+                val until = start + 4_000
+                while (am.communicationDevice?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO && SystemClock.elapsedRealtime() < until)
+                    Thread.sleep(100)
+                if (am.communicationDevice?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
+                    say("the watch didn’t accept the audio link (waited 4 s)")
+                    return
+                }
+                WatchLink.log("Mic test: audio link to the watch open after %d ms".format(SystemClock.elapsedRealtime() - start))
+                Thread.sleep(800) // let the link settle before recording
+                record(am) ?: return
+            } finally {
+                am.clearCommunicationDevice()
+                am.mode = AudioManager.MODE_NORMAL
             }
-            val until = start + 4_000
-            while (am.communicationDevice?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO && SystemClock.elapsedRealtime() < until)
-                Thread.sleep(100)
-            if (am.communicationDevice?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
-                say("the watch didn’t accept the audio link (waited 4 s)")
-                return
-            }
-            WatchLink.log("Mic test: audio link to the watch open after %d ms".format(SystemClock.elapsedRealtime() - start))
-            Thread.sleep(800) // let the link settle before recording
-            record(am) ?: return
-        } finally {
-            am.clearCommunicationDevice()
-            am.mode = AudioManager.MODE_NORMAL
+        } else {
+            // Not offered as a call device: try the older way of asking for the Bluetooth call audio link.
+            say("the watch isn’t offered as a call device; trying the older way…")
+            legacySco(app, am, start) ?: return
         }
 
         val fromWatch = rec.from?.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
@@ -107,6 +121,70 @@ object MicTest {
         say("$verdict Playing it back on the phone…")
         playBack(am, rec, peak)
         say("$verdict Played back. Did you hear your voice?")
+    }
+
+    /** Which devices Bluetooth has connected for phone calls (the hands-free profile), and whether call audio is on. */
+    @SuppressLint("MissingPermission") // WristLink has BLUETOOTH_CONNECT for the watch link
+    private fun headsetState(app: Context): String {
+        val adapter = app.getSystemService(BluetoothManager::class.java)?.adapter ?: return "no Bluetooth adapter"
+        val done = CountDownLatch(1)
+        var result = "no answer from Bluetooth"
+        val asked = adapter.getProfileProxy(app, object : BluetoothProfile.ServiceListener {
+            override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
+                val hs = proxy as BluetoothHeadset
+                val devs = hs.connectedDevices
+                result = if (devs.isEmpty()) "no device connected for calls"
+                else devs.joinToString { d ->
+                    "${d.name ?: d.address} connected for calls, call audio ${if (hs.isAudioConnected(d)) "on" else "off"}"
+                }
+                adapter.closeProfileProxy(BluetoothProfile.HEADSET, proxy)
+                done.countDown()
+            }
+
+            override fun onServiceDisconnected(profile: Int) {}
+        }, BluetoothProfile.HEADSET)
+        if (!asked) return "couldn’t ask Bluetooth"
+        done.await(3, TimeUnit.SECONDS)
+        return result
+    }
+
+    /** The pre-Android 12 way to open the Bluetooth call audio link, for when the watch isn't offered as a call device. */
+    @Suppress("DEPRECATION")
+    private fun legacySco(app: Context, am: AudioManager, start: Long): Recording? {
+        val connected = CountDownLatch(1)
+        var last = -99
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                val s = i.getIntExtra(AudioManager.EXTRA_SCO_AUDIO_STATE, -1)
+                last = s
+                WatchLink.log("Mic test: call audio link " + scoName(s))
+                if (s == AudioManager.SCO_AUDIO_STATE_CONNECTED) connected.countDown()
+            }
+        }
+        app.registerReceiver(receiver, IntentFilter(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED), Context.RECEIVER_EXPORTED)
+        try {
+            am.mode = AudioManager.MODE_IN_COMMUNICATION
+            am.startBluetoothSco()
+            if (!connected.await(6, TimeUnit.SECONDS)) {
+                say("the watch didn’t open the call audio link (last state: ${scoName(last)}).")
+                return null
+            }
+            WatchLink.log("Mic test: call audio link open after %d ms".format(SystemClock.elapsedRealtime() - start))
+            Thread.sleep(800) // let the link settle before recording
+            return record(am)
+        } finally {
+            am.stopBluetoothSco()
+            am.mode = AudioManager.MODE_NORMAL
+            runCatching { app.unregisterReceiver(receiver) }
+        }
+    }
+
+    private fun scoName(s: Int) = when (s) {
+        AudioManager.SCO_AUDIO_STATE_CONNECTED -> "connected"
+        AudioManager.SCO_AUDIO_STATE_CONNECTING -> "connecting"
+        AudioManager.SCO_AUDIO_STATE_DISCONNECTED -> "disconnected"
+        AudioManager.SCO_AUDIO_STATE_ERROR -> "error"
+        else -> "unknown ($s)"
     }
 
     @SuppressLint("MissingPermission") // checked by the Advanced screen before starting
@@ -179,6 +257,9 @@ object MicTest {
         AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "phone earpiece"
         AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "phone speaker"
         AudioDeviceInfo.TYPE_WIRED_HEADSET -> "wired headset"
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "Bluetooth media audio"
+        AudioDeviceInfo.TYPE_BLE_SPEAKER -> "Bluetooth LE speaker"
+        AudioDeviceInfo.TYPE_TELEPHONY -> "phone network"
         else -> "type $t"
     }
 }

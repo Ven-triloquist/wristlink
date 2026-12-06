@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.14.7
+- **Watch microphone test**: when Android doesn’t offer the watch as a call device, it now tries the older way of opening the watch’s call audio, and the log shows what Bluetooth reports about the watch’s call connection
+
 ## 0.14.6
 - **Watch microphone test** (Settings → Advanced): records 5 seconds through the watch’s microphone and plays it back on the phone, to find out whether voice replies from the watch can work
 
