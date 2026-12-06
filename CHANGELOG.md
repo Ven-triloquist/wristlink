@@ -1,22 +1,7 @@
 # Changelog
 
-## 0.14.11
-- **Watch microphone test with a call**: a new “With a call” button starts a short WristLink call first, to see whether the watch keeps its microphone open during a call (without one it closes it after about a second)
-
-## 0.14.10
-- **Watch microphone test**: first gets Android to use the watch for call audio, then records through it, and logs the moment the recording or the watch link switches
-
-## 0.14.9
-- **Watch microphone test**: now first opens the watch’s microphone the way a headset’s assistant button does, because Android won’t pick a watch as the call device by itself
-
-## 0.14.8
-- **Watch microphone test**: once the watch’s call audio is open, it now tries to switch the recording over to the watch, and logs which microphones Android sees at that moment
-
-## 0.14.7
-- **Watch microphone test**: when Android doesn’t offer the watch as a call device, it now tries the older way of opening the watch’s call audio, and the log shows what Bluetooth reports about the watch’s call connection
-
 ## 0.14.6
-- **Watch microphone test** (Settings → Advanced): records 5 seconds through the watch’s microphone and plays it back on the phone, to find out whether voice replies from the watch can work
+- **Clean-up**: the same as 0.14.5, without the watch microphone experiments (the watch only opens its microphone for real phone calls, so voice replies aren’t possible). Installs over any test version
 
 ## 0.14.5
 - **Outdoor workouts start straight away**: when the watch asks for phone GPS at the start of an outdoor walk, WristLink now answers "no phone GPS" at once, so the watch records the walk itself instead of trying and failing for almost a minute

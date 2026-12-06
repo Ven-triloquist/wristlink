@@ -1,12 +1,8 @@
 package dev.wristlink.ui
 
-import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.pm.PackageManager
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,7 +37,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.wristlink.Ido
-import dev.wristlink.MicTest
 import dev.wristlink.Prefs
 import dev.wristlink.Setup
 import dev.wristlink.WatchLink
@@ -59,16 +54,6 @@ fun AdvancedScreen(@Suppress("UNUSED_PARAMETER") refresh: Int, onBack: () -> Uni
     var iconText by remember { mutableStateOf("%04x".format(Prefs.defaultIcon(ctx))) }
     var raw by remember { mutableStateOf("") }
     val icon = iconText.trim().toIntOrNull(16)?.takeIf { it in 0..0xFFFF }
-    var micViaCall by remember { mutableStateOf(false) }
-    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) MicTest.start(ctx, micViaCall) else toast("The mic test needs the microphone permission")
-    }
-    fun startMicTest(viaCall: Boolean) {
-        micViaCall = viaCall
-        if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
-            MicTest.start(ctx, viaCall)
-        else micPermission.launch(Manifest.permission.RECORD_AUDIO)
-    }
 
     Scaffold(
         topBar = {
@@ -105,25 +90,6 @@ fun AdvancedScreen(@Suppress("UNUSED_PARAMETER") refresh: Int, onBack: () -> Uni
                         FilledTonalButton(enabled = connected, onClick = { WatchLink.readSwitches() }) { Text("Switches") }
                         FilledTonalButton(enabled = connected, onClick = { WatchLink.send(Ido.setTime(), "set time") }) { Text("Set time") }
                     }
-                }
-            }
-
-            item {
-                ToolCard("Watch microphone test") {
-                    Text(
-                        "Records 5 seconds through the watch’s microphone (its Bluetooth call link), then plays it " +
-                            "back on the phone’s speaker. Put the phone a few metres away and talk to the watch. " +
-                            "“With a call” starts a short WristLink call first, because the watch may only keep its " +
-                            "microphone open during a call.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(enabled = !MicTest.running, onClick = { startMicTest(true) }) {
-                            Text(if (MicTest.running) "Testing…" else "With a call")
-                        }
-                        OutlinedButton(enabled = !MicTest.running, onClick = { startMicTest(false) }) { Text("Without") }
-                    }
-                    if (MicTest.status.isNotEmpty()) Text(MicTest.status, style = MaterialTheme.typography.bodyMedium)
                 }
             }
 
