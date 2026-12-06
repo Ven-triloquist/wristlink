@@ -271,7 +271,7 @@ object MicTest {
         AudioDeviceInfo.TYPE_TELEPHONY -> "phone network"
         AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE -> "phone speaker (safe)"
         AudioDeviceInfo.TYPE_REMOTE_SUBMIX -> "internal mix"
-        AudioDeviceInfo.TYPE_ECHO_REFERENCE -> "echo reference"
+        28 -> "echo reference"
         else -> "type $t"
     }
 }
