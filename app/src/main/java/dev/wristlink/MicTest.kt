@@ -46,13 +46,13 @@ object MicTest {
         WatchLink.log("Mic test: $s")
     }
 
-    fun start(ctx: Context) {
+    fun start(ctx: Context, viaCall: Boolean = false) {
         if (running) return
         running = true
         val app = ctx.applicationContext
         Thread {
             try {
-                run(app)
+                run(app, viaCall)
             } catch (e: Exception) {
                 say("failed: ${e.javaClass.simpleName} ${e.message ?: ""}")
             } finally {
@@ -63,7 +63,7 @@ object MicTest {
 
     private class Recording(val pcm: ShortArray, val samples: Int, val from: AudioDeviceInfo?)
 
-    private fun run(app: Context) {
+    private fun run(app: Context, viaCall: Boolean) {
         val am = app.getSystemService(AudioManager::class.java)
         say("checking the Bluetooth call link…")
         WatchLink.log("Mic test: Bluetooth calls: " + headsetState(app))
@@ -90,7 +90,9 @@ object MicTest {
             WatchLink.log("Mic test: call audio now goes to " + (d?.let { "${it.productName} (${typeName(it.type)})" } ?: "nothing"))
         }
         am.addOnCommunicationDeviceChangedListener(app.mainExecutor, routeLog)
-        val rec = try { if (sco != null) {
+        val rec = try { if (viaCall) {
+            callRecord(app, am) ?: return
+        } else if (sco != null) {
             say("opening the watch microphone (${sco.productName})…")
             try {
                 am.mode = AudioManager.MODE_IN_COMMUNICATION
@@ -165,6 +167,35 @@ object MicTest {
         if (!asked) return "couldn’t ask Bluetooth"
         done.await(3, TimeUnit.SECONDS)
         return result
+    }
+
+    /** Records during a short WristLink call, so the watch keeps its microphone open. */
+    private fun callRecord(app: Context, am: AudioManager): Recording? {
+        say("starting a short WristLink call so the watch keeps its microphone open…")
+        val why = VoiceCall.start(app)
+        if (why != null) {
+            say(why)
+            VoiceCall.end()
+            return null
+        }
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 34) {
+                val until = SystemClock.elapsedRealtime() + 2_000
+                while (VoiceCall.endpoints.isEmpty() && SystemClock.elapsedRealtime() < until) Thread.sleep(100)
+                WatchLink.log("Mic test: " + VoiceCall.toBluetooth(app))
+            }
+            Thread.sleep(1_000) // let the watch open its audio
+            WatchLink.log("Mic test: call audio in use: " +
+                (am.communicationDevice?.let { "${it.productName} (${typeName(it.type)})" } ?: "none"))
+            if (VoiceCall.connection == null) {
+                say("the call was hung up before recording")
+                return null
+            }
+            return record(am)
+        } finally {
+            VoiceCall.end()
+            WatchLink.log("Mic test: WristLink call ended")
+        }
     }
 
     /** Bluetooth's hands-free connection, kept open while the caller needs it (close with closeProfileProxy). */

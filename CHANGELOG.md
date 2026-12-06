@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.14.11
+- **Watch microphone test with a call**: a new “With a call” button starts a short WristLink call first, to see whether the watch keeps its microphone open during a call (without one it closes it after about a second)
+
 ## 0.14.10
 - **Watch microphone test**: first gets Android to use the watch for call audio, then records through it, and logs the moment the recording or the watch link switches
 

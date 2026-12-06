@@ -59,8 +59,15 @@ fun AdvancedScreen(@Suppress("UNUSED_PARAMETER") refresh: Int, onBack: () -> Uni
     var iconText by remember { mutableStateOf("%04x".format(Prefs.defaultIcon(ctx))) }
     var raw by remember { mutableStateOf("") }
     val icon = iconText.trim().toIntOrNull(16)?.takeIf { it in 0..0xFFFF }
+    var micViaCall by remember { mutableStateOf(false) }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) MicTest.start(ctx) else toast("The mic test needs the microphone permission")
+        if (ok) MicTest.start(ctx, micViaCall) else toast("The mic test needs the microphone permission")
+    }
+    fun startMicTest(viaCall: Boolean) {
+        micViaCall = viaCall
+        if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+            MicTest.start(ctx, viaCall)
+        else micPermission.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     Scaffold(
@@ -105,14 +112,17 @@ fun AdvancedScreen(@Suppress("UNUSED_PARAMETER") refresh: Int, onBack: () -> Uni
                 ToolCard("Watch microphone test") {
                     Text(
                         "Records 5 seconds through the watch’s microphone (its Bluetooth call link), then plays it " +
-                            "back on the phone’s speaker. Put the phone a few metres away and talk to the watch.",
+                            "back on the phone’s speaker. Put the phone a few metres away and talk to the watch. " +
+                            "“With a call” starts a short WristLink call first, because the watch may only keep its " +
+                            "microphone open during a call.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    Button(enabled = !MicTest.running, onClick = {
-                        if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
-                            MicTest.start(ctx)
-                        else micPermission.launch(Manifest.permission.RECORD_AUDIO)
-                    }) { Text(if (MicTest.running) "Testing…" else "Start mic test") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(enabled = !MicTest.running, onClick = { startMicTest(true) }) {
+                            Text(if (MicTest.running) "Testing…" else "With a call")
+                        }
+                        OutlinedButton(enabled = !MicTest.running, onClick = { startMicTest(false) }) { Text("Without") }
+                    }
                     if (MicTest.status.isNotEmpty()) Text(MicTest.status, style = MaterialTheme.typography.bodyMedium)
                 }
             }
