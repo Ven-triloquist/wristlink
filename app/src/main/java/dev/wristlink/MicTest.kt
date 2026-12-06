@@ -14,6 +14,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
+import android.media.AudioRouting
 import android.media.AudioTrack
 import android.media.MediaRecorder
 import android.os.SystemClock
@@ -71,9 +72,25 @@ object MicTest {
         val devices = am.availableCommunicationDevices
         WatchLink.log("Mic test: call audio devices: " +
             devices.joinToString { "${it.productName} (${typeName(it.type)})" })
-        val sco = devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+        var sco = devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+        if (sco == null) {
+            // Android doesn't make a watch its active call device by itself. A Bluetooth voice-assistant
+            // request does, even when the watch answers that it has no assistant (seen 6 Dec 2026).
+            say("asking Android to use the watch for call audio…")
+            nudgeActive(app)
+            val until = SystemClock.elapsedRealtime() + 3_000
+            while (sco == null && SystemClock.elapsedRealtime() < until) {
+                sco = am.availableCommunicationDevices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+                if (sco == null) Thread.sleep(100)
+            }
+            WatchLink.log("Mic test: watch " + (if (sco != null) "now offered" else "still not offered") + " as a call device")
+        }
         val start = SystemClock.elapsedRealtime()
-        val rec = if (sco != null) {
+        val routeLog = AudioManager.OnCommunicationDeviceChangedListener { d ->
+            WatchLink.log("Mic test: call audio now goes to " + (d?.let { "${it.productName} (${typeName(it.type)})" } ?: "nothing"))
+        }
+        am.addOnCommunicationDeviceChangedListener(app.mainExecutor, routeLog)
+        val rec = try { if (sco != null) {
             say("opening the watch microphone (${sco.productName})…")
             try {
                 am.mode = AudioManager.MODE_IN_COMMUNICATION
@@ -96,13 +113,10 @@ object MicTest {
                 am.mode = AudioManager.MODE_NORMAL
             }
         } else {
-            // Not offered as a call device: Android doesn't make a watch the active call device by itself.
-            // Bluetooth voice-assistant mode does (it's what a headset's assistant button uses), so try that
-            // first, then the older way of asking for the call audio link.
-            viaVoiceAssistant(app, am, start) ?: run {
-                say("trying the older way…")
-                legacySco(app, am, start)
-            } ?: return
+            say("trying the older way…")
+            legacySco(app, am, start) ?: return
+        } } finally {
+            am.removeOnCommunicationDeviceChangedListener(routeLog)
         }
 
         val fromWatch = rec.from?.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
@@ -173,40 +187,17 @@ object MicTest {
     }
 
     /**
-     * Opens the watch microphone the way a headset's assistant button does: Bluetooth voice recognition
-     * makes the watch the active call device and opens its audio, after which Android lists it as a mic.
+     * Makes the watch Android's active call device: a Bluetooth voice-assistant request does that before
+     * the watch is even asked, so it works although this watch has no assistant and answers no.
      */
     @SuppressLint("MissingPermission")
-    private fun viaVoiceAssistant(app: Context, am: AudioManager, start: Long): Recording? {
-        val (adapter, hs) = headsetProxy(app) ?: return null
+    private fun nudgeActive(app: Context) {
+        val (adapter, hs) = headsetProxy(app) ?: return
         try {
-            val watch = hs.connectedDevices.firstOrNull() ?: return null
-            say("asking ${watch.name ?: "the watch"} to open its microphone (voice assistant mode)…")
+            val watch = hs.connectedDevices.firstOrNull() ?: return
             val ok = hs.startVoiceRecognition(watch)
-            WatchLink.log("Mic test: voice assistant mode start: $ok")
-            if (!ok) return null
-            try {
-                val until = SystemClock.elapsedRealtime() + 5_000
-                var sco: AudioDeviceInfo? = null
-                while (sco == null && SystemClock.elapsedRealtime() < until) {
-                    sco = am.availableCommunicationDevices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
-                    if (sco == null) Thread.sleep(100)
-                }
-                WatchLink.log("Mic test: after %d ms the watch is %s as a call device, call audio %s".format(
-                    SystemClock.elapsedRealtime() - start, if (sco != null) "listed" else "still not listed",
-                    if (hs.isAudioConnected(watch)) "on" else "off"))
-                if (sco == null) return null
-                am.mode = AudioManager.MODE_IN_COMMUNICATION
-                WatchLink.log("Mic test: switching call audio to ${sco.productName}: " + am.setCommunicationDevice(sco))
-                Thread.sleep(500)
-                WatchLink.log("Mic test: inputs now: " + am.getDevices(AudioManager.GET_DEVICES_INPUTS)
-                    .joinToString { "${it.productName} (${typeName(it.type)})" })
-                return record(am)
-            } finally {
-                am.clearCommunicationDevice()
-                am.mode = AudioManager.MODE_NORMAL
-                WatchLink.log("Mic test: voice assistant mode stop: " + hs.stopVoiceRecognition(watch))
-            }
+            WatchLink.log("Mic test: voice assistant request to ${watch.name ?: "the watch"}: " + (if (ok) "accepted" else "declined"))
+            if (ok) hs.stopVoiceRecognition(watch)
         } finally {
             adapter.closeProfileProxy(BluetoothProfile.HEADSET, hs)
         }
@@ -241,11 +232,9 @@ object MicTest {
             WatchLink.log("Mic test: call devices now: " + am.availableCommunicationDevices
                 .joinToString { "${it.productName} (${typeName(it.type)})" } +
                 "; in use: " + (am.communicationDevice?.let { "${it.productName} (${typeName(it.type)})" } ?: "none"))
-            am.availableCommunicationDevices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }?.let {
-                WatchLink.log("Mic test: switching call audio to ${it.productName}: " + am.setCommunicationDevice(it))
-            }
             return record(am)
         } finally {
+            am.clearCommunicationDevice()
             am.stopBluetoothSco()
             am.mode = AudioManager.MODE_NORMAL
             runCatching { app.unregisterReceiver(receiver) }
@@ -277,6 +266,11 @@ object MicTest {
             .let { WatchLink.log("Mic test: watch microphone as input: " + (it?.let { d -> rec.setPreferredDevice(d).toString() } ?: "not listed")) }
         val pcm = ShortArray(RATE * SECONDS)
         say("recording 5 seconds: talk to your watch now")
+        val t0 = SystemClock.elapsedRealtime()
+        rec.addOnRoutingChangedListener(AudioRouting.OnRoutingChangedListener { r ->
+            WatchLink.log("Mic test: after %d ms the recording comes from %s".format(SystemClock.elapsedRealtime() - t0,
+                r.routedDevice?.let { "${it.productName} (${typeName(it.type)})" } ?: "nothing"))
+        }, null)
         rec.startRecording()
         var n = 0
         while (n < pcm.size) {
