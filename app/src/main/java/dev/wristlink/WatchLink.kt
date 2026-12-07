@@ -275,6 +275,52 @@ object WatchLink {
     /** Events the watch sends on its own around connecting; harmless, acked automatically. */
     private val routineEvents = setOf<Byte>(0x18, 0x37, 0x38, 0x39, 0x3A)
 
+    // ---- battery saver vs. Find phone ----
+
+    /**
+     * Holding the watch button toggles battery saver, and the watch sends the Find phone signal at
+     * the start of the hold (and sometimes again after). Battery saver on/off comes ~1 s later as
+     * 0x23 (on) / 0x24 (off), with 0x41, 0x43, 0x44 (log 7 Dec). So Find phone waits a moment before
+     * ringing and is dropped when battery saver changes.
+     */
+    private val saverEvents = setOf<Byte>(0x23, 0x24, 0x41, 0x43, 0x44)
+    private const val EVENT_MEMORY_FULL: Byte = 0x0F
+    private const val FIND_PHONE_WAIT_MS = 2_500L
+    private var lastSaverEventAt = 0L
+    private var findPhonePending = false
+
+    private val ringFindPhone = Runnable {
+        findPhonePending = false
+        FindPhone.toggle(app)
+    }
+
+    private fun onFindPhoneSignal() {
+        val now = SystemClock.elapsedRealtime()
+        when {
+            now - lastSaverEventAt < 4_000 -> log("Watch: Find phone signal right after battery saver changed, ignored")
+            FindPhone.ringing -> { log("Watch: Find phone pressed"); FindPhone.toggle(app) }
+            findPhonePending -> Unit // same press, already waiting
+            else -> {
+                log("Watch: Find phone pressed (ringing in 2.5 s unless it was a battery saver hold)")
+                findPhonePending = true
+                main.postDelayed(ringFindPhone, FIND_PHONE_WAIT_MS)
+            }
+        }
+    }
+
+    private fun onBatterySaverEvent(code: Byte) {
+        lastSaverEventAt = SystemClock.elapsedRealtime()
+        when (code) {
+            0x23.toByte() -> log("Watch: battery saver switched on")
+            0x24.toByte() -> log("Watch: battery saver switched off")
+        }
+        if (findPhonePending) {
+            main.removeCallbacks(ringFindPhone)
+            findPhonePending = false
+            log("Find phone: not ringing, that button hold was battery saver")
+        }
+    }
+
     // ---- workouts started on the watch ----
 
     /** When the watch last started a workout (elapsedRealtime), null when none is running. */
@@ -362,11 +408,14 @@ object WatchLink {
             Ido.isWorkoutMessage(v) -> log("Watch: workout message (not handled yet)")
             Ido.isFindPhone(v) && inWorkout() ->
                 log("Watch: Find phone signal during a workout ignored (holding the button to stop sends it)")
-            Ido.isFindPhone(v) -> { log("Watch: Find phone pressed"); FindPhone.toggle(app) }
+            Ido.isFindPhone(v) -> onFindPhoneSignal()
             Ido.isMusicButton(v) -> MusicBridge.onWatchButton(v)
             Ido.isCameraButton(v) -> log("Camera button on the watch (not supported yet)")
             Ido.isEvent(v) && v[2] == Ido.EVENT_ICON_MISSING -> Unit // explained in the line above
             Ido.isEvent(v) && v[2] in routineEvents -> Unit
+            Ido.isEvent(v) && v[2] in saverEvents -> onBatterySaverEvent(v[2])
+            Ido.isEvent(v) && v[2] == EVENT_MEMORY_FULL ->
+                log("Watch: memory-full warning (0x0f). VeryFit clears it; WristLink can't yet")
             Ido.isSettingChanged(v) -> main.postDelayed({ readWatchSettings() }, 500)
             // Other "something changed" events, and unknown ones: read the switch block again, so the
             // log shows which byte a change on the watch itself flipped.

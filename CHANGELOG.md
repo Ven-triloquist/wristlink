@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.7
+- **Battery saver no longer rings your phone**: holding the watch button to switch battery saver on or off also sends the Find phone signal. WristLink now waits 2.5 seconds before ringing and drops the ring when battery saver changes. A real Find phone therefore starts ringing 2.5 seconds later than before
+- **Memory-full warning in the log**: the watch's “memory full” warning now shows up in the log by name. Clearing the watch's memory still needs VeryFit for now
+
 ## 0.14.6
 - **Clean-up**: the same as 0.14.5, without the watch microphone experiments (the watch only opens its microphone for real phone calls, so voice replies aren’t possible). Installs over any test version
 
