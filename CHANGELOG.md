@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.9
+- **Alert when VeryFit grabs the watch**: when WristLink sees VeryFit talking to the watch, your phone shows a notification (at most once an hour) with two buttons: **Stop VeryFit** opens VeryFit's page where you tap Force stop, and **Uninstall** removes it after Android asks you to confirm. Android doesn't let one app switch off another by itself, so that one tap is still yours
+- **Same buttons on the Watch tab**: the VeryFit card there now has Stop VeryFit and Uninstall buttons
+
 ## 0.14.8
 - **Fix for the watch's “memory full” warning**: WristLink only ever fetched today's health data, so older days stayed stored on the watch until it filled up. It now fetches those older days one by one, the way VeryFit does, until the watch says none are left. The first sync after installing can take a few minutes; older days also show up in WristLink's history
 - **Memory-full warning starts a sync**: when the watch says its memory is full, WristLink starts a health sync straight away

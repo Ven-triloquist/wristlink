@@ -58,7 +58,12 @@
     <string name="status_not_connected">Niet verbonden</string>
     <string name="connect_now">Nu verbinden</string>
     <string name="veryfit_doubles">VeryFit gebruikt het horloge ook en kan meldingen lezen, dus ze komen dubbel binnen. Zet de meldingstoegang van VeryFit uit of forceer het stoppen.</string>
-    <string name="veryfit_running">VeryFit is nog met het horloge verbonden. Het horloge geeft de slaap van elke nacht maar één keer af, en VeryFit pakt die meestal eerst. Tik hier en kies Rechten → Apparaten in de buurt → Niet toestaan (of verwijder VeryFit).</string>
+    <string name="veryfit_running">VeryFit is nog met het horloge verbonden. Het pakt de slaapgegevens van het horloge eerst en zit WristLink in de weg. Stop VeryFit opent de pagina van de app: tik daar op Gedwongen stoppen, of kies Rechten → Apparaten in de buurt → Niet toestaan om het voorgoed buiten de deur te houden.</string>
+    <string name="channel_veryfit">VeryFit gebruikt het horloge</string>
+    <string name="veryfit_notify_title">VeryFit is met je horloge verbonden</string>
+    <string name="veryfit_notify_text">Het pakt de slaapgegevens van het horloge en zit WristLink in de weg. Tik op Stop VeryFit en daarna op Gedwongen stoppen. Voorgoed weghouden: Rechten → Apparaten in de buurt → Niet toestaan, of verwijder de app.</string>
+    <string name="veryfit_stop">Stop VeryFit</string>
+    <string name="veryfit_uninstall">Verwijderen</string>
     <string name="finish_setup">Instellen afronden</string>
     <string name="setup_bt">Bluetooth-toegang</string>
     <string name="setup_bt_detail">Nodig om met het horloge te praten</string>

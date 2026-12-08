@@ -228,17 +228,29 @@ private fun WatchHero(forwarding: Boolean) {
             val bg = if (doubles) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh
             val fg = if (doubles) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
             Spacer(Modifier.height(12.dp))
-            Row(
+            Column(
                 Modifier.fillMaxWidth().background(bg, RoundedCornerShape(20.dp))
                     .clickable { Setup.openVeryFitSettings(ctx) }.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(if (doubles) Icons.Filled.Warning else Icons.Filled.Info, null, tint = fg)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    stringResource(if (doubles) R.string.veryfit_doubles else R.string.veryfit_running),
-                    color = fg, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Start,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (doubles) Icons.Filled.Warning else Icons.Filled.Info, null, tint = fg)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        stringResource(if (doubles) R.string.veryfit_doubles else R.string.veryfit_running),
+                        color = fg, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Start,
+                    )
+                }
+                if (Setup.veryFitInstalled(ctx)) Row(
+                    Modifier.fillMaxWidth().padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                ) {
+                    androidx.compose.material3.OutlinedButton(onClick = { Setup.uninstallVeryFit(ctx) }) {
+                        Text(stringResource(R.string.veryfit_uninstall))
+                    }
+                    FilledTonalButton(onClick = { Setup.openVeryFitSettings(ctx) }) {
+                        Text(stringResource(R.string.veryfit_stop))
+                    }
+                }
             }
         }
     }

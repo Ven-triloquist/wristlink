@@ -137,6 +137,7 @@ object WatchLink {
     private var lastStatusSentAt = 0L
     private var statusPending = false
     private var lastOtherAppWarning = 0L
+    private var lastVeryFitNotice = 0L
 
     /** When true (background forwarding on), the link reconnects by itself after a drop. */
     var keepConnected = false
@@ -526,6 +527,11 @@ object WatchLink {
             lastOtherAppWarning = now
             log("⚠ Another app (probably VeryFit) is also using the watch. Force-stop VeryFit and turn off " +
                 "its notification access, or notifications arrive twice.")
+        }
+        // Phone notification with Stop / Uninstall buttons, at most once an hour.
+        if (now - lastVeryFitNotice > 60 * 60_000) {
+            lastVeryFitNotice = now
+            Setup.notifyVeryFitConnected(app)
         }
         changed()
     }
