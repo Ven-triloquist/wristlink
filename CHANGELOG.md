@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.8
+- **Fix for the watch's “memory full” warning**: WristLink only ever fetched today's health data, so older days stayed stored on the watch until it filled up. It now fetches those older days one by one, the way VeryFit does, until the watch says none are left. The first sync after installing can take a few minutes; older days also show up in WristLink's history
+- **Memory-full warning starts a sync**: when the watch says its memory is full, WristLink starts a health sync straight away
+
 ## 0.14.7
 - **Battery saver no longer rings your phone**: holding the watch button to switch battery saver on or off also sends the Find phone signal. WristLink now waits 2.5 seconds before ringing and drops the ring when battery saver changes. A real Find phone therefore starts ringing 2.5 seconds later than before
 - **Memory-full warning in the log**: the watch's “memory full” warning now shows up in the log by name. Clearing the watch's memory still needs VeryFit for now

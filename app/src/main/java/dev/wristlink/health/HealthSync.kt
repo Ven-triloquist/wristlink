@@ -13,8 +13,10 @@ import java.util.concurrent.Executors
  *   0x0005 with "what I already have" per type, then per type:
  *   00 <type> <flag> <offset u16>  → one reply per stored day (today first)
  *   01 <type> <flag> 00 00         → "done with this type"
- * Offsets count today's records already received; reading doesn't delete anything on the
- * watch, except sleep, which the watch hands out once.
+ * Offsets count today's records already received. The last byte of the "done" reply says
+ * whether older days are still stored. Those are fetched one at a time with flag 0
+ * (00 <type> 00 00 00, then 01 <type> 00 00 00) until the watch says none are left, as the
+ * official app does. Leaving them there fills the watch's memory ("memory full").
  */
 @SuppressLint("StaticFieldLeak")
 object HealthSync {
@@ -35,6 +37,11 @@ object HealthSync {
     private var current = -1
     private var requestedOffset = 0
     private var stored = 0
+    /** True while fetching older days of [current] (flag 0). */
+    private var history = false
+    private var historyDays = 0
+    private var pastDaysTotal = 0
+    private const val MAX_HISTORY_DAYS = 45
 
     private val runningValue = androidx.compose.runtime.mutableStateOf(false)
     var running: Boolean
@@ -60,6 +67,7 @@ object HealthSync {
         if (WatchLink.state != WatchLink.State.CONNECTED) { WatchLink.log("Health sync skipped: watch not connected"); return }
         running = true
         stored = 0
+        pastDaysTotal = 0
         queue.clear(); queue.addAll(ORDER)
         WatchLink.log("Health sync started")
         // 32 slots of (type, offset u32); unused slots stay zero.
@@ -80,12 +88,36 @@ object HealthSync {
         when {
             cmd == CMD_START -> next()
             cmd == CMD_DATA && p.isNotEmpty() && p[0] == 0.toByte() -> onData(p)
-            cmd == CMD_DATA && p.isNotEmpty() && p[0] == 1.toByte() -> next()
+            cmd == CMD_DATA && p.isNotEmpty() && p[0] == 1.toByte() -> onDone(p)
+        }
+    }
+
+    /** The watch confirmed "done"; its last byte is 1 while older days are still stored. */
+    private fun onDone(p: ByteArray) {
+        main.removeCallbacks(settle)
+        val more = p.size >= 6 && p[1].toInt() and 0xFF == current && p.last() == 1.toByte()
+        when {
+            !more -> next()
+            historyDays >= MAX_HISTORY_DAYS -> {
+                WatchLink.log("Health sync: type %02x still has older days after $historyDays, next sync continues".format(current))
+                next()
+            }
+            else -> {
+                history = true
+                historyDays++
+                pastDaysTotal++
+                requestedOffset = 0
+                WatchLink.sendV3(CMD_DATA, byteArrayOf(0, current.toByte(), 0, 0, 0), "health %02x older day".format(current))
+                armTimeout()
+            }
         }
     }
 
     private fun next() {
         main.removeCallbacks(settle)
+        if (history && historyDays > 0) WatchLink.log("Health sync: type %02x, fetched $historyDays older day(s)".format(current))
+        history = false
+        historyDays = 0
         val t = queue.removeFirstOrNull() ?: return finish()
         current = t
         requestedOffset = offset(t)
@@ -98,7 +130,7 @@ object HealthSync {
         val r = HealthParser.parse(p)
         if (r != null && r.type == current) {
             // Remember how far today's records go, so the next sync only gets new ones.
-            if (current !in NO_OFFSET && r.day == LocalDate.now()) {
+            if (!history && current !in NO_OFFSET && r.day == LocalDate.now()) {
                 val newOffset = if (current == HealthParser.STEPS) r.count else requestedOffset + r.count
                 prefs().edit().putInt("off_$current", newOffset).putLong("day_$current", r.day.toEpochDay()).apply()
             }
@@ -115,7 +147,7 @@ object HealthSync {
 
     private val settle = Runnable {
         val t = current
-        val flag = if (t in NO_OFFSET) 0 else 1
+        val flag = if (history || t in NO_OFFSET) 0 else 1
         WatchLink.sendV3(CMD_DATA, byteArrayOf(1, t.toByte(), flag.toByte(), 0, 0), "health %02x done".format(t))
     }
 
@@ -138,7 +170,8 @@ object HealthSync {
             try { HealthAlerts.check(app) } catch (e: Exception) { WatchLink.log("Health alert check failed: ${e.message}") }
             main.post {
                 prefs().edit().putLong("last", System.currentTimeMillis()).apply()
-                WatchLink.log("Health sync done ($stored records)")
+                val past = if (pastDaysTotal > 0) ", $pastDaysTotal older day(s) fetched" else ""
+                WatchLink.log("Health sync done ($stored records$past)")
                 onUpdated?.invoke()
             }
         }
@@ -149,6 +182,8 @@ object HealthSync {
         main.removeCallbacks(timeout)
         main.removeCallbacks(settle)
         queue.clear()
+        history = false
+        historyDays = 0
         running = false
     }
 }

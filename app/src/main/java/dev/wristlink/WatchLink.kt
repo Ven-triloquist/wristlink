@@ -414,8 +414,10 @@ object WatchLink {
             Ido.isEvent(v) && v[2] == Ido.EVENT_ICON_MISSING -> Unit // explained in the line above
             Ido.isEvent(v) && v[2] in routineEvents -> Unit
             Ido.isEvent(v) && v[2] in saverEvents -> onBatterySaverEvent(v[2])
-            Ido.isEvent(v) && v[2] == EVENT_MEMORY_FULL ->
-                log("Watch: memory-full warning (0x0f). VeryFit clears it; WristLink can't yet")
+            Ido.isEvent(v) && v[2] == EVENT_MEMORY_FULL -> {
+                log("Watch: memory-full warning (0x0f), fetching stored days so the watch can free them")
+                main.postDelayed({ HealthSync.start(app) }, 1_000)
+            }
             Ido.isSettingChanged(v) -> main.postDelayed({ readWatchSettings() }, 500)
             // Other "something changed" events, and unknown ones: read the switch block again, so the
             // log shows which byte a change on the watch itself flipped.
