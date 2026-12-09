@@ -152,8 +152,10 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
         item {
             Card(Modifier.fillMaxWidth()) {
                 SectionTitle(stringResource(R.string.section_more))
-                SettingRow(null, R.drawable.ic_watch, MaterialTheme.colorScheme.primary, stringResource(R.string.watch_button),
-                    buttonLabel(Prefs.watchButton(ctx))) { dialog = Dialog.BUTTON }
+                @Suppress("UNUSED_VARIABLE") val shortcutSave = WatchLink.lastSave // re-read the label once the watch confirms
+                SettingRow(null, R.drawable.ic_watch, MaterialTheme.colorScheme.primary, stringResource(R.string.watch_shortcut),
+                    shortcutLabel(Prefs.watchShortcut(ctx))) { dialog = Dialog.BUTTON }
+                SaveLine(setOf(R.string.watch_shortcut), Modifier.padding(start = 72.dp, end = 16.dp, bottom = 8.dp))
                 SettingRow(null, R.drawable.ic_wave, MaterialTheme.colorScheme.tertiary, stringResource(R.string.section_language),
                     languageLabel(currentLanguage(ctx))) { dialog = Dialog.LANGUAGE }
                 SettingRow(Icons.Filled.Build, null, MaterialTheme.colorScheme.secondary, stringResource(R.string.advanced),
@@ -182,8 +184,8 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
             { intervalLabel(it) }, stringResource(R.string.auto_sync_note), close) {
             Prefs.setSyncInterval(ctx, it); WatchLink.rescheduleSync()
         }
-        Dialog.BUTTON -> ChoiceDialog(stringResource(R.string.watch_button), Prefs.BUTTON_CHOICES, Prefs.watchButton(ctx),
-            { buttonLabel(it) }, stringResource(R.string.watch_button_note), close) { Prefs.setWatchButton(ctx, it) }
+        Dialog.BUTTON -> ChoiceDialog(stringResource(R.string.watch_shortcut), Prefs.SHORTCUT_CHOICES, Prefs.watchShortcut(ctx),
+            { shortcutLabel(it) }, stringResource(R.string.watch_shortcut_note), close) { WatchLink.setShortcut(it) }
         Dialog.LANGUAGE -> ChoiceDialog(stringResource(R.string.section_language), listOf("", "en", "nl"), currentLanguage(ctx),
             { languageLabel(it) }, null, close) { setLanguage(ctx, it) }
         Dialog.MOVE -> ReminderDialog(
@@ -232,10 +234,12 @@ private fun setLanguage(ctx: Context, tag: String) {
 }
 
 @Composable
-private fun buttonLabel(v: Int) = when (v) {
-    Prefs.BUTTON_FIND_PHONE -> stringResource(R.string.button_find_phone)
-    Prefs.BUTTON_MUSIC -> stringResource(R.string.button_music)
-    else -> stringResource(R.string.button_nothing)
+private fun shortcutLabel(v: Int) = when (v) {
+    0 -> stringResource(R.string.shortcut_off)
+    1 -> stringResource(R.string.shortcut_camera)
+    2 -> stringResource(R.string.shortcut_workouts)
+    3 -> stringResource(R.string.shortcut_dnd)
+    else -> stringResource(R.string.shortcut_unknown)
 }
 
 @Composable

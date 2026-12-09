@@ -276,78 +276,56 @@ object WatchLink {
     /** Events the watch sends on its own around connecting; harmless, acked automatically. */
     private val routineEvents = setOf<Byte>(0x18, 0x37, 0x38, 0x39, 0x3A)
 
-    // ---- battery saver vs. Find phone ----
+    // ---- Find phone and battery saver ----
 
-    /**
-     * Holding the watch button toggles battery saver, and the watch sends the Find phone signal at
-     * the start of the hold (and sometimes again after). Battery saver on/off comes ~1 s later as
-     * 0x23 (on) / 0x24 (off), with 0x41, 0x43, 0x44 (log 7 Dec). So Find phone waits a moment before
-     * ringing and is dropped when battery saver changes.
-     */
+    /** Battery saver switched on (0x23) / off (0x24), with 0x41, 0x43, 0x44 (log 7 Dec). Logged only. */
     private val saverEvents = setOf<Byte>(0x23, 0x24, 0x41, 0x43, 0x44)
     private const val EVENT_MEMORY_FULL: Byte = 0x0F
-    private const val FIND_PHONE_WAIT_MS = 2_500L
-    private var lastSaverEventAt = 0L
-    private var findPhonePending = false
 
-    private val ringFindPhone = Runnable {
-        findPhonePending = false
-        when (Prefs.watchButton(app)) {
-            Prefs.BUTTON_FIND_PHONE -> FindPhone.toggle(app)
-            Prefs.BUTTON_MUSIC -> MusicBridge.playPause()
-            else -> Unit
-        }
-    }
-
-    /**
-     * The watch button, or Find phone in the watch menu: the watch sends the same signal for both.
-     * What it does on the phone is set in Settings (default: nothing, so a press just goes home).
-     */
-    private fun onFindPhoneSignal() {
-        val now = SystemClock.elapsedRealtime()
+    /** Find phone in the watch menu: 07 02 00 = start ringing, 07 02 01 = stop. */
+    private fun onFindPhone(start: Boolean) {
+        log(if (start) "Watch: Find phone started" else "Watch: Find phone stopped")
         when {
-            FindPhone.ringing -> { log("Watch: button pressed, stopping Find phone"); FindPhone.toggle(app) }
-            now - lastSaverEventAt < 4_000 -> log("Watch: button signal right after battery saver changed, ignored")
-            Prefs.watchButton(app) == Prefs.BUTTON_NOTHING -> log("Watch: button pressed (set to do nothing on the phone)")
-            findPhonePending -> Unit // same press, already waiting
-            else -> {
-                log("Watch: button pressed (acting in 2.5 s unless it was a battery saver hold)")
-                findPhonePending = true
-                main.postDelayed(ringFindPhone, FIND_PHONE_WAIT_MS)
-            }
+            start && !FindPhone.ringing -> FindPhone.toggle(app)
+            !start && FindPhone.ringing -> FindPhone.stop()
         }
     }
 
     private fun onBatterySaverEvent(code: Byte) {
-        lastSaverEventAt = SystemClock.elapsedRealtime()
         when (code) {
             0x23.toByte() -> log("Watch: battery saver switched on")
             0x24.toByte() -> log("Watch: battery saver switched off")
         }
-        if (findPhonePending) {
-            main.removeCallbacks(ringFindPhone)
-            findPhonePending = false
-            log("Watch button: ignored, that hold was battery saver")
+    }
+
+    // ---- the watch's own button shortcut ----
+
+    private var shortcutWanted: Int? = null
+
+    /** Sets the watch's shortcut (0 off, 1 camera, 2 workouts, 3 do not disturb); the watch's reply confirms it. */
+    fun setShortcut(type: Int) = main.post {
+        if (conn == null || state != State.CONNECTED) {
+            lastSave = SaveStatus(R.string.watch_shortcut, Save.OFFLINE); log("Button shortcut not sent: watch not connected"); return@post
         }
+        shortcutWanted = type
+        startSave(R.string.watch_shortcut)
+        conn?.send(Ido.setShortcut(type), "button shortcut $type")
+    }
+
+    private fun onShortcutReply() {
+        val want = shortcutWanted ?: return
+        shortcutWanted = null
+        // Set replies differ per setting (03 28 00, 03 49, 03 e3 01…), so any 03 13 reply counts as
+        // "the watch took it"; the raw reply is in the log line above for checking.
+        Prefs.setWatchShortcut(app, want)
+        confirm(R.string.watch_shortcut, true)
     }
 
     // ---- workouts started on the watch ----
 
     /** When the watch last started a workout (elapsedRealtime), null when none is running. */
     private var workoutSince: Long? = null
-    private var workoutEndedAt = 0L
     private var lastGpsAsk = ""
-
-    /**
-     * Holding the watch button to end a workout also sends the Find phone signal, so Find phone is
-     * ignored while a workout runs and for a minute after it ends (capped at 3 hours in case the
-     * end message never arrives).
-     */
-    private fun inWorkout(): Boolean {
-        val now = SystemClock.elapsedRealtime()
-        val since = workoutSince
-        return (since != null && now - since < 3 * 3_600_000L) || (workoutEndedAt > 0 && now - workoutEndedAt < 60_000L)
-    }
 
     private fun onWorkoutStart(w: Ido.WorkoutStart, raw: ByteArray) {
         if (workoutSince == null) {
@@ -409,18 +387,16 @@ object WatchLink {
                 }
                 pages = p
             }
+            v.size >= 2 && v[0] == 0x03.toByte() && v[1] == 0x13.toByte() -> onShortcutReply()
             Ido.parseWorkoutStart(v) != null -> onWorkoutStart(Ido.parseWorkoutStart(v)!!, v)
             Ido.isWorkoutEnd(v) -> {
                 log("Watch: workout ended")
                 workoutSince = null
-                workoutEndedAt = SystemClock.elapsedRealtime()
             }
             Ido.isWorkoutMessage(v) -> log("Watch: workout message (not handled yet)")
-            Ido.isFindPhone(v) && inWorkout() ->
-                log("Watch: Find phone signal during a workout ignored (holding the button to stop sends it)")
-            Ido.isFindPhone(v) -> onFindPhoneSignal()
+            Ido.isFindPhone(v) -> onFindPhone(Ido.findPhoneStarts(v))
             Ido.isMusicButton(v) -> MusicBridge.onWatchButton(v)
-            Ido.isCameraButton(v) -> log("Camera button on the watch (not supported yet)")
+            Ido.isBrightnessNotice(v) -> Unit // button press / battery saver changed the screen; nothing to do
             Ido.isEvent(v) && v[2] == Ido.EVENT_ICON_MISSING -> Unit // explained in the line above
             Ido.isEvent(v) && v[2] in routineEvents -> Unit
             Ido.isEvent(v) && v[2] in saverEvents -> onBatterySaverEvent(v[2])
@@ -485,7 +461,7 @@ object WatchLink {
     private val noAnswer = Runnable {
         val what = pendingSave ?: return@Runnable
         pendingSave = null
-        raiseWanted = null; sportWanted = null; pagesWanted = null; faceWanted = null
+        raiseWanted = null; sportWanted = null; pagesWanted = null; faceWanted = null; shortcutWanted = null
         lastSave = SaveStatus(what, Save.NO_ANSWER)
         log("⚠ Watch didn't answer after changing: ${app.getString(what)}")
     }

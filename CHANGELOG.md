@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1
+- **The real cause of the Find phone problem**: WristLink was listening to the wrong signal. The one it treated as Find phone is the watch saying "the screen brightness changed", which it sends on every button press and when battery saver switches. Find phone in the watch menu sends its own start and stop signals, and WristLink now listens to those. Your button presses and battery saver holds never ring the phone any more, and Find phone from the watch rings again and stops when you stop it on the watch
+- **Button shortcut instead of the Watch button choice**: the Settings → Watch button choice from 0.15.0 is gone, because a button press doesn't send anything the phone can act on. In its place, Settings → Button shortcut sets the watch's own shortcut: off, workouts, camera remote or do not disturb. The watch decides which press opens it, so try it after saving. A line under it shows whether the watch answered
+
 ## 0.15.0
 - **The watch button no longer rings your phone**: a short press now just takes the watch back to the watch face, as it did with VeryFit. In Settings → Watch button you choose what a press does on the phone: nothing (the default), Find phone, or play/pause music. The watch sends the same signal for its Find phone menu item, so that only rings when you pick Find phone. Holding the button for battery saver never triggers anything, and a press always stops a ringing phone
 - **Sleep message only blames VeryFit when it's true**: a night without sleep mentions VeryFit only if WristLink saw VeryFit using the watch in the last 3 days. The VeryFit card and notification also say it *can* grab data first, instead of that it always does

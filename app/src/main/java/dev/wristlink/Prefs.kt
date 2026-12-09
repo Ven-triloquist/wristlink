@@ -123,15 +123,10 @@ object Prefs {
     fun setSyncInterval(c: Context, minutes: Int) = sp(c).edit().putInt("syncInterval", minutes).apply()
     val SYNC_CHOICES = listOf(15, 30, 60, 120, 0)
 
-    // ---- what a press of the watch button does on the phone ----
-    // The watch sends the same signal (07 40 00 00 04) for a button press and for Find phone in
-    // its menu, so this one setting covers both.
-    const val BUTTON_NOTHING = 0
-    const val BUTTON_FIND_PHONE = 1
-    const val BUTTON_MUSIC = 2
-    val BUTTON_CHOICES = listOf(BUTTON_NOTHING, BUTTON_FIND_PHONE, BUTTON_MUSIC)
-    fun watchButton(c: Context) = sp(c).getInt("watchButton", BUTTON_NOTHING)
-    fun setWatchButton(c: Context, v: Int) = sp(c).edit().putInt("watchButton", v).apply()
+    // ---- the watch's own button shortcut (03 13), as last confirmed by the watch; -1 = not set yet ----
+    val SHORTCUT_CHOICES = listOf(0, 2, 1, 3) // off, workouts, camera, do not disturb
+    fun watchShortcut(c: Context) = sp(c).getInt("watchShortcut", -1)
+    fun setWatchShortcut(c: Context, v: Int) = sp(c).edit().putInt("watchShortcut", v).apply()
 
     /** When WristLink last saw another app (VeryFit) using the watch, wall clock ms; 0 = never. */
     fun veryFitSeenAt(c: Context) = sp(c).getLong("veryFitSeenAt", 0L)

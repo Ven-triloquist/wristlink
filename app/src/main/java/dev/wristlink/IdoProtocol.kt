@@ -84,17 +84,31 @@ object Ido {
 
     private fun Byte.u() = toInt() and 0xFF
 
-    /** 07 40 00 00 04: the watch's "find phone" button. */
-    fun isFindPhone(b: ByteArray) = isEvent(b) && b.size >= 5 && b[2] == 0x00.toByte() && b[4] == 0x04.toByte()
+    /**
+     * 07 02 00 …: Find phone started in the watch menu; 07 02 01 …: stopped there (VeryFit capture
+     * 28 Nov, 11:47:48 / 11:47:56; matches IDO's VBUS find-phone event). Earlier versions took
+     * 07 40 00 00 04 for Find phone, but that is the "brightness changed" notice (IDO notifyType bit 2),
+     * sent whenever a button press or battery saver changes the screen.
+     */
+    fun isFindPhone(b: ByteArray) = b.size >= 3 && b[0] == 0x07.toByte() && b[1] == 0x02.toByte()
+    fun findPhoneStarts(b: ByteArray) = b[2] == 0x00.toByte()
 
-    // ---- watch buttons: 07 01 = music, 07 02 = camera ----
+    /** 07 40 00 00 04: the screen brightness changed (button press, battery saver). Just acked. */
+    fun isBrightnessNotice(b: ByteArray) = isEvent(b) && b.size >= 5 && b[2] == 0x00.toByte() && b[4] == 0x04.toByte()
+
+    /**
+     * 03 13 type: the watch's own button shortcut (IDO "set shortcut"; SDK values 0 off, 1 camera,
+     * 2 sport mode, 3 do not disturb). Which press it uses is up to the watch.
+     */
+    fun setShortcut(type: Int) = bytes(0x03, 0x13, type)
+
+    // ---- watch buttons: 07 01 = music ----
     const val MUSIC_PLAY_PAUSE: Byte = 0x01
     const val MUSIC_PREVIOUS: Byte = 0x04
     const val MUSIC_NEXT: Byte = 0x05
     const val MUSIC_VOLUME: Byte = 0x0F // followed by the volume in percent
 
     fun isMusicButton(b: ByteArray) = b.size >= 3 && b[0] == 0x07.toByte() && b[1] == 0x01.toByte()
-    fun isCameraButton(b: ByteArray) = b.size >= 3 && b[0] == 0x07.toByte() && b[1] == 0x02.toByte()
 
     /**
      * The watch's own move (sedentary) reminder, layout from a capture of the official app:
@@ -244,6 +258,9 @@ object Ido {
             cmd == 0x03 && key == 0x44 -> "SpO2 settings saved"
             cmd == 0x03 && key == 0x11 -> "watch language saved"
             cmd == 0x03 && key == 0x49 -> "auto workout detection saved"
+            cmd == 0x03 && key == 0x13 -> "button shortcut answered"
+            cmd == 0x07 && key == 0x02 && b.size >= 3 -> if (b[2] == 0x00.toByte()) "Find phone started on the watch" else "Find phone stopped on the watch"
+            cmd == 0x07 && key == 0x40 && b.size >= 5 && b[2] == 0x00.toByte() && b[4] == 0x04.toByte() -> "screen brightness changed (auto-acked)"
             cmd == 0x07 && key == 0x40 && b.size >= 3 -> "watch event 0x%02x (auto-acked)".format(b[2]) +
                 if (b[2] == EVENT_ICON_MISSING) ": watch has no picture for that icon" else ""
             cmd == 0x33 && b.size >= 10 && b[1] == 0xDA.toByte() && b[2] == 0xAD.toByte() -> {
