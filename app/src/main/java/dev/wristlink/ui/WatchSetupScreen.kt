@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -21,7 +20,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -33,8 +31,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -97,20 +93,15 @@ fun WatchSetupScreen(onBack: () -> Unit) {
     var edit by remember { mutableStateOf<String?>(null) }
     var sportsDialog by remember { mutableStateOf(false) }
     var repliesDialog by remember { mutableStateOf(false) }
-    // The values live in SharedPreferences, which Compose doesn't watch: redraw after every change.
-    var version by remember { mutableIntStateOf(0) }
-    val listState = rememberLazyListState()
 
     fun saved(group: String, push: () -> Boolean) {
-        version++
         WatchSetup.markSet(ctx, group)
         if (!push()) WatchLink.log("Saved in WristLink, sent to the watch when it connects")
     }
 
-    SubScreen(stringResource(R.string.watch_setup), onBack) { pad -> key(version) {
+    SubScreen(stringResource(R.string.watch_setup), onBack) { pad ->
         LazyColumn(
             Modifier.fillMaxSize().padding(pad),
-            state = listState,
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -127,11 +118,10 @@ fun WatchSetupScreen(onBack: () -> Unit) {
                         if (metric) "$h cm" else "%d′%d″".format((h / 2.54).toInt() / 12, (h / 2.54).toInt() % 12)) { edit = "height" }
                     ValueLine(stringResource(R.string.setup_weight),
                         if (metric) "%.1f kg".format(w / 10.0) else "%.0f lb".format(w / 10.0 * 2.2046)) { edit = "weight" }
-                    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(!WatchSetup.female(ctx), { Prefs.setWBool(ctx, "female", false); saved(WatchSetup.PROFILE) { WatchSetup.pushProfile(ctx) } },
-                            { Text(stringResource(R.string.setup_male)) })
-                        FilterChip(WatchSetup.female(ctx), { Prefs.setWBool(ctx, "female", true); saved(WatchSetup.PROFILE) { WatchSetup.pushProfile(ctx) } },
-                            { Text(stringResource(R.string.setup_female)) })
+                    // Two-way choices are one row that switches on every tap (chip pairs read as toggles).
+                    val female = WatchSetup.female(ctx)
+                    ValueLine(stringResource(R.string.setup_sex), stringResource(if (female) R.string.setup_female else R.string.setup_male)) {
+                        Prefs.setWBool(ctx, "female", !female); saved(WatchSetup.PROFILE) { WatchSetup.pushProfile(ctx) }
                     }
                     ValueLine(stringResource(R.string.setup_birthday),
                         "%04d-%02d-%02d".format(WatchSetup.birthYear(ctx), WatchSetup.birthMonth(ctx), WatchSetup.birthDay(ctx))) {
@@ -160,23 +150,18 @@ fun WatchSetupScreen(onBack: () -> Unit) {
             // ---- units & wrist ----
             item {
                 SetupSection(stringResource(R.string.setup_units)) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(WatchSetup.metric(ctx), { Prefs.setWBool(ctx, "metric", true); saved(WatchSetup.UNITS) { WatchSetup.pushUnits(ctx) } },
-                            { Text("km · kg · °C") })
-                        FilterChip(!WatchSetup.metric(ctx), { Prefs.setWBool(ctx, "metric", false); saved(WatchSetup.UNITS) { WatchSetup.pushUnits(ctx) } },
-                            { Text("mi · lb · °F") })
+                    val metric = WatchSetup.metric(ctx)
+                    val h24 = WatchSetup.h24(ctx)
+                    val left = WatchSetup.wristLeft(ctx)
+                    Note(stringResource(R.string.setup_tap_to_switch))
+                    ValueLine(stringResource(R.string.setup_unit_system), if (metric) "km · kg · °C" else "mi · lb · °F") {
+                        Prefs.setWBool(ctx, "metric", !metric); saved(WatchSetup.UNITS) { WatchSetup.pushUnits(ctx) }
                     }
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(WatchSetup.h24(ctx), { Prefs.setWBool(ctx, "h24", true); saved(WatchSetup.UNITS) { WatchSetup.pushUnits(ctx) } },
-                            { Text("24 h") })
-                        FilterChip(!WatchSetup.h24(ctx), { Prefs.setWBool(ctx, "h24", false); saved(WatchSetup.UNITS) { WatchSetup.pushUnits(ctx) } },
-                            { Text("12 h") })
+                    ValueLine(stringResource(R.string.setup_clock), if (h24) "24 h" else "12 h") {
+                        Prefs.setWBool(ctx, "h24", !h24); saved(WatchSetup.UNITS) { WatchSetup.pushUnits(ctx) }
                     }
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(WatchSetup.wristLeft(ctx), { Prefs.setWBool(ctx, "wristLeft", true); saved(WatchSetup.UNITS) { WatchSetup.pushUnits(ctx) } },
-                            { Text(stringResource(R.string.setup_wrist_left)) })
-                        FilterChip(!WatchSetup.wristLeft(ctx), { Prefs.setWBool(ctx, "wristLeft", false); saved(WatchSetup.UNITS) { WatchSetup.pushUnits(ctx) } },
-                            { Text(stringResource(R.string.setup_wrist_right)) })
+                    ValueLine(stringResource(R.string.setup_wrist), stringResource(if (left) R.string.setup_wrist_left else R.string.setup_wrist_right)) {
+                        Prefs.setWBool(ctx, "wristLeft", !left); saved(WatchSetup.UNITS) { WatchSetup.pushUnits(ctx) }
                     }
                 }
             }
@@ -240,17 +225,17 @@ fun WatchSetupScreen(onBack: () -> Unit) {
                     val sports = WatchSetup.sports(ctx)
                     ValueLine(stringResource(R.string.setup_sports), stringResource(R.string.setup_sports_n, sports.size)) { sportsDialog = true }
                     SwitchLine(stringResource(R.string.setup_quick_replies), stringResource(R.string.setup_quick_replies_detail), QuickReplies.enabled(ctx)) {
-                        Prefs.setWBool(ctx, "quickRepliesOn", it); WatchLink.pushQuickReplies(); version++
+                        Prefs.setWBool(ctx, "quickRepliesOn", it); WatchLink.pushQuickReplies()
                     }
                     if (QuickReplies.enabled(ctx)) ValueLine(stringResource(R.string.setup_quick_replies_edit),
                         stringResource(R.string.setup_sports_n, QuickReplies.list(ctx).size)) { repliesDialog = true }
                     SwitchLine(stringResource(R.string.setup_weather), stringResource(R.string.setup_weather_detail), Weather.on(ctx)) {
-                        Weather.setOn(ctx, it); version++
+                        Weather.setOn(ctx, it)
                     }
                 }
             }
         }
-    } }
+    }
 
     when (edit) {
         "height" -> NumberDialog(stringResource(R.string.setup_height) + " (cm)", WatchSetup.heightCm(ctx).toString(), { edit = null }) { v ->
@@ -273,8 +258,8 @@ fun WatchSetupScreen(onBack: () -> Unit) {
             v.toIntOrNull()?.takeIf { it in 5..300 }?.let { Prefs.setWInt(ctx, "activeGoal", it); saved(WatchSetup.GOALS) { WatchSetup.pushGoals(ctx) } }
         }
     }
-    if (sportsDialog) SportsDialog(ctx) { sportsDialog = false; version++ }
-    if (repliesDialog) RepliesDialog(ctx) { repliesDialog = false; version++ }
+    if (sportsDialog) SportsDialog(ctx) { sportsDialog = false }
+    if (repliesDialog) RepliesDialog(ctx) { repliesDialog = false }
 }
 
 @Composable

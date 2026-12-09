@@ -523,4 +523,9 @@
         <item>Ja</item>
         <item>Nee</item>
     </string-array>
+    <string name="setup_sex">Geslacht</string>
+    <string name="setup_unit_system">Eenheden</string>
+    <string name="setup_clock">Klok</string>
+    <string name="setup_wrist">Gedragen om</string>
+    <string name="setup_tap_to_switch">Tik op een regel om te wisselen.</string>
 </resources>

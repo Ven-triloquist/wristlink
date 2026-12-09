@@ -524,4 +524,9 @@
         <item>Yes</item>
         <item>No</item>
     </string-array>
+    <string name="setup_sex">Sex</string>
+    <string name="setup_unit_system">Units</string>
+    <string name="setup_clock">Clock</string>
+    <string name="setup_wrist">Worn on</string>
+    <string name="setup_tap_to_switch">Tap a line to switch it.</string>
 </resources>

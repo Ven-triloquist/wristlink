@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.17.2
+- Watch setup: sex, units, 12/24 h clock and wrist are now one line each that switches every time you tap it. The pairs of buttons looked like switches, so tapping the lit one changed nothing (0.17.1 didn't fix this)
+
 ## 0.17.1
 - Watch setup: the switches and choices (male/female, units, 12/24 h, wrist, do not disturb, bedtime, dim at night, quick replies, weather) now change straight away when you tap them. The choice was saved, but the screen didn't show it
 
