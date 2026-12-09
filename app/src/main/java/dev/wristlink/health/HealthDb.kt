@@ -8,7 +8,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** Local store for synced health data. Everything stays on the phone. */
-class HealthDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "health.db", null, 2) {
+class HealthDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "health.db", null, 3) {
 
     companion object {
         @Volatile private var instance: HealthDb? = null
@@ -25,10 +25,39 @@ class HealthDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "health
                 "deep INTEGER, rem INTEGER, score INTEGER, stages TEXT)"
         )
         createSessions(db)
+        createRoutes(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createSessions(db)
+        if (oldVersion < 3) createRoutes(db)
+    }
+
+    /** Outdoor walks recorded with the phone's GPS (times in epoch seconds, points "lat,lon;…"). */
+    private fun createRoutes(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS routes (start INTEGER PRIMARY KEY, end_time INTEGER, distance INTEGER, points TEXT)")
+    }
+
+    class Route(val start: Long, val end: Long, val distance: Int, val points: List<Pair<Double, Double>>)
+
+    fun addRoute(start: Long, end: Long, distance: Int, points: String) {
+        writableDatabase.insertWithOnConflict("routes", null, ContentValues().apply {
+            put("start", start); put("end_time", end); put("distance", distance); put("points", points)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun recentRoutes(limit: Int): List<Route> = readableDatabase.rawQuery(
+        "SELECT start, end_time, distance, points FROM routes ORDER BY start DESC LIMIT $limit", null,
+    ).use { c ->
+        buildList {
+            while (c.moveToNext()) {
+                val pts = c.getString(3).orEmpty().split(';').mapNotNull { p ->
+                    val ll = p.split(',')
+                    if (ll.size == 2) ll[0].toDoubleOrNull()?.let { a -> ll[1].toDoubleOrNull()?.let { b -> a to b } } else null
+                }
+                add(Route(c.getLong(0), c.getLong(1), c.getInt(2), pts))
+            }
+        }
     }
 
     /** Workouts and breathing sessions done in the app. */

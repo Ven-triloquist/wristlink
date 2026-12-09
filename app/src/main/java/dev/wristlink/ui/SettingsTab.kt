@@ -1,11 +1,14 @@
 package dev.wristlink.ui
 
+import android.Manifest
 import android.app.LocaleManager
 import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.LocaleList
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
@@ -59,6 +63,7 @@ import dev.wristlink.R
 import dev.wristlink.Reminders
 import dev.wristlink.Setup
 import dev.wristlink.WatchLink
+import dev.wristlink.WorkoutGps
 import dev.wristlink.health.HealthAlerts
 import dev.wristlink.health.HealthSync
 import java.time.DayOfWeek
@@ -76,6 +81,13 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
         try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
     }
     val connected = WatchLink.state == WatchLink.State.CONNECTED
+    var gpsTick by remember { mutableIntStateOf(0) }
+    val backgroundLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { gpsTick++ }
+    val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        gpsTick++
+        // Android only offers "Allow all the time" on a second, separate request.
+        if (r[Manifest.permission.ACCESS_FINE_LOCATION] == true) backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+    }
 
     LazyColumn(
         modifier,
@@ -156,6 +168,21 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
                 SettingRow(null, R.drawable.ic_watch, MaterialTheme.colorScheme.primary, stringResource(R.string.watch_shortcut),
                     shortcutLabel(Prefs.watchShortcut(ctx))) { dialog = Dialog.BUTTON }
                 SaveLine(setOf(R.string.watch_shortcut), Modifier.padding(start = 72.dp, end = 16.dp, bottom = 8.dp))
+                @Suppress("UNUSED_VARIABLE") val tick = gpsTick // re-read the permission after a request
+                val gpsDetail = when {
+                    WorkoutGps.hasBackgroundPermission(ctx) -> R.string.phone_gps_on
+                    WorkoutGps.hasPermission(ctx) -> R.string.phone_gps_foreground
+                    else -> R.string.phone_gps_off
+                }
+                SettingRow(Icons.Filled.LocationOn, null, MetricColors.steps, stringResource(R.string.phone_gps),
+                    stringResource(gpsDetail)) {
+                    when {
+                        WorkoutGps.hasBackgroundPermission(ctx) -> ctx.startActivity(Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)))
+                        WorkoutGps.hasPermission(ctx) -> backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                        else -> locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                    }
+                }
                 SettingRow(null, R.drawable.ic_wave, MaterialTheme.colorScheme.tertiary, stringResource(R.string.section_language),
                     languageLabel(currentLanguage(ctx))) { dialog = Dialog.LANGUAGE }
                 SettingRow(Icons.Filled.Build, null, MaterialTheme.colorScheme.secondary, stringResource(R.string.advanced),

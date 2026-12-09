@@ -67,6 +67,13 @@
     <string name="veryfit_uninstall">Uninstall</string>
     <string name="watch_shortcut">Button shortcut</string>
     <string name="watch_shortcut_note">This is the watch’s own shortcut setting, so it works without the phone. The watch decides which press opens it (for example a double press), so try your button after saving. A short press still takes you back to the watch face, and holding the button still switches battery saver.</string>
+    <string name="phone_gps">Phone GPS for outdoor workouts</string>
+    <string name="phone_gps_off">Off. Tap to allow location, so outdoor walks get a route from your phone</string>
+    <string name="phone_gps_foreground">Needs “Allow all the time”. Tap to change it, WristLink records in the background</string>
+    <string name="phone_gps_on">On. When you pick outdoor on the watch, the phone records the route (stays on your phone)</string>
+    <string name="outdoor_walks">Outdoor walks</string>
+    <string name="outdoor_walks_detail">Routes recorded by your phone during watch workouts</string>
+    <string name="walk_line">%1$s · %2$s km · %3$d min</string>
     <string name="shortcut_off">Off</string>
     <string name="shortcut_workouts">Workouts</string>
     <string name="shortcut_camera">Camera remote</string>

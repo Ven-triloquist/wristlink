@@ -327,21 +327,35 @@ object WatchLink {
     private var workoutSince: Long? = null
     private var lastGpsAsk = ""
 
-    private fun onWorkoutStart(w: Ido.WorkoutStart, raw: ByteArray) {
+    /**
+     * The watch started a workout. Always answer "OK" (as IDO's own apps do), so it starts at once.
+     * operate 1 = it wants phone GPS (outdoor): the phone records the route and sends its distance.
+     */
+    private fun onWorkoutStart(w: Ido.WorkoutStart) {
+        conn?.send(Ido.workoutStartReply(w.operate), "workout start OK")
         if (workoutSince == null) {
             workoutSince = SystemClock.elapsedRealtime()
-            log("Watch: workout started (type %d)".format(w.sport))
+            log("Watch: workout started (type %d, operate %d)".format(w.sport, w.operate))
         }
-        if (w.operate == 1) {
-            // Outdoor workout asking for phone GPS. WristLink has no route recording, so say no
-            // straight away and let the watch record the walk itself, instead of a 50 s wait that fails.
-            conn?.send(Ido.workoutGpsRefusal(raw), "no phone GPS")
-            val key = "%d %d %d".format(w.day, w.hour, w.minute)
-            if (key != lastGpsAsk) {
-                lastGpsAsk = key
-                log("Watch asks for phone GPS → answered no, so it records the workout itself")
-            }
+        val key = "%d %d %d %d".format(w.day, w.hour, w.minute, w.operate)
+        if (w.operate == 1 && key != lastGpsAsk) {
+            lastGpsAsk = key
+            WorkoutGps.start(app)
         }
+    }
+
+    /** Every few seconds during a workout: answer with the phone's GPS distance, or the watch's own. */
+    private fun onWorkoutProgress(v: ByteArray) {
+        val watchM = Ido.workoutProgressDistance(v)
+        val phoneM = WorkoutGps.distanceIfRecording()
+        conn?.send(Ido.workoutProgressReply(phoneM ?: watchM), "workout distance", quiet = true)
+    }
+
+    private fun onWorkoutEnd() {
+        conn?.send(Ido.workoutOk(0x13), "workout end OK")
+        log("Watch: workout ended")
+        workoutSince = null
+        WorkoutGps.stop(app)
     }
 
     private fun onValue(v: ByteArray) {
@@ -388,10 +402,14 @@ object WatchLink {
                 pages = p
             }
             v.size >= 2 && v[0] == 0x03.toByte() && v[1] == 0x13.toByte() -> onShortcutReply()
-            Ido.parseWorkoutStart(v) != null -> onWorkoutStart(Ido.parseWorkoutStart(v)!!, v)
-            Ido.isWorkoutEnd(v) -> {
-                log("Watch: workout ended")
-                workoutSince = null
+            Ido.parseWorkoutStart(v) != null -> onWorkoutStart(Ido.parseWorkoutStart(v)!!)
+            Ido.isWorkoutProgress(v) -> onWorkoutProgress(v)
+            Ido.isWorkoutEnd(v) -> onWorkoutEnd()
+            Ido.isWorkoutPause(v) -> {
+                conn?.send(Ido.workoutOk(0x14), "workout pause OK"); log("Watch: workout paused"); WorkoutGps.pause()
+            }
+            Ido.isWorkoutResume(v) -> {
+                conn?.send(Ido.workoutOk(0x15), "workout resume OK"); log("Watch: workout resumed"); WorkoutGps.resume()
             }
             Ido.isWorkoutMessage(v) -> log("Watch: workout message (not handled yet)")
             Ido.isFindPhone(v) -> onFindPhone(Ido.findPhoneStarts(v))

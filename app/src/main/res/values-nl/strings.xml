@@ -66,6 +66,13 @@
     <string name="veryfit_uninstall">Verwijderen</string>
     <string name="watch_shortcut">Knopsnelkoppeling</string>
     <string name="watch_shortcut_note">Dit is de eigen snelkoppeling van het horloge, dus die werkt ook zonder telefoon. Het horloge bepaalt met welke druk hij opent (bijvoorbeeld twee keer drukken), dus probeer je knop na het opslaan. Kort drukken brengt je nog steeds terug naar de wijzerplaat, en ingedrukt houden zet nog steeds batterijbesparing aan of uit.</string>
+    <string name="phone_gps">Telefoon-GPS voor buitentrainingen</string>
+    <string name="phone_gps_off">Uit. Tik om locatie toe te staan, dan krijgen buitenwandelingen een route van je telefoon</string>
+    <string name="phone_gps_foreground">Heeft “Altijd toestaan” nodig. Tik om dat te wijzigen, WristLink neemt op de achtergrond op</string>
+    <string name="phone_gps_on">Aan. Kies je buiten op het horloge, dan legt de telefoon de route vast (blijft op je telefoon)</string>
+    <string name="outdoor_walks">Buitenwandelingen</string>
+    <string name="outdoor_walks_detail">Routes die je telefoon vastlegde tijdens horlogetrainingen</string>
+    <string name="walk_line">%1$s · %2$s km · %3$d min</string>
     <string name="shortcut_off">Uit</string>
     <string name="shortcut_workouts">Trainingen</string>
     <string name="shortcut_camera">Camera op afstand</string>

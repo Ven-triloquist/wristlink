@@ -1,6 +1,7 @@
 package dev.wristlink.ui
 
 import android.content.Context
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +48,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -102,7 +107,11 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     Library.init(ctx)
     var week by remember { mutableStateOf<ExerciseWeek?>(null) }
-    LaunchedEffect(refresh) { week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) } }
+    var routes by remember { mutableStateOf<List<HealthDb.Route>>(emptyList()) }
+    LaunchedEffect(refresh) {
+        week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) }
+        routes = withContext(Dispatchers.IO) { HealthDb.get(ctx).recentRoutes(5) }
+    }
     var filter by rememberSaveable { mutableStateOf("all") }
 
     LazyColumn(
@@ -115,6 +124,11 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
                 modifier = Modifier.padding(start = 4.dp))
         }
         item { WeekCard(week, Prefs.exerciseGoal(ctx)) }
+
+        if (routes.isNotEmpty()) {
+            item { SectionHeader(stringResource(R.string.outdoor_walks), stringResource(R.string.outdoor_walks_detail)) }
+            items(routes, key = { "r:" + it.start }) { r -> RouteCard(r) }
+        }
 
         item { SectionHeader(stringResource(R.string.section_breathing), stringResource(R.string.section_breathing_detail)) }
         item {
@@ -158,6 +172,40 @@ private fun SectionHeader(title: String, detail: String) {
     Column(Modifier.padding(start = 4.dp, top = 6.dp)) {
         Text(title, style = MaterialTheme.typography.titleLarge)
         Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A recorded walk: date, distance, duration and the route's shape (no map, nothing leaves the phone). */
+@Composable
+private fun RouteCard(r: HealthDb.Route) {
+    val start = java.time.Instant.ofEpochSecond(r.start).atZone(ZoneId.systemDefault())
+    val date = start.format(java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT))
+    val km = "%.2f".format(r.distance / 1000.0)
+    val line = MaterialTheme.colorScheme.primary
+    Card(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Canvas(Modifier.size(84.dp)) {
+                val pts = r.points
+                if (pts.size < 2) return@Canvas
+                val minLat = pts.minOf { it.first }; val maxLat = pts.maxOf { it.first }
+                val minLon = pts.minOf { it.second }; val maxLon = pts.maxOf { it.second }
+                // Longitude degrees shrink with latitude; keep the shape true.
+                val k = kotlin.math.cos(Math.toRadians((minLat + maxLat) / 2))
+                val w = ((maxLon - minLon) * k).coerceAtLeast(1e-9); val h = (maxLat - minLat).coerceAtLeast(1e-9)
+                val scale = minOf(size.width / w, size.height / h).toFloat()
+                val offX = (size.width - (w * scale).toFloat()) / 2; val offY = (size.height - (h * scale).toFloat()) / 2
+                val path = Path()
+                pts.forEachIndexed { i, (lat, lon) ->
+                    val x = offX + ((lon - minLon) * k * scale).toFloat()
+                    val y = offY + ((maxLat - lat) * scale).toFloat()
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                drawPath(path, line, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+            Spacer(Modifier.width(16.dp))
+            Text(stringResource(R.string.walk_line, date, km, ((r.end - r.start) / 60).toInt()),
+                style = MaterialTheme.typography.bodyLarge)
+        }
     }
 }
 

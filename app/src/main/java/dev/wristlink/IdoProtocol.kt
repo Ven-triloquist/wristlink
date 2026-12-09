@@ -56,12 +56,15 @@ object Ido {
 
     // ---- workouts started on the watch ("exchange data", 10 xx) ----
 
-    /**
-     * 10 11 day hour minute second sportType operate: the watch started a workout. operate 01 = it asks
-     * the phone for GPS (the outdoor-walk prompt, resent every 2 s until answered); 00 = it started on
-     * its own after the prompt was dismissed. Seen 5 Dec 2026; field order from the IDO SDK docs
-     * (IDOBleStartExchangeModel: day, hour, minute, second, sportType, operate).
-     */
+    // Layouts from IDO's own C headers (protocol_switch_data.h, packed structs, head = cmd + key):
+    //   watch → phone 10 11 day hour min sec type operate   (operate 01 = "phone, open GPS", 02 = "start")
+    //   phone → watch 10 11 ret_code operate                 (ret_code 00 = OK, 01 = failed)
+    //   watch → phone 10 12 day hour min sec distance(u24)   (in progress; the watch's own distance, m)
+    //   phone → watch 10 12 distance(u24)                    (the phone's GPS distance, m)
+    //   watch → phone 10 13 / 10 14 / 10 15 day hour min sec (end / pause / resume)
+    //   phone → watch 10 13 / 10 14 / 10 15 ret_code
+    // IDO's sample apps answer every start with ret_code 0 and the request's operate.
+
     data class WorkoutStart(val day: Int, val hour: Int, val minute: Int, val second: Int, val sport: Int, val operate: Int)
 
     fun parseWorkoutStart(b: ByteArray): WorkoutStart? =
@@ -69,18 +72,19 @@ object Ido {
             WorkoutStart(b[2].u(), b[3].u(), b[4].u(), b[5].u(), b[6].u(), b[7].u())
         else null
 
-    /** 10 13 day hour minute second: the watch ended the workout that started at that time. */
+    fun workoutStartReply(operate: Int) = bytes(0x10, 0x11, 0x00, operate)
+
+    fun isWorkoutProgress(b: ByteArray) = b.size >= 9 && b[0] == 0x10.toByte() && b[1] == 0x12.toByte()
+    fun workoutProgressDistance(b: ByteArray) = b[6].u() or (b[7].u() shl 8) or (b[8].u() shl 16)
+    fun workoutProgressReply(meters: Int) = bytes(0x10, 0x12, meters and 0xFF, (meters shr 8) and 0xFF, (meters shr 16) and 0xFF)
+
     fun isWorkoutEnd(b: ByteArray) = b.size >= 2 && b[0] == 0x10.toByte() && b[1] == 0x13.toByte()
+    fun isWorkoutPause(b: ByteArray) = b.size >= 2 && b[0] == 0x10.toByte() && b[1] == 0x14.toByte()
+    fun isWorkoutResume(b: ByteArray) = b.size >= 2 && b[0] == 0x10.toByte() && b[1] == 0x15.toByte()
+    /** "OK" to the watch's end (13), pause (14) or resume (15). */
+    fun workoutOk(key: Int) = bytes(0x10, key, 0x00)
 
     fun isWorkoutMessage(b: ByteArray) = b.size >= 2 && b[0] == 0x10.toByte()
-
-    /**
-     * Answer to the GPS request: "no phone GPS". The SDK's reply (IDOBleStartReplyExchangeModel) has
-     * the request's fields plus ret_code, 0 = success, anything else = failure; the wire layout isn't
-     * documented, so this echoes the request and appends ret_code 01. Read as a short "10 11 ret_code"
-     * reply it is a failure too (its third byte, the day, is never 0).
-     */
-    fun workoutGpsRefusal(request: ByteArray) = request.copyOf(8) + byteArrayOf(0x01)
 
     private fun Byte.u() = toInt() and 0xFF
 

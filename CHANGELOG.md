@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0
+- **Outdoor walks start straight away**: when the watch asks for phone GPS after you pick outdoor, WristLink now answers “OK” at once, the way the watch maker's own apps do. Before, it answered with a code that means “failed”, so the watch kept trying to connect GPS
+- **Phone GPS route**: during an outdoor workout started on the watch, the phone records your route and sends its distance to the watch. When the workout ends, the walk is saved with its route and shows under Exercise → Outdoor walks. The route stays on your phone
+- **Settings → Phone GPS for outdoor workouts**: allow location there and choose “Allow all the time”, because WristLink records in the background. Without it, the watch simply uses its own distance
+- **Pause, resume and end are answered**: the watch gets an “OK” to each, and paused time isn't counted in the route
+
 ## 0.15.1
 - **The real cause of the Find phone problem**: WristLink was listening to the wrong signal. The one it treated as Find phone is the watch saying "the screen brightness changed", which it sends on every button press and when battery saver switches. Find phone in the watch menu sends its own start and stop signals, and WristLink now listens to those. Your button presses and battery saver holds never ring the phone any more, and Find phone from the watch rings again and stops when you stop it on the watch
 - **Button shortcut instead of the Watch button choice**: the Settings → Watch button choice from 0.15.0 is gone, because a button press doesn't send anything the phone can act on. In its place, Settings → Button shortcut sets the watch's own shortcut: off, workouts, camera remote or do not disturb. The watch decides which press opens it, so try it after saving. A line under it shows whether the watch answered
