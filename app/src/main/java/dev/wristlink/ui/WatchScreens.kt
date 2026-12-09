@@ -58,7 +58,7 @@ private fun ByteArray.u(i: Int) = this[i].toInt() and 0xFF
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SubScreen(title: String, onBack: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
+internal fun SubScreen(title: String, onBack: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
     Scaffold(topBar = {
         TopAppBar(title = { Text(title) },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } })
@@ -66,7 +66,7 @@ private fun SubScreen(title: String, onBack: () -> Unit, content: @Composable (P
 }
 
 @Composable
-private fun SwitchLine(title: String, detail: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+internal fun SwitchLine(title: String, detail: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text(title) },
@@ -76,7 +76,7 @@ private fun SwitchLine(title: String, detail: String?, checked: Boolean, enabled
 }
 
 @Composable
-private fun SliderLine(label: String, value: Int, range: IntRange, step: Int, enabled: Boolean, onDone: (Int) -> Unit) {
+internal fun SliderLine(label: String, value: Int, range: IntRange, step: Int, enabled: Boolean, onDone: (Int) -> Unit) {
     var v by remember(value) { mutableStateOf(value.toFloat()) }
     Column(Modifier.padding(horizontal = 16.dp)) {
         Text(label.format(v.roundToInt()), style = MaterialTheme.typography.bodyMedium,
@@ -89,7 +89,7 @@ private fun SliderLine(label: String, value: Int, range: IntRange, step: Int, en
 }
 
 @Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) {
+internal fun SectionCard(title: String, content: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp))
         content()

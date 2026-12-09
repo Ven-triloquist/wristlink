@@ -442,4 +442,85 @@
     <string name="alarm_repeat_once_hint">Geen dagen aangevinkt: de wekker gaat één keer af en zet zichzelf dan uit.</string>
     <string name="this_week_short">Deze week</string>
     <string name="week_detail_short">Vandaag %1$d min · %2$d trainingen</string>
+    <string name="battery_charging">laadt op</string>
+    <string name="battery_saver_on">batterijbesparing aan</string>
+    <string name="camera_remote">Camera op afstand</string>
+    <string name="camera_remote_tap">Het horloge wil foto’s maken. Tik om de camera op afstand te openen.</string>
+    <string name="camera_remote_hint">Druk op de ontspanknop op je horloge of op de knop hieronder. Foto’s komen in Pictures/WristLink.</string>
+    <string name="camera_saved">Foto opgeslagen</string>
+    <string name="camera_failed">De camera kon geen foto maken</string>
+    <string name="camera_no_permission">WristLink heeft hiervoor cameratoegang nodig</string>
+    <string name="find_watch">Zoek horloge</string>
+    <string name="find_watch_stop">Stop geluid</string>
+    <string name="live_hr">♥ %1$d bpm</string>
+    <string name="event_reminders">Herinneringen</string>
+    <string name="event_reminders_detail">Herinneringen die op je horloge verschijnen</string>
+    <string name="event_reminders_n">%1$d op het horloge</string>
+    <string name="event_reminders_note">Deze herinneringen staan op het horloge, dus ze gaan ook af zonder telefoon.</string>
+    <string name="event_reminder_add">Herinnering toevoegen</string>
+    <string name="event_reminder_title">Wat</string>
+    <string name="event_reminder_date">Datum</string>
+    <string name="event_reminder_time">Tijd</string>
+    <string name="watch_setup">Horloge instellen</string>
+    <string name="watch_setup_detail">Profiel, doelen, eenheden, niet storen, bedtijd, helderheid, sporten, snelle antwoorden, weer</string>
+    <string name="setup_offline">Het horloge is niet verbonden. Wijzigingen worden bewaard en verstuurd zodra het verbindt.</string>
+    <string name="setup_profile">Je profiel</string>
+    <string name="setup_profile_note">Het horloge gebruikt dit om calorieën en afstand te berekenen.</string>
+    <string name="setup_height">Lengte</string>
+    <string name="setup_weight">Gewicht</string>
+    <string name="setup_male">Man</string>
+    <string name="setup_female">Vrouw</string>
+    <string name="setup_birthday">Geboortedatum</string>
+    <string name="setup_goals">Doelen</string>
+    <string name="setup_goals_note">Je stappendoel (%1$s) stel je in bij Instellingen; dat gaat ook naar het horloge.</string>
+    <string name="setup_sleep_goal">Slaapdoel (uren:minuten)</string>
+    <string name="setup_kcal_goal">Doel actieve calorieën</string>
+    <string name="setup_distance_goal">Afstandsdoel</string>
+    <string name="setup_active_goal">Doel actieve minuten</string>
+    <string name="setup_units">Eenheden, klok en pols</string>
+    <string name="setup_wrist_left">Linkerpols</string>
+    <string name="setup_wrist_right">Rechterpols</string>
+    <string name="setup_dnd">Niet storen</string>
+    <string name="setup_dnd_switch">Niet storen volgens schema</string>
+    <string name="setup_dnd_detail">Geen trillen bij meldingen in deze periode</string>
+    <string name="setup_from">Van</string>
+    <string name="setup_until">Tot</string>
+    <string name="setup_bedtime">Bedtijd</string>
+    <string name="setup_bedtime_switch">Bedtijdvenster</string>
+    <string name="setup_bedtime_detail">Helpt het horloge je slaap te herkennen</string>
+    <string name="setup_bed">Naar bed</string>
+    <string name="setup_wake">Opstaan</string>
+    <string name="setup_brightness">Schermhelderheid</string>
+    <string name="setup_brightness_level" formatted="false">Helderheid: %d%%</string>
+    <string name="setup_night_dim">Dimmen ’s nachts</string>
+    <string name="setup_night_dim_detail">Lagere helderheid in deze periode</string>
+    <string name="setup_night_level" formatted="false">Nachthelderheid: %d%%</string>
+    <string name="setup_more">Sporten, snelle antwoorden en weer</string>
+    <string name="setup_sports">Sporten op het horloge</string>
+    <string name="setup_sports_n">%1$d</string>
+    <string name="setup_sports_note">Vink de sporten aan die het horloge toont (maximaal %1$d) en zet ze op volgorde.</string>
+    <string name="setup_quick_replies">Snelle antwoorden</string>
+    <string name="setup_quick_replies_detail">Beantwoord berichten vanaf het horloge met een korte tekst</string>
+    <string name="setup_quick_replies_edit">Snelle antwoorden bewerken</string>
+    <string name="setup_quick_replies_note">Eén antwoord per regel, maximaal 10. Elk antwoord wordt na ongeveer 60 tekens afgekapt.</string>
+    <string name="setup_weather">Weer op het horloge</string>
+    <string name="setup_weather_detail">Gebruikt je locatie bij benadering (ongeveer 1 km) met de gratis weerdienst Open-Meteo, één keer per uur zolang het horloge verbonden is. Uit tot je het aanzet.</string>
+    <string name="sport_n">Sport %1$d</string>
+    <string name="watch_workouts">Van het horloge</string>
+    <string name="watch_workouts_detail">Trainingen die je horloge vastlegde</string>
+    <string name="watch_workout_hr">♥ %1$d gem., %2$d max</string>
+    <string name="watch_workout_start_title">Start een training op het horloge</string>
+    <string name="watch_workout_start_detail">Het horloge legt hartslag en stappen vast; buitensporten krijgen ook een GPS-route van de telefoon.</string>
+    <string name="watch_workout_start">Start op horloge</string>
+    <string name="watch_workout_starting">Start op het horloge…</string>
+    <string name="watch_workout_stop">Stop</string>
+    <string-array name="quick_reply_defaults">
+        <item>Oké</item>
+        <item>Ik kom eraan</item>
+        <item>Ik bel je later</item>
+        <item>Kan nu niet praten</item>
+        <item>Bedankt!</item>
+        <item>Ja</item>
+        <item>Nee</item>
+    </string-array>
 </resources>

@@ -112,6 +112,8 @@ object FindPhone {
         app.getSystemService(VibratorManager::class.java)?.defaultVibrator?.cancel()
         app.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
         WatchLink.log("Find phone: stopped")
+        // Close the Find phone screen on the watch too (06 07 01).
+        if (WatchLink.state == WatchLink.State.CONNECTED) WatchLink.send(Ido.findPhoneOver(), "phone found")
     }
 
     private val timeout = Runnable { stop() }

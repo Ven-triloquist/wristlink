@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.17.0
+Everything below uses the watch maker's own message formats, found in their published code and in recordings of the official app. None of it has been tried on your watch yet.
+- **Calls the standard way**: an incoming call shows on the watch's own call screen with the caller's name and number. You can **answer or reject it on the watch**, and the watch **stops ringing as soon as you pick up or the call ends on the phone**
+- **Quick replies**: pick a short reply on the watch to answer a message; WristLink sends it through that app's own reply box. Edit the list in Watch → Watch setup
+- **Workouts from the watch**: the workouts the watch records (duration, distance, steps, calories, heart rate) now come in with the health sync and show under Exercise → From the watch. They also count towards your weekly minutes
+- **Start a workout on the watch from the phone**: Exercise → Start a workout on the watch. You see time, heart rate and steps live; outdoor sports also record a phone GPS route
+- **Live heart rate and steps** and the **exact battery level** on the Watch tab
+- **Find watch**: makes the watch ring from the Watch tab. Stopping Find phone on the phone now also closes it on the watch
+- **Camera remote**: press the shutter on the watch to take a photo with the phone (photos go to Pictures/WristLink)
+- **Watch → Watch setup**: your profile (height, weight, sex, birthday) so the watch calculates calories and distance correctly; sleep, calorie, distance and active-minute goals; km or miles, 12 or 24 h, left or right wrist; a do not disturb schedule; your bedtime window; screen brightness with dimming at night; which sports the watch shows and in what order. Your step goal from Settings now goes to the watch too
+- **Event reminders**: add and delete reminders that pop up on the watch (Watch → Event reminders)
+- **Weather on the watch** (off until you switch it on in Watch setup): uses your approximate location with the free Open-Meteo weather service, once an hour while the watch is connected
+- The watch's week now starts on Monday
+
 ## 0.16.0
 - **Outdoor walks start straight away**: when the watch asks for phone GPS after you pick outdoor, WristLink now answers “OK” at once, the way the watch maker's own apps do. Before, it answered with a code that means “failed”, so the watch kept trying to connect GPS
 - **Phone GPS route**: during an outdoor workout started on the watch, the phone records your route and sends its distance to the watch. When the workout ends, the walk is saved with its route and shows under Exercise → Outdoor walks. The route stays on your phone

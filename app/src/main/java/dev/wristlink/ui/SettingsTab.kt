@@ -206,7 +206,7 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
     when (dialog) {
         Dialog.NONE -> Unit
         Dialog.GOAL -> SliderDialog(stringResource(R.string.step_goal), Prefs.stepGoal(ctx), 2000, 20000, 500,
-            { stringResource(R.string.steps_n, "%,d".format(it)) }, close) { Prefs.setStepGoal(ctx, it) }
+            { stringResource(R.string.steps_n, "%,d".format(it)) }, close) { Prefs.setStepGoal(ctx, it); dev.wristlink.WatchSetup.pushStepGoal(ctx) }
         Dialog.SYNC -> ChoiceDialog(stringResource(R.string.auto_sync), Prefs.SYNC_CHOICES, Prefs.syncInterval(ctx),
             { intervalLabel(it) }, stringResource(R.string.auto_sync_note), close) {
             Prefs.setSyncInterval(ctx, it); WatchLink.rescheduleSync()

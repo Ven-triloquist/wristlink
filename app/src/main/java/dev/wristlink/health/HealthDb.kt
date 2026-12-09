@@ -8,7 +8,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** Local store for synced health data. Everything stays on the phone. */
-class HealthDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "health.db", null, 3) {
+class HealthDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "health.db", null, 4) {
 
     companion object {
         @Volatile private var instance: HealthDb? = null
@@ -26,12 +26,42 @@ class HealthDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "health
         )
         createSessions(db)
         createRoutes(db)
+        createWorkouts(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createSessions(db)
         if (oldVersion < 3) createRoutes(db)
+        if (oldVersion < 4) createWorkouts(db)
     }
+
+    /** Workouts recorded by the watch itself (health sync type 04). */
+    private fun createWorkouts(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS workouts (start INTEGER PRIMARY KEY, sport INTEGER, seconds INTEGER, steps INTEGER, " +
+                "kcal INTEGER, distance INTEGER, avg_hr INTEGER, max_hr INTEGER, hr TEXT)"
+        )
+    }
+
+    fun addWorkout(w: WatchWorkouts.Workout) {
+        writableDatabase.insertWithOnConflict("workouts", null, ContentValues().apply {
+            put("start", w.start); put("sport", w.sport); put("seconds", w.seconds); put("steps", w.steps)
+            put("kcal", w.kcal); put("distance", w.distanceM); put("avg_hr", w.avgHr); put("max_hr", w.maxHr)
+            put("hr", w.hr.joinToString(","))
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun recentWorkouts(limit: Int): List<WatchWorkouts.Workout> = readableDatabase.rawQuery(
+        "SELECT start, sport, seconds, steps, kcal, distance, avg_hr, max_hr, hr FROM workouts ORDER BY start DESC LIMIT $limit", null,
+    ).use { c ->
+        buildList {
+            while (c.moveToNext()) add(WatchWorkouts.Workout(c.getLong(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4),
+                c.getInt(5), c.getInt(6), c.getInt(7), c.getString(8).orEmpty().split(',').mapNotNull { it.toIntOrNull() }))
+        }
+    }
+
+    fun workoutsBetween(from: Long, to: Long): List<WatchWorkouts.Workout> =
+        recentWorkouts(500).filter { it.start in from until to }
 
     /** Outdoor walks recorded with the phone's GPS (times in epoch seconds, points "lat,lon;…"). */
     private fun createRoutes(db: SQLiteDatabase) {

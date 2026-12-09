@@ -24,8 +24,8 @@ object HealthSync {
     const val CMD_START = 0x0005
 
     /** Order and flags as used by the official app. Types without an offset use flag 0. */
-    private val ORDER = listOf(0x01, 0x02, 0x06, 0x07, 0x08, 0x09, 0x0D, 0x0E, 0x0F, 0x10, 0x03)
-    private val NO_OFFSET = setOf(0x06, 0x07, 0x0D)
+    private val ORDER = listOf(0x01, 0x02, 0x04, 0x06, 0x07, 0x08, 0x09, 0x0D, 0x0E, 0x0F, 0x10, 0x03)
+    private val NO_OFFSET = setOf(0x04, 0x06, 0x07, 0x0D)
     private val WITH_OFFSET = ORDER.filter { it !in NO_OFFSET }
     /** Types whose replies only make sense from midnight on (no start time in the reply). */
     private val FULL_DAY = setOf(HealthParser.NOISE)
@@ -127,6 +127,7 @@ object HealthSync {
     }
 
     private fun onData(p: ByteArray) {
+        if (current == WatchWorkouts.TYPE) return onWorkout(p)
         val r = HealthParser.parse(p)
         if (r != null && r.type == current) {
             // Remember how far today's records go, so the next sync only gets new ones.
@@ -140,6 +141,22 @@ object HealthSync {
             }
         }
         // More days may follow for the same type; ack once they stop coming.
+        main.removeCallbacks(settle)
+        main.postDelayed(settle, 900)
+        armTimeout()
+    }
+
+    /** One finished workout from the watch; empty replies (no workouts stored) are skipped. */
+    private fun onWorkout(p: ByteArray) {
+        val w = WatchWorkouts.parse(p)
+        if (w != null) {
+            WatchLink.log("Watch workout: type %d, %d min, %d steps, %d kcal, %d m, HR %d/%d".format(
+                w.sport, w.seconds / 60, w.steps, w.kcal, w.distanceM, w.avgHr, w.maxHr))
+            io.execute { HealthDb.get(app).addWorkout(w); main.post { stored++ } }
+        } else if (p.size >= 15 && p[14] != 0.toByte()) {
+            // A record in a layout WristLink doesn't decode yet: keep its head in the log to add it.
+            WatchLink.log("Watch workout in an unknown layout, head: " + p.copyOfRange(0, minOf(p.size, 110)).joinToString(" ") { "%02x".format(it) })
+        }
         main.removeCallbacks(settle)
         main.postDelayed(settle, 900)
         armTimeout()

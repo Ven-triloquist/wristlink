@@ -106,7 +106,69 @@ object Ido {
      */
     fun setShortcut(type: Int) = bytes(0x03, 0x13, type)
 
-    // ---- watch buttons: 07 01 = music ----
+    // ---- calls (IDO C SDK protocol_send_notice.c / protocol.h protocol_msg_call) ----
+
+    /**
+     * Incoming call screen: [number length][name length][number][name] (UTF-8), cut into 16-byte
+     * chunks sent as 05 01 total serial(1-based) + 16 bytes.
+     */
+    fun callChunks(number: String, name: String): List<ByteArray> {
+        val num = IdoV3.utf8Prefix(number, 32)
+        val nam = IdoV3.utf8Prefix(name, 64)
+        val buf = byteArrayOf(num.size.toByte(), nam.size.toByte()) + num + nam
+        val total = (buf.size + 15) / 16
+        return (0 until total).map { i ->
+            bytes(0x05, 0x01, total, i + 1) + buf.copyOfRange(i * 16, minOf(buf.size, i * 16 + 16)).copyOf(16)
+        }
+    }
+
+    /** 05 02 01: the call was picked up or ended on the phone, stop ringing. */
+    fun callStop() = bytes(0x05, 0x02, 0x01)
+
+    /** 05 06 aa/55: the watch offers quick replies (captured from the official app). */
+    fun quickReplySwitch(on: Boolean) = bytes(0x05, 0x06, if (on) 0xAA else 0x55)
+
+    /** 07 60 msg_type(u16) msg_ID(u32) reply: the wearer picked a quick reply for that notification. */
+    fun isQuickReplyPick(b: ByteArray) = b.size >= 9 && b[0] == 0x07.toByte() && b[1] == 0x60.toByte()
+    fun quickReplyMsgId(b: ByteArray) = (b[4].u()) or (b[5].u() shl 8) or (b[6].u() shl 16) or (b[7].u() shl 24)
+    fun quickReplyChoice(b: ByteArray) = b[8].u()
+    fun quickReplyAck(b: ByteArray, ok: Boolean) = bytes(0x07, 0x60, if (ok) 1 else 0) + b.copyOfRange(2, 9)
+
+    // ---- phone → watch tools ----
+
+    /** 06 04 00 = make the watch ring and vibrate, 06 04 01 = stop. */
+    fun findWatch(start: Boolean) = bytes(0x06, 0x04, if (start) 0 else 1)
+    /** 06 07 01: the phone was found, close the watch's Find phone screen. */
+    fun findPhoneOver() = bytes(0x06, 0x07, 0x01)
+    /** 06 02 00 = open the camera remote screen on the watch, 06 02 01 = close it. */
+    fun cameraScreen(open: Boolean) = bytes(0x06, 0x02, if (open) 0 else 1)
+
+    // ---- battery 02 05 (protocol_device_batt_info) ----
+
+    data class Battery(val millivolt: Int, val status: Int, val level: Int, val saver: Boolean)
+    fun getBattery() = bytes(0x02, 0x05)
+    fun parseBattery(b: ByteArray): Battery? =
+        if (b.size >= 7 && b[0] == 0x02.toByte() && b[1] == 0x05.toByte())
+            Battery(b[3].u() or (b[4].u() shl 8), b[5].u(), b[6].u(), b.size >= 15 && b[14].u() == 2)
+        else null
+
+    // ---- live data 02 a0 (protocol_get_live_data_reply) ----
+
+    data class Live(val steps: Int, val kcal: Int, val distanceM: Int, val activeTime: Int, val heartRate: Int)
+    fun getLive() = bytes(0x02, 0xA0)
+    private fun u32(b: ByteArray, o: Int) = b[o].u() or (b[o + 1].u() shl 8) or (b[o + 2].u() shl 16) or (b[o + 3].u() shl 24)
+    fun parseLive(b: ByteArray): Live? =
+        if (b.size >= 19 && b[0] == 0x02.toByte() && b[1] == 0xA0.toByte())
+            Live(u32(b, 2), u32(b, 6), u32(b, 10), u32(b, 14), b[18].u())
+        else null
+
+    // ---- watch buttons: 07 01 cmd1 (IDO event = 550 + cmd1) ----
+    const val CAMERA_SHOT: Byte = 0x06
+    const val CAMERA_BURST: Byte = 0x07
+    const val CAMERA_OPEN: Byte = 0x0A
+    const val CAMERA_CLOSE: Byte = 0x0B
+    const val CALL_ANSWER: Byte = 0x0C
+    const val CALL_REJECT: Byte = 0x0D
     const val MUSIC_PLAY_PAUSE: Byte = 0x01
     const val MUSIC_PREVIOUS: Byte = 0x04
     const val MUSIC_NEXT: Byte = 0x05
@@ -230,6 +292,95 @@ object Ido {
 
     /** Tells the watch the phone's media volume: 03 e3 | max steps | current step. */
     fun setVolume(max: Int, current: Int) = bytes(0x03, 0xE3, max.coerceIn(0, 255), current.coerceIn(0, 255))
+
+    // ---- watch setup (layouts: IDO C SDK protocol.h, byte-checked against A200 captures) ----
+
+    private fun onOff(on: Boolean) = if (on) 0xAA else 0x55
+
+    /** 03 10 height cm, weight kg×100 (u16), sex (0 male, 1 female), birth year u16, month, day. */
+    fun setProfile(heightCm: Int, weightKg10: Int, female: Boolean, birthYear: Int, birthMonth: Int, birthDay: Int): ByteArray {
+        val w = weightKg10 * 10
+        return bytes(0x03, 0x10, heightCm.coerceIn(50, 250), w and 0xFF, (w shr 8) and 0xFF, if (female) 1 else 0,
+            birthYear and 0xFF, birthYear shr 8, birthMonth, birthDay)
+    }
+
+    /**
+     * 03 11 units: distance, weight, temperature (1 metric / 2 imperial), stride 0, language,
+     * 1 = 24 h / 2 = 12 h, run stride 0, GPS stride 0, week starts Monday (0), kcal, pool m,
+     * cycling, walking/running (1 km / 2 mi), stride unit 0, height unit 0.
+     */
+    fun setUnits(language: Int, metric: Boolean, h24: Boolean): ByteArray {
+        val u = if (metric) 1 else 2
+        return bytes(0x03, 0x11, u, u, u, 0x00, language, if (h24) 1 else 2, 0x00, 0x00, 0x00, 0x01, u, u, u, 0x00, 0x00)
+    }
+
+    /** 03 22: 00 = worn on the left wrist, 01 = right. */
+    fun setWrist(left: Boolean) = bytes(0x03, 0x22, if (left) 0 else 1)
+
+    /** 03 03 step goal (type 0 = steps, u32, daily), padded to 17 bytes as the official app does. */
+    fun setStepGoal(steps: Int) = bytes(0x03, 0x03, 0x00, steps and 0xFF, (steps shr 8) and 0xFF, (steps shr 16) and 0xFF, 0,
+        0, 0, 0, 0, 0x01, 0, 0, 0, 0, 0)
+
+    /** 03 04 sleep goal hours, minutes. */
+    fun setSleepGoal(minutes: Int) = bytes(0x03, 0x04, minutes / 60, minutes % 60)
+
+    /** 03 43 active kcal u32, distance m u32, active seconds u32, kcal slider min/max u16, active hours, 0. */
+    fun setCalorieDistanceGoal(kcal: Int, meters: Int, activeMin: Int): ByteArray {
+        val s = activeMin * 60
+        fun u32(v: Int) = intArrayOf(v and 0xFF, (v shr 8) and 0xFF, (v shr 16) and 0xFF, (v ushr 24) and 0xFF)
+        return bytes(0x03, 0x43, *u32(kcal), *u32(meters), *u32(s), 0xFA, 0x00, 0x0E, 0x06, 0x0C, 0x00)
+    }
+
+    /** 03 29 do not disturb: on, start h:m, end h:m, 02 = has a time range, every day, nap window off. */
+    fun setDnd(on: Boolean, startMin: Int, endMin: Int) = bytes(0x03, 0x29, onOff(on), startMin / 60, startMin % 60,
+        endMin / 60, endMin % 60, 0x02, 0xFE, 0x55, 0, 0, 0, 0, 0x55, 0x55)
+
+    /** 03 31 bedtime (sleep period): on, start h:m, end h:m. */
+    fun setBedtime(on: Boolean, startMin: Int, endMin: Int) = bytes(0x03, 0x31, onOff(on), startMin / 60, startMin % 60,
+        endMin / 60, endMin % 60)
+
+    /**
+     * 03 32 brightness: level %, 01 = set by the user, mode 0 (fixed level), night mode (3 = dim in the
+     * window, 1 = off), window h:m–h:m, night level, screen-on seconds 5.
+     */
+    fun setBrightness(level: Int, night: Boolean, startMin: Int, endMin: Int, nightLevel: Int) = bytes(0x03, 0x32,
+        level.coerceIn(5, 100), 0x01, 0x00, if (night) 3 else 1, startMin / 60, startMin % 60, endMin / 60, endMin % 60,
+        nightLevel.coerceIn(0, 100), 0x05)
+
+    // ---- workouts started from the phone (10 01..05; watch side 10 06..08) ----
+
+    /** Session key: day, hour, minute, second of the start. */
+    class Session(val day: Int, val hour: Int, val minute: Int, val second: Int) {
+        fun bytes() = intArrayOf(day, hour, minute, second)
+    }
+
+    fun appWorkoutStart(s: Session, sport: Int) = bytes(0x10, 0x01, *s.bytes(), sport, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+
+    /** 56-bit LSB-first field: duration s (20 bits), kcal (18), distance in 0.01 km (18). */
+    private fun progressBits(seconds: Int, kcal: Int, distance10m: Int): IntArray {
+        val v = (seconds.toLong() and 0xFFFFF) or ((kcal.toLong() and 0x3FFFF) shl 20) or ((distance10m.toLong() and 0x3FFFF) shl 38)
+        return IntArray(7) { ((v shr (8 * it)) and 0xFF).toInt() }
+    }
+
+    fun appWorkoutProgress(s: Session, seconds: Int, kcal: Int, distance10m: Int) =
+        bytes(0x10, 0x02, *s.bytes(), if (distance10m == 0) 1 else 0, *progressBits(seconds, kcal, distance10m))
+
+    fun appWorkoutEnd(s: Session, seconds: Int, kcal: Int, distance10m: Int, sport: Int, save: Boolean) =
+        bytes(0x10, 0x03, *s.bytes(), *progressBits(seconds, kcal, distance10m), sport, if (save) 1 else 0)
+
+    fun appWorkoutPause(s: Session, h: Int, m: Int, sec: Int) = bytes(0x10, 0x04, *s.bytes(), h, m, sec)
+    fun appWorkoutResume(s: Session) = bytes(0x10, 0x05, *s.bytes())
+
+    /** Replies from the watch during a phone-started workout: 10 01 ret (0 OK, 1 busy, 2 low battery, 3 charging). */
+    fun isAppWorkoutReply(b: ByteArray, key: Int) = b.size >= 3 && b[0] == 0x10.toByte() && b[1] == key.toByte()
+
+    /** 10 02 reply: status, then steps (20 bits), kcal (18), distance (18), heart rate. */
+    fun appWorkoutLiveHr(b: ByteArray) = if (b.size >= 11) b[10].u() else 0
+    fun appWorkoutLiveSteps(b: ByteArray) = if (b.size >= 6) (b[3].u() or (b[4].u() shl 8) or ((b[5].u() and 0x0F) shl 16)) else 0
+
+    /** 10 06 / 07 / 08: the watch ended / paused / resumed the phone-started workout. */
+    fun appWorkoutEndReply() = bytes(0x10, 0x06, 0, 0, 0, 0, 0, 0, 0, 0)
+    fun appWorkoutOk(key: Int) = bytes(0x10, key, 0)
 
     /** Short human-readable note for a reply, where we understand it. */
     fun describe(b: ByteArray): String? {
@@ -444,14 +595,14 @@ object IdoV3 {
      * | message length (u16) | app name items 01 | name length (u8) | language 02
      * | app name | contact (title) | message   (all UTF-8)
      */
-    fun notification(app: String, title: String, message: String, appId: Int = 0x038D): ByteArray {
+    fun notification(app: String, title: String, message: String, appId: Int = 0x038D, msgId: Int = 0): ByteArray {
         val a = app.toByteArray(Charsets.UTF_8).take(32).toByteArray()
         val t = utf8Prefix(title, 64)
         val m = utf8Prefix(message, 150)
         return Ido.bytes(
             0x01, 0x01, 0x00, 0x01,
             appId and 0xFF, (appId shr 8) and 0xFF,
-            0x00, 0x00, 0x00, 0x00,
+            msgId and 0xFF, (msgId shr 8) and 0xFF, (msgId shr 16) and 0xFF, (msgId ushr 24) and 0xFF,
             t.size and 0xFF, (t.size shr 8) and 0xFF,
             0x00, 0x00,
             m.size and 0xFF, (m.size shr 8) and 0xFF,
@@ -459,8 +610,30 @@ object IdoV3 {
         ) + a + t + m
     }
 
+    /**
+     * Quick replies (V3 0x0011, captured from the official app): list type (00 = messages, 01 = calls),
+     * count, then per reply id u16 (from 1), text length, 68 bytes UTF-8 text. The watch answers 01.
+     */
+    /** V3 0x000C: sports shown on the watch, in order: count, then (position from 1, sport type). Empty reply = OK. */
+    const val CMD_SPORT_ORDER = 0x000C
+    fun sportOrder(types: List<Int>): ByteArray {
+        var out = Ido.bytes(types.size)
+        types.forEachIndexed { i, t -> out += Ido.bytes(i + 1, t) }
+        return out
+    }
+
+    const val CMD_QUICK_REPLIES = 0x0011
+    fun quickReplies(type: Int, replies: List<String>): ByteArray {
+        var out = Ido.bytes(type, replies.size)
+        replies.forEachIndexed { i, r ->
+            val t = utf8Prefix(r, 68)
+            out += Ido.bytes((i + 1) and 0xFF, (i + 1) shr 8, t.size) + t.copyOf(68)
+        }
+        return out
+    }
+
     /** UTF-8 bytes of [s], cut at a character boundary so the watch never gets half a character. */
-    private fun utf8Prefix(s: String, maxBytes: Int): ByteArray {
+    internal fun utf8Prefix(s: String, maxBytes: Int): ByteArray {
         val sb = StringBuilder()
         var used = 0
         var i = 0

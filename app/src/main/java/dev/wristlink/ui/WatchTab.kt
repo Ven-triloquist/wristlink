@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -209,6 +210,36 @@ private fun WatchHero(forwarding: Boolean) {
                     Spacer(Modifier.width(8.dp))
                     Text(label, style = MaterialTheme.typography.labelLarge, color = Color.White)
                 }
+                if (state == WatchLink.State.CONNECTED) {
+                    val live = WatchLink.live
+                    val info = WatchLink.batteryInfo
+                    val parts = buildList {
+                        if (live != null && live.heartRate > 0) add(stringResource(R.string.live_hr, live.heartRate))
+                        if (live != null) add(stringResource(R.string.steps_n, "%,d".format(live.steps)))
+                        if (info != null && info.status == 1) add(stringResource(R.string.battery_charging))
+                        if (info != null && info.saver) add(stringResource(R.string.battery_saver_on))
+                    }
+                    if (parts.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val finding = WatchLink.findingWatch
+                        androidx.compose.material3.Button(
+                            onClick = { WatchLink.findWatch(!finding) },
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                containerColor = Color.White, contentColor = Gradients.watch.first(),
+                            ),
+                        ) { Text(stringResource(if (finding) R.string.find_watch_stop else R.string.find_watch)) }
+                        androidx.compose.material3.Button(
+                            onClick = { ctx.startActivity(dev.wristlink.CameraRemote.intent(ctx)) },
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                containerColor = Color.White.copy(alpha = 0.22f), contentColor = Color.White,
+                            ),
+                        ) { Text(stringResource(R.string.camera_remote)) }
+                    }
+                }
                 if (state == WatchLink.State.DISCONNECTED) {
                     Spacer(Modifier.height(14.dp))
                     androidx.compose.material3.Button(
@@ -345,6 +376,11 @@ private fun WatchSettingsCard(ctx: Context, onOpen: (String) -> Unit) {
         var langDialog by remember { mutableStateOf(false) }
         NavRow(Icons.Filled.Info, stringResource(R.string.watch_language), languageName(Prefs.watchLanguage(ctx))) { langDialog = true }
         if (langDialog) LanguageDialog(ctx) { langDialog = false }
+        NavRow(Icons.Filled.Settings, stringResource(R.string.watch_setup), stringResource(R.string.watch_setup_detail)) { onOpen("watch-setup") }
+        val reminders = dev.wristlink.EventReminders.list
+        NavRow(Icons.Filled.Notifications, stringResource(R.string.event_reminders),
+            if (reminders == null) stringResource(R.string.event_reminders_detail)
+            else stringResource(R.string.event_reminders_n, reminders.size)) { onOpen("watch-reminders") }
         HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
         if (!connected || raise == null && sport == null) {
             Text(stringResource(if (connected) R.string.on_watch_reading else R.string.on_watch_offline),
@@ -429,7 +465,7 @@ private fun LanguageDialog(ctx: Context, onClose: () -> Unit) {
                         leadingContent = { androidx.compose.material3.RadioButton(Prefs.watchLanguage(ctx) == code, null) },
                         modifier = Modifier.clickable {
                             val send = if (code == 0) (if (dev.wristlink.exercise.Library.lang(ctx) == "nl") 12 else 2) else code
-                            if (WatchLink.sendSetting(Ido.setLanguage(send), "watch language")) Prefs.setWatchLanguage(ctx, code)
+                            if (WatchLink.sendSetting(dev.wristlink.WatchSetup.unitsPacket(ctx, send), "watch language")) Prefs.setWatchLanguage(ctx, code)
                             onClose()
                         },
                     )

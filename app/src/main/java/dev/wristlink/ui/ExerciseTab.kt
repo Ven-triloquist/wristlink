@@ -83,10 +83,11 @@ fun loadExerciseWeek(ctx: Context): ExerciseWeek {
     val to = today.plusDays(1).atStartOfDay(z).toEpochSecond()
     val s = HealthDb.get(ctx).sessionsBetween(from, to)
     val workouts = s.filter { it.kind == "workout" }
+    val watch = HealthDb.get(ctx).workoutsBetween(from, to)
     return ExerciseWeek(
-        workouts.sumOf { it.seconds } / 60,
-        workouts.filter { it.time >= todayFrom }.sumOf { it.seconds } / 60,
-        workouts.size,
+        (workouts.sumOf { it.seconds } + watch.sumOf { it.seconds }) / 60,
+        (workouts.filter { it.time >= todayFrom }.sumOf { it.seconds } + watch.filter { it.start >= todayFrom }.sumOf { it.seconds }) / 60,
+        workouts.size + watch.size,
         s.filter { it.kind == "breathing" }.sumOf { it.seconds } / 60,
     )
 }
@@ -108,9 +109,11 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
     Library.init(ctx)
     var week by remember { mutableStateOf<ExerciseWeek?>(null) }
     var routes by remember { mutableStateOf<List<HealthDb.Route>>(emptyList()) }
+    var watchWorkouts by remember { mutableStateOf<List<dev.wristlink.health.WatchWorkouts.Workout>>(emptyList()) }
     LaunchedEffect(refresh) {
         week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) }
         routes = withContext(Dispatchers.IO) { HealthDb.get(ctx).recentRoutes(5) }
+        watchWorkouts = withContext(Dispatchers.IO) { HealthDb.get(ctx).recentWorkouts(10) }
     }
     var filter by rememberSaveable { mutableStateOf("all") }
 
@@ -124,6 +127,13 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
                 modifier = Modifier.padding(start = 4.dp))
         }
         item { WeekCard(week, Prefs.exerciseGoal(ctx)) }
+
+        item { WatchWorkoutCard() }
+
+        if (watchWorkouts.isNotEmpty()) {
+            item { SectionHeader(stringResource(R.string.watch_workouts), stringResource(R.string.watch_workouts_detail)) }
+            items(watchWorkouts, key = { "ww:" + it.start }) { w -> WatchWorkoutRow(w) }
+        }
 
         if (routes.isNotEmpty()) {
             item { SectionHeader(stringResource(R.string.outdoor_walks), stringResource(R.string.outdoor_walks_detail)) }
@@ -172,6 +182,70 @@ private fun SectionHeader(title: String, detail: String) {
     Column(Modifier.padding(start = 4.dp, top = 6.dp)) {
         Text(title, style = MaterialTheme.typography.titleLarge)
         Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Start a workout on the watch from the phone, and follow it here. */
+@Composable
+private fun WatchWorkoutCard() {
+    val ctx = LocalContext.current
+    val st = dev.wristlink.PhoneWorkout.status
+    val connected = dev.wristlink.WatchLink.state == dev.wristlink.WatchLink.State.CONNECTED
+    var sport by rememberSaveable { mutableStateOf(dev.wristlink.WatchSetup.sports(ctx).firstOrNull() ?: 52) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.watch_workout_start_title), style = MaterialTheme.typography.titleMedium)
+            if (st.phase == dev.wristlink.PhoneWorkout.Phase.IDLE) {
+                Text(stringResource(if (connected) R.string.watch_workout_start_detail else R.string.setup_offline),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+                    items(dev.wristlink.WatchSetup.sports(ctx)) { t ->
+                        FilterChip(sport == t, { sport = t }, { Text(dev.wristlink.WatchSetup.sportName(ctx, t)) })
+                    }
+                }
+                Button(onClick = { dev.wristlink.PhoneWorkout.start(ctx, sport) }, enabled = connected) {
+                    Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.watch_workout_start))
+                }
+            } else {
+                val t = st.seconds
+                Text(dev.wristlink.WatchSetup.sportName(ctx, st.sport), style = MaterialTheme.typography.bodyMedium)
+                Text("%d:%02d:%02d".format(t / 3600, t / 60 % 60, t % 60), style = MaterialTheme.typography.displaySmall)
+                Text(listOfNotNull(
+                    st.heartRate.takeIf { it > 0 }?.let { stringResource(R.string.live_hr, it) },
+                    stringResource(R.string.steps_n, "%,d".format(st.steps)),
+                ).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    when (st.phase) {
+                        dev.wristlink.PhoneWorkout.Phase.RUNNING -> Button(onClick = { dev.wristlink.PhoneWorkout.pause() }) { Text(stringResource(R.string.pause)) }
+                        dev.wristlink.PhoneWorkout.Phase.PAUSED -> Button(onClick = { dev.wristlink.PhoneWorkout.resume() }) { Text(stringResource(R.string.resume)) }
+                        else -> Text(stringResource(R.string.watch_workout_starting))
+                    }
+                    Button(onClick = { dev.wristlink.PhoneWorkout.stop() },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.watch_workout_stop)) }
+                }
+            }
+        }
+    }
+}
+
+/** A workout recorded by the watch. */
+@Composable
+private fun WatchWorkoutRow(w: dev.wristlink.health.WatchWorkouts.Workout) {
+    val ctx = LocalContext.current
+    val date = java.time.Instant.ofEpochSecond(w.start).atZone(ZoneId.systemDefault())
+        .format(java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT))
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(dev.wristlink.WatchSetup.sportName(ctx, w.sport), style = MaterialTheme.typography.titleMedium)
+            Text(date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(listOfNotNull(
+                stringResource(R.string.minutes_n, w.seconds / 60),
+                w.distanceM.takeIf { it > 0 }?.let { "%.2f km".format(it / 1000.0) },
+                w.steps.takeIf { it > 0 }?.let { stringResource(R.string.steps_n, "%,d".format(it)) },
+                w.kcal.takeIf { it > 0 }?.let { "$it kcal" },
+                w.avgHr.takeIf { it > 0 }?.let { stringResource(R.string.watch_workout_hr, it, w.maxHr) },
+            ).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+        }
     }
 }
 

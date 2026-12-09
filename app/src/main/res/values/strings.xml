@@ -443,4 +443,85 @@
     <string name="alarm_repeat_once_hint">No days ticked: the alarm rings once and then switches off.</string>
     <string name="this_week_short">This week</string>
     <string name="week_detail_short">Today %1$d min · %2$d workouts</string>
+    <string name="battery_charging">charging</string>
+    <string name="battery_saver_on">battery saver on</string>
+    <string name="camera_remote">Camera remote</string>
+    <string name="camera_remote_tap">The watch wants to take photos. Tap to open the camera remote.</string>
+    <string name="camera_remote_hint">Press the shutter on your watch, or the button below. Photos go to Pictures/WristLink.</string>
+    <string name="camera_saved">Photo saved</string>
+    <string name="camera_failed">The camera couldn’t take a photo</string>
+    <string name="camera_no_permission">WristLink needs camera access for this</string>
+    <string name="find_watch">Find watch</string>
+    <string name="find_watch_stop">Stop ringing</string>
+    <string name="live_hr">♥ %1$d bpm</string>
+    <string name="event_reminders">Event reminders</string>
+    <string name="event_reminders_detail">Reminders that pop up on your watch</string>
+    <string name="event_reminders_n">%1$d on the watch</string>
+    <string name="event_reminders_note">These reminders live on the watch, so they also go off without the phone.</string>
+    <string name="event_reminder_add">Add reminder</string>
+    <string name="event_reminder_title">What</string>
+    <string name="event_reminder_date">Date</string>
+    <string name="event_reminder_time">Time</string>
+    <string name="watch_setup">Watch setup</string>
+    <string name="watch_setup_detail">Profile, goals, units, do not disturb, bedtime, brightness, sports, quick replies, weather</string>
+    <string name="setup_offline">The watch isn’t connected. Changes are saved and sent when it connects.</string>
+    <string name="setup_profile">Your profile</string>
+    <string name="setup_profile_note">The watch uses these to work out calories and distance.</string>
+    <string name="setup_height">Height</string>
+    <string name="setup_weight">Weight</string>
+    <string name="setup_male">Male</string>
+    <string name="setup_female">Female</string>
+    <string name="setup_birthday">Birthday</string>
+    <string name="setup_goals">Goals</string>
+    <string name="setup_goals_note">Your step goal (%1$s) is set in Settings and goes to the watch too.</string>
+    <string name="setup_sleep_goal">Sleep goal (hours:minutes)</string>
+    <string name="setup_kcal_goal">Active calories goal</string>
+    <string name="setup_distance_goal">Distance goal</string>
+    <string name="setup_active_goal">Active minutes goal</string>
+    <string name="setup_units">Units, clock and wrist</string>
+    <string name="setup_wrist_left">Left wrist</string>
+    <string name="setup_wrist_right">Right wrist</string>
+    <string name="setup_dnd">Do not disturb</string>
+    <string name="setup_dnd_switch">Scheduled do not disturb</string>
+    <string name="setup_dnd_detail">No buzzing for notifications in this time window</string>
+    <string name="setup_from">From</string>
+    <string name="setup_until">Until</string>
+    <string name="setup_bedtime">Bedtime</string>
+    <string name="setup_bedtime_switch">Bedtime window</string>
+    <string name="setup_bedtime_detail">Helps the watch recognise your sleep</string>
+    <string name="setup_bed">Bed</string>
+    <string name="setup_wake">Wake up</string>
+    <string name="setup_brightness">Screen brightness</string>
+    <string name="setup_brightness_level" formatted="false">Brightness: %d%%</string>
+    <string name="setup_night_dim">Dim at night</string>
+    <string name="setup_night_dim_detail">Lower brightness in this time window</string>
+    <string name="setup_night_level" formatted="false">Night brightness: %d%%</string>
+    <string name="setup_more">Sports, quick replies and weather</string>
+    <string name="setup_sports">Sports on the watch</string>
+    <string name="setup_sports_n">%1$d</string>
+    <string name="setup_sports_note">Tick the sports the watch shows (up to %1$d) and put them in order.</string>
+    <string name="setup_quick_replies">Quick replies</string>
+    <string name="setup_quick_replies_detail">Answer messages from the watch with a short text</string>
+    <string name="setup_quick_replies_edit">Edit quick replies</string>
+    <string name="setup_quick_replies_note">One reply per line, up to 10. Each one is cut at about 60 characters.</string>
+    <string name="setup_weather">Weather on the watch</string>
+    <string name="setup_weather_detail">Uses your approximate location (about 1 km) with the free Open-Meteo weather service, once an hour while the watch is connected. Off until you switch it on.</string>
+    <string name="sport_n">Sport %1$d</string>
+    <string name="watch_workouts">From the watch</string>
+    <string name="watch_workouts_detail">Workouts your watch recorded</string>
+    <string name="watch_workout_hr">♥ %1$d avg, %2$d max</string>
+    <string name="watch_workout_start_title">Start a workout on the watch</string>
+    <string name="watch_workout_start_detail">The watch records heart rate and steps; outdoor sports also get a phone GPS route.</string>
+    <string name="watch_workout_start">Start on watch</string>
+    <string name="watch_workout_starting">Starting on the watch…</string>
+    <string name="watch_workout_stop">Stop</string>
+    <string-array name="quick_reply_defaults">
+        <item>OK</item>
+        <item>On my way</item>
+        <item>I\'ll call you later</item>
+        <item>Can\'t talk now</item>
+        <item>Thanks!</item>
+        <item>Yes</item>
+        <item>No</item>
+    </string-array>
 </resources>

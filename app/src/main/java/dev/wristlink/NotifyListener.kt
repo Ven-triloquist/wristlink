@@ -34,10 +34,7 @@ class NotifyListener : NotificationListenerService() {
         // Incoming calls: forwarded from any dialer app when the option is on, even during quiet hours.
         if (n.category == Notification.CATEGORY_CALL) {
             if (!Prefs.forwardCalls(this)) return
-            val callType = ex.getInt(Notification.EXTRA_CALL_TYPE, 0)
-            if (callType != 0 && callType != Notification.CallStyle.CALL_TYPE_INCOMING) return // ongoing / screening
-            if (seenRecently(sbn.key, title.hashCode(), windowMs = 120_000)) return
-            WatchLink.forward(label(pkg), title.ifEmpty { getString(R.string.unknown_caller) }, getString(R.string.incoming_call), Prefs.iconFor(this, pkg))
+            Calls.onCallNotification(this, sbn, title)
             return
         }
 
@@ -54,7 +51,12 @@ class NotifyListener : NotificationListenerService() {
 
         val appName = label(pkg)
         if (Prefs.isQuietNow(this)) { WatchLink.log("Quiet hours: not forwarded ($appName)"); return }
-        WatchLink.forward(appName, title.ifEmpty { appName }, text, Prefs.iconFor(this, pkg))
+        val msgId = if (QuickReplies.enabled(this)) QuickReplies.register(sbn, appName) else 0
+        WatchLink.forward(appName, title.ifEmpty { appName }, text, Prefs.iconFor(this, pkg), msgId)
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        if (sbn.notification.category == Notification.CATEGORY_CALL) Calls.onNotificationRemoved(sbn)
     }
 
     private fun seenRecently(key: String, hash: Int, windowMs: Long): Boolean {

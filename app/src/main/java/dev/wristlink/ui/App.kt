@@ -68,6 +68,8 @@ fun WristLinkApp(resumeTick: Int) {
         route == "alarms" -> AlarmsScreen(onBack = ::back)
         route == "watch-health" -> WatchHealthScreen(onBack = ::back)
         route == "watch-pages" -> WatchPagesScreen(onBack = ::back)
+        route == "watch-setup" -> WatchSetupScreen(onBack = ::back)
+        route == "watch-reminders" -> EventRemindersScreen(onBack = ::back)
         route == "advanced" -> AdvancedScreen(refresh, onBack = ::back)
         route?.startsWith("metric/") == true ->
             MetricScreen(Metric.valueOf(arg), refresh, onBack = ::back, onOpen = ::open)

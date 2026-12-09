@@ -222,6 +222,8 @@ object WatchLink {
         readWatchSettings()
         MusicBridge.attach(app) // also tells the watch the phone's volume
         Reminders.pushMoveReminder(app)
+        WatchSetup.pushAll(app)
+        readLive()
         main.removeCallbacks(poll)
         main.postDelayed(poll, POLL_MS)
         main.removeCallbacks(healthTimer)
@@ -280,7 +282,12 @@ object WatchLink {
 
     /** Battery saver switched on (0x23) / off (0x24), with 0x41, 0x43, 0x44 (log 7 Dec). Logged only. */
     private val saverEvents = setOf<Byte>(0x23, 0x24, 0x41, 0x43, 0x44)
-    private const val EVENT_MEMORY_FULL: Byte = 0x0F
+    private const val EVENT_MEMORY_FULL: Byte = 0x0F // IDO: "2000 more steps, please sync"
+    // 07 40 data types (IDO C SDK protocol.h)
+    private const val EVENT_REMINDER_DELETED: Byte = 0x0A
+    private const val EVENT_WEATHER_WANTED: Byte = 0x0E
+    private const val EVENT_FIND_WATCH_ENDED: Byte = 0x22
+    private const val EVENT_BATTERY_CHANGED: Byte = 0x3A
 
     /** Find phone in the watch menu: 07 02 00 = start ringing, 07 02 01 = stop. */
     private fun onFindPhone(start: Boolean) {
@@ -411,10 +418,18 @@ object WatchLink {
             Ido.isWorkoutResume(v) -> {
                 conn?.send(Ido.workoutOk(0x15), "workout resume OK"); log("Watch: workout resumed"); WorkoutGps.resume()
             }
+            v[0] == 0x10.toByte() && PhoneWorkout.onWatch(v) -> Unit
             Ido.isWorkoutMessage(v) -> log("Watch: workout message (not handled yet)")
             Ido.isFindPhone(v) -> onFindPhone(Ido.findPhoneStarts(v))
-            Ido.isMusicButton(v) -> MusicBridge.onWatchButton(v)
+            Ido.isMusicButton(v) -> onWatchButton(v)
+            Ido.isQuickReplyPick(v) -> onQuickReplyPick(v)
+            Ido.parseBattery(v) != null -> { batteryInfo = Ido.parseBattery(v); battery = batteryInfo?.level; changed() }
+            Ido.parseLive(v) != null -> { live = Ido.parseLive(v); changed() }
             Ido.isBrightnessNotice(v) -> Unit // button press / battery saver changed the screen; nothing to do
+            Ido.isEvent(v) && v[2] == EVENT_WEATHER_WANTED -> Weather.onWatchAsks(app)
+            Ido.isEvent(v) && v[2] == EVENT_REMINDER_DELETED -> EventReminders.read()
+            Ido.isEvent(v) && v[2] == EVENT_FIND_WATCH_ENDED -> { findingWatch = false; main.removeCallbacks(stopFindWatch) }
+            Ido.isEvent(v) && v[2] == EVENT_BATTERY_CHANGED -> readLive()
             Ido.isEvent(v) && v[2] == Ido.EVENT_ICON_MISSING -> Unit // explained in the line above
             Ido.isEvent(v) && v[2] in routineEvents -> Unit
             Ido.isEvent(v) && v[2] in saverEvents -> onBatterySaverEvent(v[2])
@@ -562,6 +577,7 @@ object WatchLink {
             faceWanted?.let { w -> faceWanted = null; confirm(R.string.watch_face, f.first == w) }
             faces = f
         }
+        if (cmd == EventReminders.CMD) EventReminders.onReply(payload)
         if (cmd == IdoV3.CMD_ALARMS_GET) IdoV3.parseAlarms(payload)?.let { list ->
             alarms = list
             log("Watch alarms: " + list.filter { it.used }.joinToString { "%02d:%02d%s".format(it.hour, it.minute, if (it.on) "" else " (off)") }
@@ -593,6 +609,7 @@ object WatchLink {
     private val poll = object : Runnable {
         override fun run() {
             sendStatus()
+            readLive()
             main.postDelayed(this, POLL_MS)
         }
     }
@@ -605,14 +622,98 @@ object WatchLink {
         conn?.send(data, label) ?: log("Not connected")
     }
 
+    /** Routine repeats (workout progress) that would push everything else out of the log. */
+    fun sendQuiet(data: ByteArray) = main.post { conn?.send(data, "", quiet = true) }
+
     /** Forwards one phone notification. Returns false if the watch isn't connected right now. */
-    fun forward(appName: String, title: String, text: String, iconId: Int): Boolean {
+    fun forward(appName: String, title: String, text: String, iconId: Int, msgId: Int = 0): Boolean {
         if (state != State.CONNECTED) { log("Not forwarded (watch not connected): $appName"); return false }
-        log("Forwarding from $appName (icon %04x)".format(iconId))
+        log("Forwarding from $appName (icon %04x)".format(iconId) + if (msgId != 0) ", quick reply possible" else "")
         main.post {
-            conn?.sendV3(IdoV3.CMD_NOTIFICATION, IdoV3.notification(appName, title, text, iconId), "notification")
+            conn?.sendV3(IdoV3.CMD_NOTIFICATION, IdoV3.notification(appName, title, text, iconId, msgId), "notification")
         }
         return true
+    }
+
+    // ---- calls ----
+
+    /** Shows the watch's own call screen. False when the watch isn't connected. */
+    fun incomingCall(number: String, name: String): Boolean {
+        if (state != State.CONNECTED) { log("Call not shown (watch not connected)"); return false }
+        log("Incoming call → watch call screen")
+        main.post {
+            Ido.callChunks(number, name).forEachIndexed { i, c ->
+                main.postDelayed({ conn?.send(c, "incoming call ${i + 1}") }, i * 150L)
+            }
+        }
+        return true
+    }
+
+    fun stopCallRinging(why: String) = main.post {
+        conn?.send(Ido.callStop(), "stop call ringing ($why)")
+    }
+
+    private fun onWatchButton(v: ByteArray) {
+        when (v[2]) {
+            Ido.CALL_ANSWER -> Calls.onWatchButton(app, true)
+            Ido.CALL_REJECT -> Calls.onWatchButton(app, false)
+            Ido.CAMERA_SHOT, Ido.CAMERA_BURST -> CameraRemote.onShutter(app)
+            Ido.CAMERA_OPEN -> CameraRemote.onWatchOpened(app)
+            Ido.CAMERA_CLOSE -> CameraRemote.onWatchClosed()
+            else -> MusicBridge.onWatchButton(v)
+        }
+    }
+
+    private fun onQuickReplyPick(v: ByteArray) {
+        val id = Ido.quickReplyMsgId(v)
+        val choice = Ido.quickReplyChoice(v)
+        log("Watch: quick reply %d picked for message %d".format(choice, id))
+        val ok = choice != 0 && QuickReplies.send(app, id, choice)
+        conn?.send(Ido.quickReplyAck(v, ok), "quick reply " + if (ok) "sent" else "failed")
+    }
+
+    /** Puts the quick replies on the watch (after connecting, and when the list changes). */
+    fun pushQuickReplies() = main.post {
+        if (conn == null || state != State.CONNECTED) return@post
+        val on = QuickReplies.enabled(app)
+        conn?.send(Ido.quickReplySwitch(on), "quick replies " + if (on) "on" else "off")
+        if (on) conn?.sendV3(IdoV3.CMD_QUICK_REPLIES, IdoV3.quickReplies(0, QuickReplies.list(app)), "quick reply list")
+    }
+
+    // ---- phone → watch tools ----
+
+    private val findWatchValue = mutableStateOf(false)
+    var findingWatch: Boolean
+        get() = findWatchValue.value
+        private set(v) { findWatchValue.value = v }
+    private val stopFindWatch = Runnable { if (findingWatch) findWatch(false) }
+
+    fun findWatch(start: Boolean) = main.post {
+        if (conn == null || state != State.CONNECTED) { log("Find watch: watch not connected"); return@post }
+        findingWatch = start
+        conn?.send(Ido.findWatch(start), if (start) "find watch" else "stop find watch")
+        main.removeCallbacks(stopFindWatch)
+        if (start) main.postDelayed(stopFindWatch, 30_000)
+    }
+
+    fun cameraOnWatch(open: Boolean) = main.post {
+        conn?.send(Ido.cameraScreen(open), if (open) "camera remote on watch" else "close camera remote on watch")
+    }
+
+    /** Exact battery (02 05) and live steps / heart rate (02 a0). */
+    private val liveValue = mutableStateOf<Ido.Live?>(null)
+    var live: Ido.Live?
+        get() = liveValue.value
+        private set(v) { liveValue.value = v }
+    private val batteryInfoValue = mutableStateOf<Ido.Battery?>(null)
+    var batteryInfo: Ido.Battery?
+        get() = batteryInfoValue.value
+        private set(v) { batteryInfoValue.value = v }
+
+    fun readLive() = main.post {
+        if (state != State.CONNECTED) return@post
+        conn?.send(Ido.getLive(), "live data", quiet = true)
+        conn?.send(Ido.getBattery(), "battery", quiet = true)
     }
 
     // ---- icon tour ----

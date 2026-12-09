@@ -184,4 +184,12 @@ object Prefs {
     /** Today tab cards in order, e.g. "activity:w,heart:h,-sleep:h" (w = full width, - = hidden); "" = default. */
     fun todayLayout(c: Context): String = sp(c).getString("todayLayout", "") ?: ""
     fun setTodayLayout(c: Context, v: String) = sp(c).edit().putString("todayLayout", v).apply()
+    // ---- watch setup: profile, goals, units, schedules, sports, weather, quick replies ----
+
+    fun wInt(c: Context, key: String, default: Int) = sp(c).getInt("w_$key", default)
+    fun setWInt(c: Context, key: String, v: Int) = sp(c).edit().putInt("w_$key", v).apply()
+    fun wBool(c: Context, key: String, default: Boolean) = sp(c).getBoolean("w_$key", default)
+    fun setWBool(c: Context, key: String, v: Boolean) = sp(c).edit().putBoolean("w_$key", v).apply()
+    fun wString(c: Context, key: String, default: String) = sp(c).getString("w_$key", default) ?: default
+    fun setWString(c: Context, key: String, v: String) = sp(c).edit().putString("w_$key", v).apply()
 }
