@@ -13,8 +13,8 @@ android {
         minSdk = 33
         targetSdk = 35
         // Bump both for every release; the GitHub workflow publishes a release per versionName.
-        versionCode = 38
-        versionName = "0.17.0"
+        versionCode = 39
+        versionName = "0.17.1"
     }
 
     // CI signs with a fixed key from GitHub secrets, so every new APK installs over the old one.

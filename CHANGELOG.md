@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.17.1
+- Watch setup: the switches and choices (male/female, units, 12/24 h, wrist, do not disturb, bedtime, dim at night, quick replies, weather) now change straight away when you tap them. The choice was saved, but the screen didn't show it
+
 ## 0.17.0
 Everything below uses the watch maker's own message formats, found in their published code and in recordings of the official app. None of it has been tried on your watch yet.
 - **Calls the standard way**: an incoming call shows on the watch's own call screen with the caller's name and number. You can **answer or reject it on the watch**, and the watch **stops ringing as soon as you pick up or the call ends on the phone**

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -32,6 +33,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -94,15 +97,20 @@ fun WatchSetupScreen(onBack: () -> Unit) {
     var edit by remember { mutableStateOf<String?>(null) }
     var sportsDialog by remember { mutableStateOf(false) }
     var repliesDialog by remember { mutableStateOf(false) }
+    // The values live in SharedPreferences, which Compose doesn't watch: redraw after every change.
+    var version by remember { mutableIntStateOf(0) }
+    val listState = rememberLazyListState()
 
     fun saved(group: String, push: () -> Boolean) {
+        version++
         WatchSetup.markSet(ctx, group)
         if (!push()) WatchLink.log("Saved in WristLink, sent to the watch when it connects")
     }
 
-    SubScreen(stringResource(R.string.watch_setup), onBack) { pad ->
+    SubScreen(stringResource(R.string.watch_setup), onBack) { pad -> key(version) {
         LazyColumn(
             Modifier.fillMaxSize().padding(pad),
+            state = listState,
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -232,17 +240,17 @@ fun WatchSetupScreen(onBack: () -> Unit) {
                     val sports = WatchSetup.sports(ctx)
                     ValueLine(stringResource(R.string.setup_sports), stringResource(R.string.setup_sports_n, sports.size)) { sportsDialog = true }
                     SwitchLine(stringResource(R.string.setup_quick_replies), stringResource(R.string.setup_quick_replies_detail), QuickReplies.enabled(ctx)) {
-                        Prefs.setWBool(ctx, "quickRepliesOn", it); WatchLink.pushQuickReplies()
+                        Prefs.setWBool(ctx, "quickRepliesOn", it); WatchLink.pushQuickReplies(); version++
                     }
                     if (QuickReplies.enabled(ctx)) ValueLine(stringResource(R.string.setup_quick_replies_edit),
                         stringResource(R.string.setup_sports_n, QuickReplies.list(ctx).size)) { repliesDialog = true }
                     SwitchLine(stringResource(R.string.setup_weather), stringResource(R.string.setup_weather_detail), Weather.on(ctx)) {
-                        Weather.setOn(ctx, it)
+                        Weather.setOn(ctx, it); version++
                     }
                 }
             }
         }
-    }
+    } }
 
     when (edit) {
         "height" -> NumberDialog(stringResource(R.string.setup_height) + " (cm)", WatchSetup.heightCm(ctx).toString(), { edit = null }) { v ->
@@ -265,8 +273,8 @@ fun WatchSetupScreen(onBack: () -> Unit) {
             v.toIntOrNull()?.takeIf { it in 5..300 }?.let { Prefs.setWInt(ctx, "activeGoal", it); saved(WatchSetup.GOALS) { WatchSetup.pushGoals(ctx) } }
         }
     }
-    if (sportsDialog) SportsDialog(ctx) { sportsDialog = false }
-    if (repliesDialog) RepliesDialog(ctx) { repliesDialog = false }
+    if (sportsDialog) SportsDialog(ctx) { sportsDialog = false; version++ }
+    if (repliesDialog) RepliesDialog(ctx) { repliesDialog = false; version++ }
 }
 
 @Composable
