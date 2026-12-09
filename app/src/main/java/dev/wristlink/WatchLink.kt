@@ -292,17 +292,26 @@ object WatchLink {
 
     private val ringFindPhone = Runnable {
         findPhonePending = false
-        FindPhone.toggle(app)
+        when (Prefs.watchButton(app)) {
+            Prefs.BUTTON_FIND_PHONE -> FindPhone.toggle(app)
+            Prefs.BUTTON_MUSIC -> MusicBridge.playPause()
+            else -> Unit
+        }
     }
 
+    /**
+     * The watch button, or Find phone in the watch menu: the watch sends the same signal for both.
+     * What it does on the phone is set in Settings (default: nothing, so a press just goes home).
+     */
     private fun onFindPhoneSignal() {
         val now = SystemClock.elapsedRealtime()
         when {
-            now - lastSaverEventAt < 4_000 -> log("Watch: Find phone signal right after battery saver changed, ignored")
-            FindPhone.ringing -> { log("Watch: Find phone pressed"); FindPhone.toggle(app) }
+            FindPhone.ringing -> { log("Watch: button pressed, stopping Find phone"); FindPhone.toggle(app) }
+            now - lastSaverEventAt < 4_000 -> log("Watch: button signal right after battery saver changed, ignored")
+            Prefs.watchButton(app) == Prefs.BUTTON_NOTHING -> log("Watch: button pressed (set to do nothing on the phone)")
             findPhonePending -> Unit // same press, already waiting
             else -> {
-                log("Watch: Find phone pressed (ringing in 2.5 s unless it was a battery saver hold)")
+                log("Watch: button pressed (acting in 2.5 s unless it was a battery saver hold)")
                 findPhonePending = true
                 main.postDelayed(ringFindPhone, FIND_PHONE_WAIT_MS)
             }
@@ -318,7 +327,7 @@ object WatchLink {
         if (findPhonePending) {
             main.removeCallbacks(ringFindPhone)
             findPhonePending = false
-            log("Find phone: not ringing, that button hold was battery saver")
+            log("Watch button: ignored, that hold was battery saver")
         }
     }
 
@@ -510,8 +519,8 @@ object WatchLink {
         main.postDelayed(noAnswer, 4_000)
     }
 
-    fun sendV3(command: Int, payload: ByteArray, label: String) = main.post {
-        conn?.sendV3(command, payload, label)
+    fun sendV3(command: Int, payload: ByteArray, label: String, quiet: Boolean = false) = main.post {
+        conn?.sendV3(command, payload, label, quiet)
     }
 
     private fun sendStatus() {
@@ -523,6 +532,7 @@ object WatchLink {
     private fun otherAppSeen() {
         val now = SystemClock.elapsedRealtime()
         otherAppSeenAt = now
+        Prefs.setVeryFitSeenAt(app, System.currentTimeMillis())
         if (now - lastOtherAppWarning > 10 * 60_000) {
             lastOtherAppWarning = now
             log("⚠ Another app (probably VeryFit) is also using the watch. Force-stop VeryFit and turn off " +

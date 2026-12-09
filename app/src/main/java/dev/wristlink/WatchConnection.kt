@@ -56,24 +56,32 @@ class WatchConnection(
         onClosed()
     }
 
-    fun send(data: ByteArray, label: String = "") {
+    /** [quiet]: don't write it to the log (routine repeats that would push everything else out). */
+    fun send(data: ByteArray, label: String = "", quiet: Boolean = false) {
         enqueue("write ${data.hex()}") {
             val g = gatt ?: return@enqueue false
             val ch = g.getService(Ido.SERVICE)?.getCharacteristic(Ido.WRITE)
                 ?: run { log("Command channel 0AF6 not found"); return@enqueue false }
-            log("→ ${data.hex()}" + if (label.isNotEmpty()) "   ($label)" else "")
+            if (!quiet) log("→ ${data.hex()}" + if (label.isNotEmpty()) "   ($label)" else "")
             g.writeCharacteristic(ch, data, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) ==
                 BluetoothStatusCodes.SUCCESS
         }
     }
 
     /** Sends a V3 frame, split into packets that fit the 244-byte limit. */
-    fun sendV3(command: Int, payload: ByteArray, label: String) {
+    fun sendV3(command: Int, payload: ByteArray, label: String, quiet: Boolean = false) {
+        if (command == MUSIC_INFO) quietMusicReply = quiet
         val packets = IdoV3.packets(command, payload)
         packets.forEachIndexed { i, p ->
-            send(p, if (packets.size > 1) "$label ${i + 1}/${packets.size}" else label)
+            send(p, if (packets.size > 1) "$label ${i + 1}/${packets.size}" else label, quiet)
         }
     }
+
+    /** The watch's plain "OK" to a now-playing update that was sent quietly isn't logged either. */
+    private var quietMusicReply = false
+    private val MUSIC_INFO = 0x000a
+    private fun isQuietReply(v: ByteArray) = quietMusicReply && v.size == 14 && v[0] == 0x33.toByte() &&
+        v[1] == 0xDA.toByte() && v[5] == 0x01.toByte() && v[8] == 0x0A.toByte() && v[9] == 0x00.toByte()
 
     // ---- queue ----
 
@@ -148,7 +156,7 @@ class WatchConnection(
 
         override fun onCharacteristicChanged(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) {
             val note = Ido.describe(value)
-            log("← [${short(ch.uuid)}] ${value.hex()}" + if (note != null) "\n     = $note" else "")
+            if (!isQuietReply(value)) log("← [${short(ch.uuid)}] ${value.hex()}" + if (note != null) "\n     = $note" else "")
             if (ch.uuid == Ido.NOTIFY && Ido.isEvent(value)) send(Ido.ackEvent(value), "ack")
             if (ch.uuid == Ido.NOTIFY) main.post { onValue(value) }
         }

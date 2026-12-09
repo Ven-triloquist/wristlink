@@ -59,12 +59,17 @@
     <string name="status_not_connected">Not connected</string>
     <string name="connect_now">Connect now</string>
     <string name="veryfit_doubles">VeryFit is also using the watch and can read notifications, so they arrive twice. Turn off its notification access or force-stop it.</string>
-    <string name="veryfit_running">VeryFit is still connected to the watch. It takes the watch’s sleep data first and gets in WristLink’s way. Stop VeryFit opens its page: tap Force stop there, or Permissions → Nearby devices → Don’t allow to keep it away for good.</string>
+    <string name="veryfit_running">VeryFit is connected to the watch at the same time as WristLink. It can grab data first, such as a night’s sleep, which the watch hands out only once. Stop VeryFit opens its page: tap Force stop there, or Permissions → Nearby devices → Don’t allow to keep it away for good.</string>
     <string name="channel_veryfit">VeryFit using the watch</string>
     <string name="veryfit_notify_title">VeryFit is connected to your watch</string>
-    <string name="veryfit_notify_text">It takes the watch’s sleep data and gets in WristLink’s way. Tap Stop VeryFit, then Force stop. To keep it away for good: Permissions → Nearby devices → Don’t allow, or uninstall it.</string>
+    <string name="veryfit_notify_text">While both apps are connected, VeryFit can grab data first, such as a night’s sleep, which the watch hands out only once. Tap Stop VeryFit, then Force stop. To keep it away for good: Permissions → Nearby devices → Don’t allow, or uninstall it.</string>
     <string name="veryfit_stop">Stop VeryFit</string>
     <string name="veryfit_uninstall">Uninstall</string>
+    <string name="watch_button">Watch button</string>
+    <string name="watch_button_note">A press of the watch button and Find phone in the watch menu send the same signal, so WristLink can’t tell them apart. With Do nothing, a press only takes the watch back to the watch face, and Find phone in the watch menu won’t ring. Holding the button for battery saver never triggers anything.</string>
+    <string name="button_nothing">Do nothing (back to the watch face)</string>
+    <string name="button_find_phone">Find phone (ring the phone)</string>
+    <string name="button_music">Play / pause music</string>
     <string name="finish_setup">Finish setup</string>
     <string name="setup_bt">Bluetooth access</string>
     <string name="setup_bt_detail">Needed to talk to the watch</string>
@@ -340,7 +345,7 @@
     <string name="default_icon_apps">other apps</string>
     <string name="icon_try_text">This is how this icon looks.</string>
     <string name="sleep_missing_title">Where is my sleep?</string>
-    <string name="sleep_missing_veryfit">The watch hands each night’s sleep out only once, to the first app that asks after you wake up. VeryFit is installed and probably got it first. Remove VeryFit’s Nearby devices permission (or uninstall it), and tomorrow’s sleep will show up here.</string>
+    <string name="sleep_missing_veryfit">No sleep for this night. WristLink saw VeryFit using the watch in the last few days, and the watch hands each night’s sleep out only once, so VeryFit may have taken it. Remove VeryFit’s Nearby devices permission (or uninstall it) to keep the next nights in WristLink.</string>
     <string name="sleep_missing_other">The watch only records sleep when you wear it in bed, and hands each night out once after you wake up. Wear it tonight and sync in the morning.</string>
     <string name="open_veryfit_settings">Open VeryFit settings</string>
 

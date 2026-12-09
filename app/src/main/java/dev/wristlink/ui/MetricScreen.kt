@@ -447,7 +447,9 @@ private fun BreakdownRow(label: String, value: String, note: String?, fraction: 
 @Composable
 private fun SleepMissingCard() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val veryFit = dev.wristlink.Setup.veryFitInstalled(ctx)
+    // Only blame VeryFit when WristLink actually saw it using the watch in the last 3 days.
+    val veryFit = dev.wristlink.Setup.veryFitInstalled(ctx) &&
+        System.currentTimeMillis() - dev.wristlink.Prefs.veryFitSeenAt(ctx) < 3 * 24 * 3_600_000L
     androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.sleep_missing_title), style = MaterialTheme.typography.titleMedium)

@@ -55,14 +55,17 @@ object MusicBridge {
 
     // ---- watch → phone ----
 
+    fun playPause() {
+        val c = controller
+        if (c == null) { WatchLink.log("Music button: nothing is playing on the phone"); return }
+        if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause()
+        else c.transportControls.play()
+    }
+
     fun onWatchButton(v: ByteArray) {
         val c = controller
         when (v[2]) {
-            Ido.MUSIC_PLAY_PAUSE -> {
-                if (c == null) { WatchLink.log("Music button: nothing is playing on the phone"); return }
-                if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause()
-                else c.transportControls.play()
-            }
+            Ido.MUSIC_PLAY_PAUSE -> playPause()
             Ido.MUSIC_NEXT -> c?.transportControls?.skipToNext()
             Ido.MUSIC_PREVIOUS -> c?.transportControls?.skipToPrevious()
             Ido.MUSIC_VOLUME -> if (v.size >= 4) setVolumePercent(v[3].toInt() and 0xFF)
@@ -129,8 +132,10 @@ object MusicBridge {
         // Skip repeats that differ only by position, unless forced or on the periodic tick.
         val key = payload.copyOf().also { it[1] = 0; it[2] = 0 }
         if (force || lastSent == null || !key.contentEquals(lastSent) || playing) {
+            // Only the position moved (the 10 s tick while playing): send it, but keep it out of the log.
+            val onlyPosition = !force && lastSent != null && key.contentEquals(lastSent)
             lastSent = key
-            WatchLink.sendV3(IdoV3.CMD_MUSIC_INFO, payload, "now playing")
+            WatchLink.sendV3(IdoV3.CMD_MUSIC_INFO, payload, "now playing", quiet = onlyPosition)
         }
         main.removeCallbacks(tick)
         if (playing) main.postDelayed(tick, 10_000)

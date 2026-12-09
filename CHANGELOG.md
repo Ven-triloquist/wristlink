@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.0
+- **The watch button no longer rings your phone**: a short press now just takes the watch back to the watch face, as it did with VeryFit. In Settings → Watch button you choose what a press does on the phone: nothing (the default), Find phone, or play/pause music. The watch sends the same signal for its Find phone menu item, so that only rings when you pick Find phone. Holding the button for battery saver never triggers anything, and a press always stops a ringing phone
+- **Sleep message only blames VeryFit when it's true**: a night without sleep mentions VeryFit only if WristLink saw VeryFit using the watch in the last 3 days. The VeryFit card and notification also say it *can* grab data first, instead of that it always does
+- **A log that keeps more of the day**: the music position update every 10 seconds is no longer written to the log (song changes still are), so events like a workout stay in the log for many hours
+
 ## 0.14.9
 - **Alert when VeryFit grabs the watch**: when WristLink sees VeryFit talking to the watch, your phone shows a notification (at most once an hour) with two buttons: **Stop VeryFit** opens VeryFit's page where you tap Force stop, and **Uninstall** removes it after Android asks you to confirm. Android doesn't let one app switch off another by itself, so that one tap is still yours
 - **Same buttons on the Watch tab**: the VeryFit card there now has Stop VeryFit and Uninstall buttons

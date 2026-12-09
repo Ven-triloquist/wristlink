@@ -66,7 +66,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private enum class Dialog { NONE, GOAL, SYNC, MOVE, DRINK, LANGUAGE, HR_HIGH, HR_LOW, SPO2_LOW, STRESS_HIGH }
+private enum class Dialog { NONE, GOAL, SYNC, MOVE, DRINK, LANGUAGE, HR_HIGH, HR_LOW, SPO2_LOW, STRESS_HIGH, BUTTON }
 
 @Composable
 fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenAdvanced: () -> Unit) {
@@ -152,6 +152,8 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
         item {
             Card(Modifier.fillMaxWidth()) {
                 SectionTitle(stringResource(R.string.section_more))
+                SettingRow(null, R.drawable.ic_watch, MaterialTheme.colorScheme.primary, stringResource(R.string.watch_button),
+                    buttonLabel(Prefs.watchButton(ctx))) { dialog = Dialog.BUTTON }
                 SettingRow(null, R.drawable.ic_wave, MaterialTheme.colorScheme.tertiary, stringResource(R.string.section_language),
                     languageLabel(currentLanguage(ctx))) { dialog = Dialog.LANGUAGE }
                 SettingRow(Icons.Filled.Build, null, MaterialTheme.colorScheme.secondary, stringResource(R.string.advanced),
@@ -180,6 +182,8 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
             { intervalLabel(it) }, stringResource(R.string.auto_sync_note), close) {
             Prefs.setSyncInterval(ctx, it); WatchLink.rescheduleSync()
         }
+        Dialog.BUTTON -> ChoiceDialog(stringResource(R.string.watch_button), Prefs.BUTTON_CHOICES, Prefs.watchButton(ctx),
+            { buttonLabel(it) }, stringResource(R.string.watch_button_note), close) { Prefs.setWatchButton(ctx, it) }
         Dialog.LANGUAGE -> ChoiceDialog(stringResource(R.string.section_language), listOf("", "en", "nl"), currentLanguage(ctx),
             { languageLabel(it) }, null, close) { setLanguage(ctx, it) }
         Dialog.MOVE -> ReminderDialog(
@@ -225,6 +229,13 @@ private fun currentLanguage(ctx: Context): String =
 private fun setLanguage(ctx: Context, tag: String) {
     ctx.getSystemService(LocaleManager::class.java)?.applicationLocales =
         if (tag.isEmpty()) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
+}
+
+@Composable
+private fun buttonLabel(v: Int) = when (v) {
+    Prefs.BUTTON_FIND_PHONE -> stringResource(R.string.button_find_phone)
+    Prefs.BUTTON_MUSIC -> stringResource(R.string.button_music)
+    else -> stringResource(R.string.button_nothing)
 }
 
 @Composable
