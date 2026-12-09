@@ -89,7 +89,7 @@ internal fun SliderLine(label: String, value: Int, range: IntRange, step: Int, e
 }
 
 @Composable
-internal fun SectionCard(title: String, content: @Composable () -> Unit) {
+internal fun SetupSection(title: String, content: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp))
         content()
@@ -121,7 +121,7 @@ fun WatchHealthScreen(onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             item {
-                SectionCard(stringResource(R.string.heart_rate)) {
+                SetupSection(stringResource(R.string.heart_rate)) {
                     val allDay = hr[0] == ON
                     SwitchLine(stringResource(R.string.wh_allday_hr), stringResource(R.string.wh_allday_hr_detail), allDay, connected) {
                         // The official app switches both alerts with the measurement.
@@ -134,7 +134,7 @@ fun WatchHealthScreen(onBack: () -> Unit) {
                 }
             }
             item {
-                SectionCard(stringResource(R.string.stress)) {
+                SetupSection(stringResource(R.string.stress)) {
                     val on = stress[5] == ON
                     SwitchLine(stringResource(R.string.wh_stress_reminder), stringResource(R.string.wh_stress_reminder_detail,
                         Setup.hm(stress.u(1) * 60 + stress.u(2)), Setup.hm(stress.u(3) * 60 + stress.u(4))), on, connected) {
@@ -162,7 +162,7 @@ fun WatchHealthScreen(onBack: () -> Unit) {
                 }
             }
             item {
-                SectionCard(stringResource(R.string.blood_oxygen)) {
+                SetupSection(stringResource(R.string.blood_oxygen)) {
                     val allDay = spo2[0] == ON
                     SwitchLine(stringResource(R.string.wh_allday_spo2), stringResource(R.string.wh_allday_spo2_detail), allDay, connected) {
                         pushSpo2(spo2.with(0 to flag(it).toInt(), 5 to flag(it).toInt()))

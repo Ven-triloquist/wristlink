@@ -110,7 +110,7 @@ fun WatchSetupScreen(onBack: () -> Unit) {
 
             // ---- profile ----
             item {
-                SectionCard(stringResource(R.string.setup_profile)) {
+                SetupSection(stringResource(R.string.setup_profile)) {
                     Note(stringResource(R.string.setup_profile_note))
                     val metric = WatchSetup.metric(ctx)
                     val h = WatchSetup.heightCm(ctx)
@@ -137,7 +137,7 @@ fun WatchSetupScreen(onBack: () -> Unit) {
 
             // ---- goals ----
             item {
-                SectionCard(stringResource(R.string.setup_goals)) {
+                SetupSection(stringResource(R.string.setup_goals)) {
                     Note(stringResource(R.string.setup_goals_note, "%,d".format(Prefs.stepGoal(ctx))))
                     val sleep = WatchSetup.sleepGoalMin(ctx)
                     ValueLine(stringResource(R.string.setup_sleep_goal), "%d:%02d".format(sleep / 60, sleep % 60)) {
@@ -151,7 +151,7 @@ fun WatchSetupScreen(onBack: () -> Unit) {
 
             // ---- units & wrist ----
             item {
-                SectionCard(stringResource(R.string.setup_units)) {
+                SetupSection(stringResource(R.string.setup_units)) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(WatchSetup.metric(ctx), { Prefs.setWBool(ctx, "metric", true); saved(WatchSetup.UNITS) { WatchSetup.pushUnits(ctx) } },
                             { Text("km · kg · °C") })
@@ -175,7 +175,7 @@ fun WatchSetupScreen(onBack: () -> Unit) {
 
             // ---- do not disturb ----
             item {
-                SectionCard(stringResource(R.string.setup_dnd)) {
+                SetupSection(stringResource(R.string.setup_dnd)) {
                     SwitchLine(stringResource(R.string.setup_dnd_switch), stringResource(R.string.setup_dnd_detail), WatchSetup.dndOn(ctx)) {
                         Prefs.setWBool(ctx, "dndOn", it); saved(WatchSetup.DND) { WatchSetup.pushDnd(ctx) }
                     }
@@ -190,7 +190,7 @@ fun WatchSetupScreen(onBack: () -> Unit) {
 
             // ---- bedtime ----
             item {
-                SectionCard(stringResource(R.string.setup_bedtime)) {
+                SetupSection(stringResource(R.string.setup_bedtime)) {
                     SwitchLine(stringResource(R.string.setup_bedtime_switch), stringResource(R.string.setup_bedtime_detail), WatchSetup.bedOn(ctx)) {
                         Prefs.setWBool(ctx, "bedOn", it); saved(WatchSetup.BEDTIME) { WatchSetup.pushBedtime(ctx) }
                     }
@@ -205,7 +205,7 @@ fun WatchSetupScreen(onBack: () -> Unit) {
 
             // ---- brightness ----
             item {
-                SectionCard(stringResource(R.string.setup_brightness)) {
+                SetupSection(stringResource(R.string.setup_brightness)) {
                     SliderLine(stringResource(R.string.setup_brightness_level), WatchSetup.brightLevel(ctx), 10..100, 10, true) {
                         Prefs.setWInt(ctx, "brightLevel", it); saved(WatchSetup.BRIGHTNESS) { WatchSetup.pushBrightness(ctx) }
                     }
@@ -228,7 +228,7 @@ fun WatchSetupScreen(onBack: () -> Unit) {
 
             // ---- sports, quick replies, weather ----
             item {
-                SectionCard(stringResource(R.string.setup_more)) {
+                SetupSection(stringResource(R.string.setup_more)) {
                     val sports = WatchSetup.sports(ctx)
                     ValueLine(stringResource(R.string.setup_sports), stringResource(R.string.setup_sports_n, sports.size)) { sportsDialog = true }
                     SwitchLine(stringResource(R.string.setup_quick_replies), stringResource(R.string.setup_quick_replies_detail), QuickReplies.enabled(ctx)) {

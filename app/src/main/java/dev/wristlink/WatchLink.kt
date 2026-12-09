@@ -688,7 +688,7 @@ object WatchLink {
         private set(v) { findWatchValue.value = v }
     private val stopFindWatch = Runnable { if (findingWatch) findWatch(false) }
 
-    fun findWatch(start: Boolean) = main.post {
+    fun findWatch(start: Boolean): Boolean = main.post {
         if (conn == null || state != State.CONNECTED) { log("Find watch: watch not connected"); return@post }
         findingWatch = start
         conn?.send(Ido.findWatch(start), if (start) "find watch" else "stop find watch")
