@@ -453,6 +453,7 @@
     <string name="find_watch">Zoek horloge</string>
     <string name="find_watch_stop">Stop geluid</string>
     <string name="live_hr">♥ %1$d bpm</string>
+    <string name="updated_at">bijgewerkt %1$s</string>
     <string name="event_reminders">Herinneringen</string>
     <string name="event_reminders_detail">Herinneringen die op je horloge verschijnen</string>
     <string name="event_reminders_n">%1$d op het horloge</string>

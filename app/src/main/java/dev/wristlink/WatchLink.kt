@@ -288,6 +288,9 @@ object WatchLink {
     private const val EVENT_WEATHER_WANTED: Byte = 0x0E
     private const val EVENT_FIND_WATCH_ENDED: Byte = 0x22
     private const val EVENT_BATTERY_CHANGED: Byte = 0x3A
+    // Seen right when the charger went on (0x56) and off (0x57), log 9 Dec.
+    private const val EVENT_CHARGER_ON: Byte = 0x56
+    private const val EVENT_CHARGER_OFF: Byte = 0x57
 
     /** Find phone in the watch menu: 07 02 00 = start ringing, 07 02 01 = stop. */
     private fun onFindPhone(start: Boolean) {
@@ -430,11 +433,15 @@ object WatchLink {
             Ido.isEvent(v) && v[2] == EVENT_REMINDER_DELETED -> EventReminders.read()
             Ido.isEvent(v) && v[2] == EVENT_FIND_WATCH_ENDED -> { findingWatch = false; main.removeCallbacks(stopFindWatch) }
             Ido.isEvent(v) && v[2] == EVENT_BATTERY_CHANGED -> readLive()
+            Ido.isEvent(v) && (v[2] == EVENT_CHARGER_ON || v[2] == EVENT_CHARGER_OFF) -> {
+                log(if (v[2] == EVENT_CHARGER_ON) "Watch: charger connected" else "Watch: charger removed")
+                readLive()
+            }
             Ido.isEvent(v) && v[2] == Ido.EVENT_ICON_MISSING -> Unit // explained in the line above
             Ido.isEvent(v) && v[2] in routineEvents -> Unit
             Ido.isEvent(v) && v[2] in saverEvents -> onBatterySaverEvent(v[2])
             Ido.isEvent(v) && v[2] == EVENT_MEMORY_FULL -> {
-                log("Watch: memory-full warning (0x0f), fetching stored days so the watch can free them")
+                log("Watch: 2000 more steps counted (0x0f), syncing")
                 main.postDelayed({ HealthSync.start(app) }, 1_000)
             }
             Ido.isSettingChanged(v) -> main.postDelayed({ readWatchSettings() }, 500)

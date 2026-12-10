@@ -213,9 +213,29 @@ private fun WatchHero(forwarding: Boolean) {
                 if (state == WatchLink.State.CONNECTED) {
                     val live = WatchLink.live
                     val info = WatchLink.batteryInfo
+                    // The AR-01 never answers the live-data request (02 a0), so show today's steps and the
+                    // latest heart rate from the last sync instead, reloaded whenever a sync finishes.
+                    val syncing = dev.wristlink.health.HealthSync.running
+                    val synced by androidx.compose.runtime.produceState<Pair<Int, Int?>?>(null, syncing) {
+                        if (!syncing) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            val db = dev.wristlink.health.HealthDb.get(ctx)
+                            val today = java.time.LocalDate.now()
+                            db.steps(today).sumOf { it.steps } to
+                                db.samples(dev.wristlink.health.HealthParser.HEART_RATE, today).lastOrNull()?.value
+                        }
+                    }
+                    val lastSync = dev.wristlink.health.HealthSync.lastSync(ctx)
                     val parts = buildList {
-                        if (live != null && live.heartRate > 0) add(stringResource(R.string.live_hr, live.heartRate))
-                        if (live != null) add(stringResource(R.string.steps_n, "%,d".format(live.steps)))
+                        val hr = live?.heartRate?.takeIf { it > 0 } ?: synced?.second
+                        val steps = live?.steps ?: synced?.first
+                        if (hr != null) add(stringResource(R.string.live_hr, hr))
+                        if (steps != null) add(stringResource(R.string.steps_n, "%,d".format(steps)))
+                        if (live == null && synced != null && lastSync > 0) add(
+                            stringResource(
+                                R.string.updated_at,
+                                java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(lastSync)),
+                            ),
+                        )
                         if (info != null && info.status == 1) add(stringResource(R.string.battery_charging))
                         if (info != null && info.saver) add(stringResource(R.string.battery_saver_on))
                     }

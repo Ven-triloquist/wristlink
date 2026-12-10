@@ -388,9 +388,9 @@ object Ido {
         val cmd = b[0].toInt() and 0xFF
         val key = b[1].toInt() and 0xFF
         return when {
-            // Byte 7 dropped 59 → 58 over a few hours; byte 12 stayed at 90. Byte 7 is the likelier battery.
+            // Byte 7 = battery level: matches the 02 05 battery reply (log 9 Dec).
             cmd == 0x02 && key == 0x01 && b.size >= 13 ->
-                "status reply; battery probably ${b[7].toInt() and 0xFF}% (unconfirmed)"
+                "status reply; battery ${b[7].toInt() and 0xFF}%"
             cmd == 0x02 && key == 0x04 && b.size >= 8 ->
                 "MAC " + b.copyOfRange(2, 8).joinToString(":") { "%02X".format(it) }
             cmd == 0x02 && key == 0xF0 && b.size >= 4 ->

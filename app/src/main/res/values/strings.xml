@@ -454,6 +454,7 @@
     <string name="find_watch">Find watch</string>
     <string name="find_watch_stop">Stop ringing</string>
     <string name="live_hr">♥ %1$d bpm</string>
+    <string name="updated_at">updated %1$s</string>
     <string name="event_reminders">Event reminders</string>
     <string name="event_reminders_detail">Reminders that pop up on your watch</string>
     <string name="event_reminders_n">%1$d on the watch</string>

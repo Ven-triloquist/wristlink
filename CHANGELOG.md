@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.3
+- Watch tab: the line under the watch now shows today's steps and your latest heart rate from the last sync, with the time it was updated. The AR-01 never answers the live steps/heart rate request, so that line used to show nothing. Battery level, charging and battery saver are still live
+- Log: the watch's "2000 more steps" signal is no longer called a memory-full warning, the battery % in the status line is no longer marked as a guess, and charger connected/removed now show by name
+
 ## 0.17.2
 - Watch setup: sex, units, 12/24 h clock and wrist are now one line each that switches every time you tap it. The pairs of buttons looked like switches, so tapping the lit one changed nothing (0.17.1 didn't fix this)
 
