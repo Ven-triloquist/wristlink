@@ -71,7 +71,6 @@ import dev.wristlink.health.HealthDb
 import kotlinx.coroutines.delay
 import kotlin.math.ceil
 
-private val White80 = Color.White.copy(alpha = 0.8f)
 
 /** Keeps the screen on while a guided session is shown. */
 @Composable
@@ -131,7 +130,7 @@ private fun RoundControl(@DrawableRes icon: Int?, label: String, big: Boolean = 
         onClick = onClick,
         modifier = Modifier.size(s).clip(CircleShape).background(Color.White.copy(alpha = if (big) 1f else 0.2f)),
     ) {
-        val tint = if (big) Color(0xFF1B1F2A) else Color.White
+        val tint = if (big) Ink else Color.White
         if (icon != null) Icon(painterResource(icon), label, Modifier.size(if (big) 36.dp else 26.dp), tint = tint)
         else Icon(Icons.Filled.PlayArrow, label, Modifier.size(40.dp), tint = tint)
     }
@@ -241,7 +240,7 @@ fun WorkoutPlayer(workout: Library.Workout, onClose: () -> Unit) {
             val totalSec = steps.sumOf { it.seconds }.toFloat()
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.exercise_n_of, step.number.coerceAtMost(workCount), workCount),
-                style = MaterialTheme.typography.labelLarge, color = White80)
+                style = MaterialTheme.typography.labelLarge, color = OnGradient.text)
             Spacer(Modifier.height(6.dp))
             LinearProgressIndicator(
                 progress = { (doneSoFar / totalSec).coerceIn(0f, 1f) },
@@ -282,7 +281,7 @@ fun WorkoutPlayer(workout: Library.Workout, onClose: () -> Unit) {
                     Text(
                         if (step.kind == StepKind.WORK) step.ex.text(ctx).steps.getOrNull(1) ?: step.ex.text(ctx).tip
                         else step.ex.text(ctx).name,
-                        style = MaterialTheme.typography.bodyMedium, color = White80, maxLines = 3,
+                        style = MaterialTheme.typography.bodyMedium, color = OnGradient.text, maxLines = 3,
                     )
                 }
                 Spacer(Modifier.width(12.dp))
@@ -327,11 +326,11 @@ private fun Finished(title: String, detail: String, onClose: () -> Unit) {
         Spacer(Modifier.height(24.dp))
         Text(title, style = MaterialTheme.typography.headlineMedium, color = Color.White, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
-        Text(detail, style = MaterialTheme.typography.bodyLarge, color = White80, textAlign = TextAlign.Center)
+        Text(detail, style = MaterialTheme.typography.bodyLarge, color = OnGradient.text, textAlign = TextAlign.Center)
         Spacer(Modifier.height(32.dp))
         Button(
             onClick = onClose,
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF1B1F2A)),
+            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Ink),
         ) { Text(stringResource(R.string.done), modifier = Modifier.padding(horizontal = 24.dp)) }
     }
 }
@@ -361,7 +360,7 @@ fun BreathingPlayer(b: Library.Breathing, onClose: () -> Unit) {
     var elapsed by rememberSaveable { mutableLongStateOf(0L) }
     val startedAt = rememberSaveable { System.currentTimeMillis() / 1000 }
     val cycleMs = (b.cycleSeconds * 1000).toLong().coerceAtLeast(1000)
-    val gradient = listOf(Color(0xFF4FD8F0), Color(0xFF3A7BF2), Color(0xFF5B3FD6))
+    val gradient = Gradients.breathe
 
     // Where in the cycle are we?
     val inCycle = elapsed % cycleMs

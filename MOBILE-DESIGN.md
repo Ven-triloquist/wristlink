@@ -1,0 +1,28 @@
+# WristLink design
+
+## App Read
+APP READ: smartwatch companion for Ven, lively data-first language, the main screen answers "how did I sleep and how am I now" at a glance.
+dials: EXPRESSION 6 · MOTION 4 · DENSITY 5 (brand tiles and charts, plain motion, several metrics).
+network: local-first, offline N/A (only the optional weather fetch goes online).
+signature element: the gradient measurement tiles on Today; the battery ring on the Watch card.
+
+## Nav Read (as built)
+destinations (4): Today · Exercise · Watch · Settings (NavigationBar).
+Settings as a tab breaks the skill's rule (gear in the top bar instead); keeping it until Ven decides.
+pushes: metric/{kind}, exercise/{id}, workout/{id}, apps, alarms, watch-health, watch-pages, watch-setup, watch-reminders, advanced.
+full screen: play/{id}, practice/{id}, breathe/{id} (close + back, stop confirm while running).
+back: system back = top-bar back; back on a tab goes to Today first.
+
+## Tokens (ui/Theme.kt)
+- Accent: Brand blue 2F6FED light / 8FB1FF dark. Neutrals: cool blue-greys.
+- Gradients (white text on top): one per measurement or exercise category, plus Watch (brand blue) and breathe.
+  **Every stop must pass 4.5:1 against white.** Check new stops before adding them.
+- Text on a gradient: OnGradient.text (fully white, never dimmed). Chips behind text: OnGradient.chip (black 16%).
+- MetricColors: one colour per measurement for charts and icons on plain surfaces.
+- StatusColors good / warn / bad; goodOnGradient / warnOnGradient for dots and rings on a card.
+- Shapes: small 12 · medium 20 · large 28; gradient cards 26.
+- Icon style: Filled (material-icons-core) plus Material Symbols drawables.
+
+## Decisions and exceptions
+- 2026-12-10: gradients deepened so white text is readable (stress was 1.6:1). Watch card moved off violet to brand blue, Exercise to pink, so violet only means sleep (and the strength category).
+- 2026-12-10: settings rows use plain grey icons; a row keeps a measurement colour only when it is about that measurement.

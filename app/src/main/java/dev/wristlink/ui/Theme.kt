@@ -85,24 +85,56 @@ object MetricColors {
     val breathing = Color(0xFF4FC3F7)
     val battery = Color(0xFF2FBF71)
     val noise = Color(0xFF7CB342)
+    /** Sleep stages drawn on the sleep tile itself. */
+    val sleepAwakeOnTile = Color(0xFFFFD166)
+    val sleepRemOnTile = Color(0xFF7FE3FF)
+    val sleepUnknown = Color(0xFF9AA1B2)
 }
 
-/** Vivid two- or three-stop gradients for the filled dashboard cards (white text on top). */
+/** Good / warn / bad, the same everywhere. */
+object StatusColors {
+    val good = Color(0xFF2FBF71)
+    val warn = Color(0xFFF7781F)
+    val bad = Color(0xFFF2385A)
+    /** Lighter versions for small dots and rings on a gradient card. */
+    val goodOnGradient = Color(0xFF6CF0A4)
+    val warnOnGradient = Color(0xFFFFD166)
+}
+
+/** Stress levels: relaxed, normal, medium, high. */
+val StressLevelColors = listOf(StatusColors.good, Color(0xFF1E9BF0), Color(0xFFFFA000), StatusColors.bad)
+
+/** Text and chips on gradient cards. Secondary text stays fully white: dimmed white fails contrast. */
+object OnGradient {
+    val text = Color.White
+    /** Behind small text on a gradient: darkens, so white text keeps its contrast. */
+    val chip = Color.Black.copy(alpha = 0.16f)
+}
+
+/** Dark ink for text and icons on a white button over a gradient. */
+val Ink = Color(0xFF1B1F2A)
+
+/**
+ * Two- or three-stop gradients for the filled cards, with white text on top.
+ * Every stop passes 4.5:1 contrast against white (checked 10 Dec 2026), so keep new stops at least this deep.
+ */
 object Gradients {
-    val activity = listOf(Color(0xFFFF9A3C), Color(0xFFFF4F6D), Color(0xFFE8457F))
-    val heart = listOf(Color(0xFFFF5A78), Color(0xFFE11D48))
-    val sleep = listOf(Color(0xFF9B7BFF), Color(0xFF5B3FD6))
-    val spo2 = listOf(Color(0xFF2BC0F5), Color(0xFF2563EB))
-    val stress = listOf(Color(0xFFFFC233), Color(0xFFF7781F))
-    val hrv = listOf(Color(0xFF1FD1AE), Color(0xFF0E9F7E))
-    val breathing = listOf(Color(0xFF4FD8F0), Color(0xFF0EA5C9))
-    val noise = listOf(Color(0xFFA5D64B), Color(0xFF3F9A3A))
-    val watch = listOf(Color(0xFF3A7BF2), Color(0xFF6A5CFF), Color(0xFF9B4DFF))
-    val exercise = listOf(Color(0xFFFF6CAB), Color(0xFF9B5CFF), Color(0xFF7366FF))
-    val quick = listOf(Color(0xFFFFB347), Color(0xFFFF6A3D))
-    val cardio = listOf(Color(0xFFFF5F8F), Color(0xFFD6246E))
-    val strength = listOf(Color(0xFF8C7BFF), Color(0xFF4A2FD0))
-    val stretch = listOf(Color(0xFF34D3B0), Color(0xFF0C9A8A))
+    val activity = listOf(Color(0xFFC2410C), Color(0xFFBE123C), Color(0xFF9F1239))
+    val heart = listOf(Color(0xFFD61F45), Color(0xFFBE123C))
+    val sleep = listOf(Color(0xFF6D4FE8), Color(0xFF4F35C2))
+    val spo2 = listOf(Color(0xFF0277BD), Color(0xFF1D4ED8))
+    val stress = listOf(Color(0xFFB45309), Color(0xFF9A3412))
+    val hrv = listOf(Color(0xFF0F766E), Color(0xFF115E59))
+    val breathing = listOf(Color(0xFF0E7490), Color(0xFF155E75))
+    val noise = listOf(Color(0xFF4D7C0F), Color(0xFF3F6212))
+    val watch = listOf(Color(0xFF2563EB), Color(0xFF1E40AF))
+    val exercise = listOf(Color(0xFFC81E6A), Color(0xFF9D174D))
+    val quick = listOf(Color(0xFFC2410C), Color(0xFF9A3412))
+    val cardio = listOf(Color(0xFFD61F45), Color(0xFF9F1239))
+    val strength = listOf(Color(0xFF6A4FE0), Color(0xFF4A2FD0))
+    val stretch = listOf(Color(0xFF0F766E), Color(0xFF115E59))
+    /** Breathing exercises: their cards and the breathing player. */
+    val breathe = listOf(Color(0xFF0E7490), Color(0xFF1D4ED8), Color(0xFF4F35C2))
 
     /** Gradient for an exercise or workout category. */
     fun forCategory(cat: String) = when (cat) {

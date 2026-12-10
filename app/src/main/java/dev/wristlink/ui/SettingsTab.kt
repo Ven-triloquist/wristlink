@@ -105,9 +105,9 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
                 SectionTitle(stringResource(R.string.section_health))
                 SettingRow(Icons.Filled.Star, null, MetricColors.steps, stringResource(R.string.step_goal),
                     stringResource(R.string.steps_n, "%,d".format(Prefs.stepGoal(ctx)))) { dialog = Dialog.GOAL }
-                SettingRow(Icons.Filled.Refresh, null, MetricColors.spo2, stringResource(R.string.auto_sync),
+                SettingRow(Icons.Filled.Refresh, null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.auto_sync),
                     intervalLabel(Prefs.syncInterval(ctx))) { dialog = Dialog.SYNC }
-                SettingRow(Icons.Filled.Refresh, null, MetricColors.hrv, stringResource(R.string.sync_now),
+                SettingRow(Icons.Filled.Refresh, null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.sync_now),
                     if (connected) syncLabel(ctx) else stringResource(R.string.connect_first)) {
                     if (!HealthSync.running) WatchLink.syncHealthNow()
                 }
@@ -130,7 +130,7 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
                 }
                 val drinkOn = Prefs.drinkOn(ctx)
                 ToggleSettingRow(
-                    null, R.drawable.ic_drop, MetricColors.spo2, stringResource(R.string.drink_reminder),
+                    null, R.drawable.ic_drop, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.drink_reminder),
                     stringResource(R.string.reminder_summary, Prefs.drinkInterval(ctx), Setup.hm(Prefs.drinkStart(ctx)), Setup.hm(Prefs.drinkEnd(ctx))),
                     drinkOn, onClick = { dialog = Dialog.DRINK },
                 ) {
@@ -146,7 +146,7 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
                 SectionTitle(stringResource(R.string.section_alerts))
                 AlertRow(HealthAlerts.Kind.HR_HIGH, Icons.Filled.Favorite, null, MetricColors.heart,
                     R.string.alert_hr_high, R.string.alert_hr_high_detail, changed) { dialog = Dialog.HR_HIGH }
-                AlertRow(HealthAlerts.Kind.HR_LOW, Icons.Filled.Favorite, null, MetricColors.sleep,
+                AlertRow(HealthAlerts.Kind.HR_LOW, Icons.Filled.Favorite, null, MetricColors.heart,
                     R.string.alert_hr_low, R.string.alert_hr_low_detail, changed) { dialog = Dialog.HR_LOW }
                 AlertRow(HealthAlerts.Kind.SPO2_LOW, null, R.drawable.ic_drop, MetricColors.spo2,
                     R.string.alert_spo2, R.string.alert_spo2_detail, changed) { dialog = Dialog.SPO2_LOW }
@@ -165,7 +165,7 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
             Card(Modifier.fillMaxWidth()) {
                 SectionTitle(stringResource(R.string.section_more))
                 @Suppress("UNUSED_VARIABLE") val shortcutSave = WatchLink.lastSave // re-read the label once the watch confirms
-                SettingRow(null, R.drawable.ic_watch, MaterialTheme.colorScheme.primary, stringResource(R.string.watch_shortcut),
+                SettingRow(null, R.drawable.ic_watch, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.watch_shortcut),
                     shortcutLabel(Prefs.watchShortcut(ctx))) { dialog = Dialog.BUTTON }
                 SaveLine(setOf(R.string.watch_shortcut), Modifier.padding(start = 72.dp, end = 16.dp, bottom = 8.dp))
                 @Suppress("UNUSED_VARIABLE") val tick = gpsTick // re-read the permission after a request
@@ -174,7 +174,7 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
                     WorkoutGps.hasPermission(ctx) -> R.string.phone_gps_foreground
                     else -> R.string.phone_gps_off
                 }
-                SettingRow(Icons.Filled.LocationOn, null, MetricColors.steps, stringResource(R.string.phone_gps),
+                SettingRow(Icons.Filled.LocationOn, null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.phone_gps),
                     stringResource(gpsDetail)) {
                     when {
                         WorkoutGps.hasBackgroundPermission(ctx) -> ctx.startActivity(Intent(
@@ -183,11 +183,11 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
                         else -> locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                     }
                 }
-                SettingRow(null, R.drawable.ic_wave, MaterialTheme.colorScheme.tertiary, stringResource(R.string.section_language),
+                SettingRow(null, R.drawable.ic_wave, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.section_language),
                     languageLabel(currentLanguage(ctx))) { dialog = Dialog.LANGUAGE }
-                SettingRow(Icons.Filled.Build, null, MaterialTheme.colorScheme.secondary, stringResource(R.string.advanced),
+                SettingRow(Icons.Filled.Build, null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.advanced),
                     stringResource(R.string.advanced_detail), onOpenAdvanced)
-                SettingRow(Icons.Filled.Info, null, MaterialTheme.colorScheme.primary, stringResource(R.string.about),
+                SettingRow(Icons.Filled.Info, null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.about),
                     stringResource(R.string.about_detail, version)) {
                     ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Ven-triloquist/wristlink/releases")))
                 }
@@ -285,7 +285,7 @@ private fun SectionTitle(text: String) {
 private fun SettingRow(icon: ImageVector?, @DrawableRes painter: Int?, color: Color, title: String, detail: String, onClick: () -> Unit) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        leadingContent = { IconBadge(icon, color, painter) },
+        leadingContent = { RowIcon(icon, color, painter) },
         headlineContent = { Text(title) },
         supportingContent = { Text(detail) },
         trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
@@ -300,7 +300,7 @@ private fun ToggleSettingRow(
 ) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        leadingContent = { IconBadge(icon, color, painter) },
+        leadingContent = { RowIcon(icon, color, painter) },
         headlineContent = { Text(title) },
         supportingContent = { Text(if (checked) detail else stringResource(R.string.off)) },
         trailingContent = { Switch(checked, onToggle) },

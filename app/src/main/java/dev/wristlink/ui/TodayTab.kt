@@ -69,7 +69,6 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private val White70 = Color.White.copy(alpha = 0.78f)
 
 /** The cards the Today tab can show, in their default order and width. */
 enum class TodayCard(val key: String, val defaultWide: Boolean) {
@@ -382,9 +381,9 @@ private fun ActivityCard(day: DayHealth, goal: Int, onClick: () -> Unit) {
                 Box(Modifier.size(136.dp), contentAlignment = Alignment.Center) {
                     ActivityRing(day.totalSteps / goal.toFloat(), Color.White, Modifier.size(136.dp), stroke = 13.dp, trackAlpha = 0.25f)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(painterResource(R.drawable.ic_steps), null, Modifier.size(18.dp), tint = White70)
+                        Icon(painterResource(R.drawable.ic_steps), null, Modifier.size(18.dp), tint = OnGradient.text)
                         Text("%,d".format(day.totalSteps), style = MaterialTheme.typography.headlineMedium, color = Color.White)
-                        Text(stringResource(R.string.of_steps, "%,d".format(goal)), style = MaterialTheme.typography.labelMedium, color = White70)
+                        Text(stringResource(R.string.of_steps, "%,d".format(goal)), style = MaterialTheme.typography.labelMedium, color = OnGradient.text)
                     }
                 }
                 Spacer(Modifier.width(16.dp))
@@ -406,11 +405,11 @@ private fun ActivityCard(day: DayHealth, goal: Int, onClick: () -> Unit) {
 @Composable
 private fun Chip(value: String, label: String) {
     Column(
-        Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().background(OnGradient.chip, RoundedCornerShape(14.dp))
             .padding(horizontal = 12.dp, vertical = 7.dp)
     ) {
         Text(value, style = MaterialTheme.typography.titleSmall, color = Color.White)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = White70)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = OnGradient.text)
     }
 }
 
@@ -429,19 +428,19 @@ private fun GradientTile(
                     }
                 }
                 Spacer(Modifier.width(10.dp))
-                Text(title, style = MaterialTheme.typography.labelLarge, color = White70, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = MaterialTheme.typography.labelLarge, color = OnGradient.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(value, style = MaterialTheme.typography.headlineMedium, color = Color.White)
                 if (unit.isNotEmpty()) {
                     Spacer(Modifier.width(4.dp))
-                    Text(unit, style = MaterialTheme.typography.labelLarge, color = White70, maxLines = 1,
+                    Text(unit, style = MaterialTheme.typography.labelLarge, color = OnGradient.text, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
                 }
             }
             if (caption != null) Text(caption, style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = White70, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = OnGradient.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.weight(1f))
             chart()
         }

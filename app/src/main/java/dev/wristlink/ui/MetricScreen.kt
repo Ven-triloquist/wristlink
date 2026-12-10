@@ -70,7 +70,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val White78 = Color.White.copy(alpha = 0.78f)
 
 /** One measurement in depth: day/week/month, a tap-able chart, the breakdown and insights. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -168,14 +167,14 @@ private fun Hero(metric: Metric, d: MetricData) {
                     Icon(painterResource(metric.icon), null, Modifier.size(22.dp), tint = Color.White)
                 }
                 Spacer(Modifier.width(12.dp))
-                Text(d.caption, style = MaterialTheme.typography.labelLarge, color = White78, modifier = Modifier.weight(1f))
+                Text(d.caption, style = MaterialTheme.typography.labelLarge, color = OnGradient.text, modifier = Modifier.weight(1f))
             }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(d.headline, style = bigNumber.copy(fontSize = bigNumber.fontSize * 1.25f), color = Color.White)
                 if (d.unit.isNotEmpty()) {
                     Spacer(Modifier.width(6.dp))
-                    Text(d.unit, style = MaterialTheme.typography.titleMedium, color = White78, modifier = Modifier.padding(bottom = 8.dp))
+                    Text(d.unit, style = MaterialTheme.typography.titleMedium, color = OnGradient.text, modifier = Modifier.padding(bottom = 8.dp))
                 }
             }
             if (d.stats.isNotEmpty()) {
@@ -183,11 +182,11 @@ private fun Hero(metric: Metric, d: MetricData) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     d.stats.forEach { s ->
                         Column(
-                            Modifier.weight(1f).background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(14.dp))
+                            Modifier.weight(1f).background(OnGradient.chip, RoundedCornerShape(14.dp))
                                 .padding(horizontal = 10.dp, vertical = 8.dp)
                         ) {
                             Text(s.value, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1)
-                            Text(s.label, style = MaterialTheme.typography.labelSmall, color = White78, maxLines = 1)
+                            Text(s.label, style = MaterialTheme.typography.labelSmall, color = OnGradient.text, maxLines = 1)
                         }
                     }
                 }
@@ -358,7 +357,7 @@ fun PeriodChart(
 
 @Composable
 private fun StressShareCard(shares: IntArray) {
-    val colors = listOf(Color(0xFF2FBF71), Color(0xFF1E9BF0), Color(0xFFFFA000), Color(0xFFF2385A))
+    val colors = StressLevelColors
     val labels = listOf(R.string.stress_relaxed, R.string.stress_normal, R.string.stress_medium, R.string.stress_high)
     SectionCard(stringResource(R.string.stress_levels)) {
         Row(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(9.dp))) {
@@ -385,7 +384,7 @@ private fun InsightsCard(insights: List<Insight>, onOpen: (String) -> Unit) {
         insights.forEachIndexed { i, ins ->
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(verticalAlignment = Alignment.Top) {
-                val c = when (ins.tone) { Tone.GOOD -> Color(0xFF2FBF71); Tone.WARN -> Color(0xFFF7781F); Tone.INFO -> MaterialTheme.colorScheme.primary }
+                val c = when (ins.tone) { Tone.GOOD -> StatusColors.good; Tone.WARN -> StatusColors.warn; Tone.INFO -> MaterialTheme.colorScheme.primary }
                 Box(Modifier.padding(top = 2.dp).size(26.dp).background(c.copy(alpha = 0.15f), CircleShape), contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_bulb), null, Modifier.size(15.dp), tint = c)
                 }

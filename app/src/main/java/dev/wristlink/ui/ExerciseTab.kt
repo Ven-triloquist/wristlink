@@ -69,7 +69,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 
-private val White75 = Color.White.copy(alpha = 0.78f)
 
 /** Minutes of exercise this week (Monday to now) and today, from sessions done in the app. */
 class ExerciseWeek(val weekMin: Int, val todayMin: Int, val weekSessions: Int, val breathingMin: Int)
@@ -144,12 +143,12 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(Library.breathing, key = { it.id }) { b ->
-                    GradientCard(listOf(Color(0xFF4FD8F0), Color(0xFF3A7BF2)), { onOpen("breathe/" + b.id) }, Modifier.width(210.dp).height(150.dp)) {
+                    GradientCard(Gradients.breathe, { onOpen("breathe/" + b.id) }, Modifier.width(210.dp).height(150.dp)) {
                         Column(Modifier.padding(16.dp)) {
                             Icon(painterResource(R.drawable.ic_air), null, Modifier.size(22.dp), tint = Color.White)
                             Spacer(Modifier.height(8.dp))
                             Text(b.name(ctx), style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1)
-                            Text(b.about(ctx), style = MaterialTheme.typography.bodySmall, color = White75, maxLines = 3)
+                            Text(b.about(ctx), style = MaterialTheme.typography.bodySmall, color = OnGradient.text, maxLines = 3)
                         }
                     }
                 }
@@ -294,15 +293,15 @@ fun WeekCard(week: ExerciseWeek?, goal: Int, onClick: (() -> Unit)? = null) {
             }
             Spacer(Modifier.width(18.dp))
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.this_week), style = MaterialTheme.typography.labelLarge, color = White75)
+                Text(stringResource(R.string.this_week), style = MaterialTheme.typography.labelLarge, color = OnGradient.text)
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text("$min", style = MaterialTheme.typography.headlineMedium, color = Color.White)
                     Text(" / " + stringResource(R.string.minutes_n, goal), style = MaterialTheme.typography.labelLarge,
-                        color = White75, modifier = Modifier.padding(bottom = 4.dp))
+                        color = OnGradient.text, modifier = Modifier.padding(bottom = 4.dp))
                 }
                 Text(
                     stringResource(R.string.week_detail, week?.todayMin ?: 0, week?.weekSessions ?: 0, week?.breathingMin ?: 0),
-                    style = MaterialTheme.typography.bodySmall, color = White75,
+                    style = MaterialTheme.typography.bodySmall, color = OnGradient.text,
                 )
             }
         }
@@ -316,14 +315,14 @@ private fun WorkoutCard(w: Library.Workout, onClick: () -> Unit) {
     GradientCard(colors, onClick, Modifier.fillMaxWidth().height(132.dp)) {
         Row(Modifier.fillMaxSize().padding(start = 18.dp, top = 14.dp, bottom = 14.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(categoryName(ctx, w.category).uppercase(), style = MaterialTheme.typography.labelSmall, color = White75)
+                Text(categoryName(ctx, w.category).uppercase(), style = MaterialTheme.typography.labelSmall, color = OnGradient.text)
                 Text(w.name(ctx), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1)
-                Text(w.about(ctx), style = MaterialTheme.typography.bodySmall, color = White75, maxLines = 2)
+                Text(w.about(ctx), style = MaterialTheme.typography.bodySmall, color = OnGradient.text, maxLines = 2)
                 Spacer(Modifier.weight(1f))
                 Text(
                     stringResource(R.string.workout_meta, (w.totalSeconds + 59) / 60, w.items.size * w.rounds),
                     style = MaterialTheme.typography.labelMedium, color = Color.White,
-                    modifier = Modifier.background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
+                    modifier = Modifier.background(OnGradient.chip, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }
             w.exercises().firstOrNull()?.let { e ->
@@ -398,7 +397,7 @@ fun WorkoutScreen(w: Library.Workout, onBack: () -> Unit, onStart: () -> Unit, o
                             if (w.rounds > 1) Pill(stringResource(R.string.rounds_n, w.rounds))
                         }
                         Spacer(Modifier.height(8.dp))
-                        Text(stringResource(R.string.work_rest, w.workSec, w.restSec), style = MaterialTheme.typography.bodySmall, color = White75)
+                        Text(stringResource(R.string.work_rest, w.workSec, w.restSec), style = MaterialTheme.typography.bodySmall, color = OnGradient.text)
                     }
                 }
             }
@@ -427,7 +426,7 @@ fun WorkoutScreen(w: Library.Workout, onBack: () -> Unit, onStart: () -> Unit, o
 private fun Pill(text: String) {
     Text(
         text, style = MaterialTheme.typography.labelLarge, color = Color.White,
-        modifier = Modifier.background(Color.White.copy(alpha = 0.22f), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
+        modifier = Modifier.background(OnGradient.chip, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }
 

@@ -158,10 +158,10 @@ fun StageBar(stages: List<Pair<Int, Int>>, height: Dp = 22.dp, colorFor: (Int) -
 
 /** Stage colours that read well on the purple sleep tile. */
 fun stageColorOnPurple(stage: Int): Color = when (stage) {
-    1 -> Color(0xFFFFD166)
+    1 -> MetricColors.sleepAwakeOnTile
     2 -> Color.White.copy(alpha = 0.55f)
     3 -> Color.White
-    4 -> Color(0xFF7FE3FF)
+    4 -> MetricColors.sleepRemOnTile
     else -> Color.White.copy(alpha = 0.3f)
 }
 
@@ -170,7 +170,7 @@ fun stageColor(stage: Int): Color = when (stage) {
     2 -> MetricColors.sleepLight
     3 -> MetricColors.sleep
     4 -> MetricColors.sleepRem
-    else -> Color.Gray
+    else -> MetricColors.sleepUnknown
 }
 
 @Composable

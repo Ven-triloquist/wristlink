@@ -111,7 +111,7 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
             Card(Modifier.fillMaxWidth()) {
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    leadingContent = { IconBadge(Icons.Filled.Notifications, MaterialTheme.colorScheme.primary) },
+                    leadingContent = { RowIcon(Icons.Filled.Notifications, MaterialTheme.colorScheme.onSurfaceVariant) },
                     headlineContent = { Text(stringResource(R.string.notif_on_watch), style = MaterialTheme.typography.titleMedium) },
                     supportingContent = { Text(stringResource(if (forwarding) R.string.notif_on_detail else R.string.off)) },
                     trailingContent = {
@@ -137,13 +137,13 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
                     onDismiss = { pickDefault = false },
                 )
                 ToggleRow(
-                    Icons.Filled.Call, MetricColors.battery, stringResource(R.string.calls), stringResource(R.string.calls_detail),
+                    Icons.Filled.Call, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.calls), stringResource(R.string.calls_detail),
                     Prefs.forwardCalls(ctx),
                 ) { Prefs.setForwardCalls(ctx, it); changed() }
                 val quietOn = Prefs.quietOn(ctx)
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    leadingContent = { IconBadge(null, MetricColors.sleep, painter = R.drawable.ic_moon) },
+                    leadingContent = { RowIcon(null, MaterialTheme.colorScheme.onSurfaceVariant, painter = R.drawable.ic_moon) },
                     headlineContent = { Text(stringResource(R.string.quiet)) },
                     supportingContent = {
                         Text("${Setup.hm(Prefs.quietStart(ctx))} – ${Setup.hm(Prefs.quietEnd(ctx))}" + if (quietOn) "" else stringResource(R.string.quiet_off))
@@ -160,9 +160,9 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
             Card(Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.from_watch), style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
-                InfoRow(Icons.Filled.PlayArrow, MetricColors.steps, stringResource(R.string.music_control),
+                InfoRow(Icons.Filled.PlayArrow, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.music_control),
                     stringResource(R.string.music_detail))
-                InfoRow(Icons.Filled.Search, MetricColors.spo2, stringResource(R.string.find_phone),
+                InfoRow(Icons.Filled.Search, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.find_phone),
                     stringResource(R.string.find_phone_detail))
             }
         }
@@ -174,9 +174,9 @@ private fun WatchHero(forwarding: Boolean) {
     val state = WatchLink.state
     val battery = WatchLink.battery?.takeIf { state == WatchLink.State.CONNECTED }
     val (label, dot) = when (state) {
-        WatchLink.State.CONNECTED -> stringResource(R.string.status_connected) to Color(0xFF6CF0A4)
-        WatchLink.State.CONNECTING -> stringResource(R.string.status_connecting) to MetricColors.stress
-        WatchLink.State.DISCONNECTED -> stringResource(if (forwarding) R.string.status_searching else R.string.status_not_connected) to Color(0xFFFFD166)
+        WatchLink.State.CONNECTED -> stringResource(R.string.status_connected) to StatusColors.goodOnGradient
+        WatchLink.State.CONNECTING -> stringResource(R.string.status_connecting) to StatusColors.warnOnGradient
+        WatchLink.State.DISCONNECTED -> stringResource(if (forwarding) R.string.status_searching else R.string.status_not_connected) to StatusColors.warnOnGradient
     }
     val ctx = LocalContext.current
     Column {
@@ -185,7 +185,7 @@ private fun WatchHero(forwarding: Boolean) {
                 Box(Modifier.size(172.dp), contentAlignment = Alignment.Center) {
                     ActivityRing(
                         (battery ?: 0) / 100f,
-                        if ((battery ?: 100) <= 20) Color(0xFFFFD166) else Color.White,
+                        if ((battery ?: 100) <= 20) StatusColors.warnOnGradient else Color.White,
                         Modifier.size(172.dp), stroke = 11.dp, trackAlpha = 0.25f,
                     )
                     Box(
@@ -202,7 +202,7 @@ private fun WatchHero(forwarding: Boolean) {
                 Text(Ido.DEVICE_NAME, style = MaterialTheme.typography.headlineSmall, color = Color.White)
                 Spacer(Modifier.height(8.dp))
                 Row(
-                    Modifier.background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
+                    Modifier.background(OnGradient.chip, RoundedCornerShape(50))
                         .padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -255,7 +255,7 @@ private fun WatchHero(forwarding: Boolean) {
                         androidx.compose.material3.Button(
                             onClick = { ctx.startActivity(dev.wristlink.CameraRemote.intent(ctx)) },
                             colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                containerColor = Color.White.copy(alpha = 0.22f), contentColor = Color.White,
+                                containerColor = OnGradient.chip, contentColor = Color.White,
                             ),
                         ) { Text(stringResource(R.string.camera_remote)) }
                     }
@@ -307,15 +307,11 @@ private fun WatchHero(forwarding: Boolean) {
     }
 }
 
+/** Leading icon of a settings row: a plain icon, coloured only when the row is about one measurement. */
 @Composable
-fun IconBadge(icon: ImageVector?, color: Color, painter: Int? = null) {
-    Box(
-        Modifier.size(40.dp).background(Brush.linearGradient(listOf(color.copy(alpha = 0.85f), color)), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (painter != null) Icon(painterResource(painter), null, Modifier.size(22.dp), tint = Color.White)
-        else if (icon != null) Icon(icon, null, Modifier.size(22.dp), tint = Color.White)
-    }
+fun RowIcon(icon: ImageVector?, color: Color, painter: Int? = null) {
+    if (painter != null) Icon(painterResource(painter), null, Modifier.size(24.dp), tint = color)
+    else if (icon != null) Icon(icon, null, Modifier.size(24.dp), tint = color)
 }
 
 @Composable
@@ -323,8 +319,8 @@ private fun SetupStep(done: Boolean, title: String, detail: String, action: Stri
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = {
-            if (done) Icon(Icons.Filled.CheckCircle, null, tint = MetricColors.battery)
-            else Icon(Icons.Filled.Warning, null, tint = MetricColors.stress)
+            if (done) Icon(Icons.Filled.CheckCircle, null, tint = StatusColors.good)
+            else Icon(Icons.Filled.Warning, null, tint = StatusColors.warn)
         },
         headlineContent = { Text(title) },
         supportingContent = { Text(detail) },
@@ -336,7 +332,7 @@ private fun SetupStep(done: Boolean, title: String, detail: String, action: Stri
 fun NavRow(icon: ImageVector?, title: String, detail: String, onClick: () -> Unit) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        leadingContent = { IconBadge(icon ?: Icons.Filled.Notifications, MaterialTheme.colorScheme.primary) },
+        leadingContent = { RowIcon(icon ?: Icons.Filled.Notifications, MaterialTheme.colorScheme.onSurfaceVariant) },
         headlineContent = { Text(title) },
         supportingContent = { Text(detail) },
         trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
@@ -351,7 +347,7 @@ private fun ToggleRow(
 ) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        leadingContent = { IconBadge(icon, color, painter) },
+        leadingContent = { RowIcon(icon, color, painter) },
         headlineContent = { Text(title) },
         supportingContent = { Text(detail) },
         trailingContent = { Switch(checked, onChange) },
@@ -362,7 +358,7 @@ private fun ToggleRow(
 private fun InfoRow(icon: ImageVector, color: Color, title: String, detail: String) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        leadingContent = { IconBadge(icon, color) },
+        leadingContent = { RowIcon(icon, color) },
         headlineContent = { Text(title) },
         supportingContent = { Text(detail) },
     )
@@ -409,14 +405,14 @@ private fun WatchSettingsCard(ctx: Context, onOpen: (String) -> Unit) {
             return@Card
         }
         if (raise != null) {
-            ToggleRow(null, MaterialTheme.colorScheme.primary, stringResource(R.string.raise_wake),
+            ToggleRow(null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.raise_wake),
                 stringResource(R.string.raise_wake_detail), raise.on, painter = R.drawable.ic_watch) { WatchLink.setRaiseWake(raise.copy(on = it)) }
             if (raise.on) {
                 // The watch stores when the gesture works; people think in when it should rest.
                 val pause = stringResource(R.string.raise_pause_range, Setup.hm(raise.endMin), Setup.hm(raise.startMin))
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    leadingContent = { IconBadge(null, MetricColors.sleep, painter = R.drawable.ic_moon) },
+                    leadingContent = { RowIcon(null, MaterialTheme.colorScheme.onSurfaceVariant, painter = R.drawable.ic_moon) },
                     headlineContent = { Text(stringResource(R.string.raise_pause)) },
                     supportingContent = { Text(if (raise.ranged) pause else stringResource(R.string.raise_pause_off)) },
                     trailingContent = { Switch(raise.ranged, { WatchLink.setRaiseWake(raise.copy(ranged = it)) }) },
@@ -426,11 +422,11 @@ private fun WatchSettingsCard(ctx: Context, onOpen: (String) -> Unit) {
         }
         if (sport != null) {
             if (raise != null) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            ToggleRow(null, MetricColors.steps, stringResource(R.string.auto_walk),
+            ToggleRow(null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.auto_walk),
                 stringResource(R.string.auto_walk_detail), WatchLink.autoSportOn(Ido.AUTO_WALK), painter = R.drawable.ic_steps) { WatchLink.setAutoSport(Ido.AUTO_WALK, it) }
-            ToggleRow(null, MetricColors.heart, stringResource(R.string.auto_run),
+            ToggleRow(null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.auto_run),
                 stringResource(R.string.auto_run_detail), WatchLink.autoSportOn(Ido.AUTO_RUN), painter = R.drawable.ic_fitness) { WatchLink.setAutoSport(Ido.AUTO_RUN, it) }
-            ToggleRow(null, MetricColors.spo2, stringResource(R.string.auto_bike),
+            ToggleRow(null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.auto_bike),
                 stringResource(R.string.auto_bike_detail), WatchLink.autoSportOn(Ido.AUTO_BIKE), painter = R.drawable.ic_fitness) { WatchLink.setAutoSport(Ido.AUTO_BIKE, it) }
         }
         SaveLine(setOf(R.string.raise_wake, R.string.auto_workouts, R.string.auto_bike),

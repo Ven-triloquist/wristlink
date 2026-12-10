@@ -1,0 +1,178 @@
+{
+  "tool": "android-mobile-taste",
+  "version": 1,
+  "date": "2026-12-10",
+  "appVersion": "0.17.4",
+  "pass": "static only",
+  "designScore": "A-",
+  "slopScore": "A",
+  "categories": {
+    "navigation": "A-",
+    "anatomy": "A-",
+    "typography": "A-",
+    "colour": "A",
+    "surfaces": "A-",
+    "states": "B",
+    "interaction": "A-",
+    "forms": "A",
+    "performance": "A",
+    "copy": "A-"
+  },
+  "findings": [
+    {
+      "id": "FINDING-001",
+      "impact": "high",
+      "category": "colour",
+      "summary": "White text on light gradient ends fails contrast (stress 1.6:1, breathing/noise 1.7, quick 1.8, stretch 1.9, hrv 2.0, activity/spo2 2.1)",
+      "status": "fixed in 0.17.4"
+    },
+    {
+      "id": "FINDING-002",
+      "impact": "medium",
+      "category": "colour",
+      "tell": 4,
+      "summary": "Icon chips on Watch/Settings rows borrow measurement colours for unrelated settings (calls green, quiet violet, music and GPS orange, find phone blue)",
+      "status": "fixed in 0.17.4"
+    },
+    {
+      "id": "FINDING-003",
+      "impact": "medium",
+      "category": "colour",
+      "tell": 2,
+      "summary": "Watch hero and Exercise gradients end in violet (9B4DFF, 7366FF), so they read like the sleep colour",
+      "status": "fixed in 0.17.4"
+    },
+    {
+      "id": "FINDING-004",
+      "impact": "medium",
+      "category": "surfaces",
+      "tell": 3,
+      "summary": "Watch and Settings tabs are stacks of cards of chip rows",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-005",
+      "impact": "medium",
+      "category": "states",
+      "tell": 38,
+      "summary": "Today shows a blank screen until the day loads (no skeleton)",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-006",
+      "impact": "medium",
+      "category": "states",
+      "tell": 38,
+      "summary": "No pull-to-refresh on Today; sync only via the small button",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-007",
+      "impact": "medium",
+      "category": "navigation",
+      "tell": 25,
+      "summary": "Settings is a bottom-bar tab (approval needed to move it)",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-008",
+      "impact": "medium",
+      "category": "anatomy",
+      "tell": 19,
+      "summary": "Customize buttons on Today tiles are 40dp, below the 48dp minimum",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-009",
+      "impact": "medium",
+      "category": "typography",
+      "summary": "Updating numbers have no tabular figures (no tnum anywhere)",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-010",
+      "impact": "medium",
+      "category": "interaction",
+      "summary": "Moving a Today tile jumps instead of animating (no animateItem)",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-011",
+      "impact": "medium",
+      "category": "copy",
+      "tell": 1,
+      "summary": "Water emoji in the drink reminder text (EN and NL)",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-012",
+      "impact": "polish",
+      "category": "copy",
+      "tell": 1,
+      "summary": "Heart and check symbols in live_hr, watch_workout_hr, save_saved",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-013",
+      "impact": "polish",
+      "category": "copy",
+      "tell": 43,
+      "summary": "Advanced screen has 13 English-only strings and a waving-hand emoji",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-014",
+      "impact": "polish",
+      "category": "colour",
+      "tell": 6,
+      "summary": "11 inline Color literals outside Theme.kt (status and insight colours duplicated)",
+      "status": "fixed in 0.17.4"
+    },
+    {
+      "id": "FINDING-015",
+      "impact": "polish",
+      "category": "typography",
+      "summary": "fontSize literals in Alarms, players and Find phone",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-016",
+      "impact": "polish",
+      "category": "navigation",
+      "summary": "Pushed screens swap with no transition",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-017",
+      "impact": "polish",
+      "category": "anatomy",
+      "tell": 23,
+      "summary": "Tab lists use padding(pad) instead of contentPadding",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-018",
+      "impact": "polish",
+      "category": "interaction",
+      "summary": "No haptics at all (CONFIRM on 'saved on the watch' would fit)",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-019",
+      "impact": "polish",
+      "category": "performance",
+      "tell": 49,
+      "summary": "Three lazy lists without key (log, exercise filters, sports)",
+      "status": "open"
+    }
+  ],
+  "unverified": [
+    "0.17.4 colours on the phone (built, not seen)",
+    "rendered screens (no phone screenshots)",
+    "dark mode look",
+    "200% font scale",
+    "Dutch fit in tiles",
+    "start-up flash (window uses DeviceDefault background)",
+    "scroll smoothness"
+  ]
+}

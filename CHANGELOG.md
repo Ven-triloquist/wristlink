@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.4
+- **Easier to read tiles**: every coloured tile and card (Today, measurement pages, Watch, Exercise, workout and breathing players) now uses deeper colours, so the white text passes the normal readability contrast of 4.5:1. Stress, noise, breathing and HRV were the hardest to read before. The small captions are now fully white too, and the little boxes behind text on a tile darken instead of lighten
+- **Colours mean one thing**: the Watch card is now the app’s own blue and the Exercise tile is pink, so neither looks like the sleep colour any more. Rows on the Watch and Settings tabs have plain grey icons instead of coloured circles; only rows about one measurement (step goal, move reminder, health alerts) keep that measurement’s colour. The low heart rate alert is now heart-coloured instead of sleep-coloured
+
 ## 0.17.3
 - Watch tab: the line under the watch now shows today's steps and your latest heart rate from the last sync, with the time it was updated. The AR-01 never answers the live steps/heart rate request, so that line used to show nothing. Battery level, charging and battery saver are still live
 - Log: the watch's "2000 more steps" signal is no longer called a memory-full warning, the battery % in the status line is no longer marked as a guess, and charger connected/removed now show by name
