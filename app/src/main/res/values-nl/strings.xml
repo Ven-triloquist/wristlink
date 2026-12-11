@@ -529,4 +529,7 @@
     <string name="setup_clock">Klok</string>
     <string name="setup_wrist">Gedragen om</string>
     <string name="setup_tap_to_switch">Tik op een regel om te wisselen.</string>
+    <string name="done_title">Laatst gedaan</string>
+    <string name="done_empty">Nog niets. Workouts en ademsessies die je afmaakt komen hier te staan, net als workouts die je horloge opneemt.</string>
+    <string name="done_on_watch">op het horloge</string>
 </resources>

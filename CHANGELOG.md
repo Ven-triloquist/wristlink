@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.5
+- **Brighter colours** on all tiles and cards. They stay dark enough that the big numbers and titles are clearly readable (at least 3:1 against white, the minimum for large text); the darker end of each tile is as deep as in 0.17.4
+- **Exercise: text no longer cut off**: workout and breathing cards now grow with their text, so the "4 min · 6 exercises" line shows in full with a large font
+- **Exercise: Done recently**: right under This week, a list of the last 15 things you finished, newest first: workouts and breathing sessions in WristLink and workouts your watch recorded (with time, distance, steps, calories and heart rate). It replaces the separate From the watch list
+
 ## 0.17.4
 - **Easier to read tiles**: every coloured tile and card (Today, measurement pages, Watch, Exercise, workout and breathing players) now uses deeper colours, so the white text passes the normal readability contrast of 4.5:1. Stress, noise, breathing and HRV were the hardest to read before. The small captions are now fully white too, and the little boxes behind text on a tile darken instead of lighten
 - **Colours mean one thing**: the Watch card is now the app’s own blue and the Exercise tile is pink, so neither looks like the sleep colour any more. Rows on the Watch and Settings tabs have plain grey icons instead of coloured circles; only rows about one measurement (step goal, move reminder, health alerts) keep that measurement’s colour. The low heart rate alert is now heart-coloured instead of sleep-coloured

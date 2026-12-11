@@ -2,7 +2,7 @@
   "tool": "android-mobile-taste",
   "version": 1,
   "date": "2026-12-10",
-  "appVersion": "0.17.4",
+  "appVersion": "0.17.5",
   "pass": "static only",
   "designScore": "A-",
   "slopScore": "A",
@@ -24,7 +24,7 @@
       "impact": "high",
       "category": "colour",
       "summary": "White text on light gradient ends fails contrast (stress 1.6:1, breathing/noise 1.7, quick 1.8, stretch 1.9, hrv 2.0, activity/spo2 2.1)",
-      "status": "fixed in 0.17.4"
+      "status": "fixed in 0.17.4; brightened in 0.17.5 to 3:1 minimum on Ven’s request (small text on the light end is below 4.5:1)"
     },
     {
       "id": "FINDING-002",
@@ -167,7 +167,7 @@
     }
   ],
   "unverified": [
-    "0.17.4 colours on the phone (built, not seen)",
+    "0.17.5 colours and card fit on the phone (built, not seen)",
     "rendered screens (no phone screenshots)",
     "dark mode look",
     "200% font scale",

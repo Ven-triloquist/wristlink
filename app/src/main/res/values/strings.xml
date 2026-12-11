@@ -530,4 +530,7 @@
     <string name="setup_clock">Clock</string>
     <string name="setup_wrist">Worn on</string>
     <string name="setup_tap_to_switch">Tap a line to switch it.</string>
+    <string name="done_title">Done recently</string>
+    <string name="done_empty">Nothing yet. Workouts and breathing sessions you finish show up here, and so do workouts your watch records.</string>
+    <string name="done_on_watch">on the watch</string>
 </resources>

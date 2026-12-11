@@ -108,6 +108,10 @@ class HealthDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "health
         arrayOf(from.toString(), to.toString()),
     ).use { c -> buildList { while (c.moveToNext()) add(Session(c.getLong(0), c.getString(1), c.getString(2), c.getInt(3))) } }
 
+    fun recentSessions(limit: Int): List<Session> = readableDatabase.rawQuery(
+        "SELECT time, kind, ref, seconds FROM sessions ORDER BY time DESC LIMIT $limit", null,
+    ).use { c -> buildList { while (c.moveToNext()) add(Session(c.getLong(0), c.getString(1), c.getString(2), c.getInt(3))) } }
+
     /** Stores one parsed reply; returns how many rows it carried. */
     fun store(r: HealthParser.Result): Int {
         val db = writableDatabase

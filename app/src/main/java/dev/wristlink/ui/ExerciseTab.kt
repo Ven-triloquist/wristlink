@@ -1,5 +1,10 @@
 package dev.wristlink.ui
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.HorizontalDivider
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -108,11 +113,11 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
     Library.init(ctx)
     var week by remember { mutableStateOf<ExerciseWeek?>(null) }
     var routes by remember { mutableStateOf<List<HealthDb.Route>>(emptyList()) }
-    var watchWorkouts by remember { mutableStateOf<List<dev.wristlink.health.WatchWorkouts.Workout>>(emptyList()) }
+    var done by remember { mutableStateOf<List<Done>?>(null) }
     LaunchedEffect(refresh) {
         week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) }
         routes = withContext(Dispatchers.IO) { HealthDb.get(ctx).recentRoutes(5) }
-        watchWorkouts = withContext(Dispatchers.IO) { HealthDb.get(ctx).recentWorkouts(10) }
+        done = withContext(Dispatchers.IO) { loadDone(ctx) }
     }
     var filter by rememberSaveable { mutableStateOf("all") }
 
@@ -127,12 +132,9 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
         }
         item { WeekCard(week, Prefs.exerciseGoal(ctx)) }
 
-        item { WatchWorkoutCard() }
+        done?.let { list -> item(key = "done") { DoneCard(list) } }
 
-        if (watchWorkouts.isNotEmpty()) {
-            item { SectionHeader(stringResource(R.string.watch_workouts), stringResource(R.string.watch_workouts_detail)) }
-            items(watchWorkouts, key = { "ww:" + it.start }) { w -> WatchWorkoutRow(w) }
-        }
+        item { WatchWorkoutCard() }
 
         if (routes.isNotEmpty()) {
             item { SectionHeader(stringResource(R.string.outdoor_walks), stringResource(R.string.outdoor_walks_detail)) }
@@ -143,7 +145,7 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(Library.breathing, key = { it.id }) { b ->
-                    GradientCard(Gradients.breathe, { onOpen("breathe/" + b.id) }, Modifier.width(210.dp).height(150.dp)) {
+                    GradientCard(Gradients.breathe, { onOpen("breathe/" + b.id) }, Modifier.width(210.dp).heightIn(min = 150.dp)) {
                         Column(Modifier.padding(16.dp)) {
                             Icon(painterResource(R.drawable.ic_air), null, Modifier.size(22.dp), tint = Color.White)
                             Spacer(Modifier.height(8.dp))
@@ -227,23 +229,58 @@ private fun WatchWorkoutCard() {
     }
 }
 
-/** A workout recorded by the watch. */
+/** One finished workout or breathing session, from the phone or the watch. */
+class Done(val time: Long, val title: String, val detail: String, val fromWatch: Boolean, val breathing: Boolean)
+
+/** The last 15 things done: workouts and breathing in WristLink, plus workouts the watch recorded. */
+fun loadDone(ctx: Context): List<Done> {
+    val db = HealthDb.get(ctx)
+    val phone = db.recentSessions(15).map { s ->
+        val name = when (s.kind) {
+            "workout" -> Library.workout(s.ref)?.name(ctx)
+            "breathing" -> Library.breathingPattern(s.ref)?.name(ctx)
+            else -> null
+        } ?: s.ref
+        Done(s.time, name, ctx.getString(R.string.minutes_n, maxOf(1, s.seconds / 60)), false, s.kind == "breathing")
+    }
+    val watch = db.recentWorkouts(15).map { w ->
+        Done(w.start, dev.wristlink.WatchSetup.sportName(ctx, w.sport), listOfNotNull(
+            ctx.getString(R.string.minutes_n, w.seconds / 60),
+            w.distanceM.takeIf { it > 0 }?.let { "%.2f km".format(it / 1000.0) },
+            w.steps.takeIf { it > 0 }?.let { ctx.getString(R.string.steps_n, "%,d".format(it)) },
+            w.kcal.takeIf { it > 0 }?.let { "$it kcal" },
+            w.avgHr.takeIf { it > 0 }?.let { ctx.getString(R.string.watch_workout_hr, it, w.maxHr) },
+        ).joinToString(" · "), true, false)
+    }
+    return (phone + watch).sortedByDescending { it.time }.take(15)
+}
+
+/** "Done recently": what you finished, newest first, so past workouts are easy to find. */
 @Composable
-private fun WatchWorkoutRow(w: dev.wristlink.health.WatchWorkouts.Workout) {
-    val ctx = LocalContext.current
-    val date = java.time.Instant.ofEpochSecond(w.start).atZone(ZoneId.systemDefault())
-        .format(java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT))
+private fun DoneCard(list: List<Done>) {
+    val fmt = remember { java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT) }
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(dev.wristlink.WatchSetup.sportName(ctx, w.sport), style = MaterialTheme.typography.titleMedium)
-            Text(date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(listOfNotNull(
-                stringResource(R.string.minutes_n, w.seconds / 60),
-                w.distanceM.takeIf { it > 0 }?.let { "%.2f km".format(it / 1000.0) },
-                w.steps.takeIf { it > 0 }?.let { stringResource(R.string.steps_n, "%,d".format(it)) },
-                w.kcal.takeIf { it > 0 }?.let { "$it kcal" },
-                w.avgHr.takeIf { it > 0 }?.let { stringResource(R.string.watch_workout_hr, it, w.maxHr) },
-            ).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+        Column(Modifier.padding(vertical = 8.dp)) {
+            Text(stringResource(R.string.done_title), style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+            if (list.isEmpty()) Text(stringResource(R.string.done_empty), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+            list.forEachIndexed { i, d ->
+                if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                val date = java.time.Instant.ofEpochSecond(d.time).atZone(ZoneId.systemDefault()).format(fmt)
+                ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    leadingContent = {
+                        Icon(painterResource(when { d.fromWatch -> R.drawable.ic_watch; d.breathing -> R.drawable.ic_air; else -> R.drawable.ic_fitness }),
+                            null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    },
+                    headlineContent = { Text(d.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = {
+                        Text(listOf(date, d.detail).filter { it.isNotEmpty() }.joinToString(" · ") +
+                            if (d.fromWatch) " · " + stringResource(R.string.done_on_watch) else "")
+                    },
+                )
+            }
         }
     }
 }
@@ -312,13 +349,14 @@ fun WeekCard(week: ExerciseWeek?, goal: Int, onClick: (() -> Unit)? = null) {
 private fun WorkoutCard(w: Library.Workout, onClick: () -> Unit) {
     val ctx = LocalContext.current
     val colors = Gradients.forCategory(w.category)
-    GradientCard(colors, onClick, Modifier.fillMaxWidth().height(132.dp)) {
-        Row(Modifier.fillMaxSize().padding(start = 18.dp, top = 14.dp, bottom = 14.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    GradientCard(colors, onClick, Modifier.fillMaxWidth().heightIn(min = 132.dp)) {
+        // No fixed height: with a large font the text needs more room (it was cut off).
+        Row(Modifier.fillMaxWidth().padding(start = 18.dp, top = 14.dp, bottom = 14.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(categoryName(ctx, w.category).uppercase(), style = MaterialTheme.typography.labelSmall, color = OnGradient.text)
-                Text(w.name(ctx), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1)
-                Text(w.about(ctx), style = MaterialTheme.typography.bodySmall, color = OnGradient.text, maxLines = 2)
-                Spacer(Modifier.weight(1f))
+                Text(w.name(ctx), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(w.about(ctx), style = MaterialTheme.typography.bodySmall, color = OnGradient.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.workout_meta, (w.totalSeconds + 59) / 60, w.items.size * w.rounds),
                     style = MaterialTheme.typography.labelMedium, color = Color.White,

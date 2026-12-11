@@ -116,25 +116,26 @@ val Ink = Color(0xFF1B1F2A)
 
 /**
  * Two- or three-stop gradients for the filled cards, with white text on top.
- * Every stop passes 4.5:1 contrast against white (checked 10 Dec 2026), so keep new stops at least this deep.
+ * Brighter on Ven’s request (11 Dec 2026): every stop keeps at least 3:1 against white (the large-text minimum),
+ * and the dark end reaches 4.5:1. Don’t add a stop lighter than 3:1.
  */
 object Gradients {
-    val activity = listOf(Color(0xFFC2410C), Color(0xFFBE123C), Color(0xFF9F1239))
-    val heart = listOf(Color(0xFFD61F45), Color(0xFFBE123C))
-    val sleep = listOf(Color(0xFF6D4FE8), Color(0xFF4F35C2))
-    val spo2 = listOf(Color(0xFF0277BD), Color(0xFF1D4ED8))
-    val stress = listOf(Color(0xFFB45309), Color(0xFF9A3412))
-    val hrv = listOf(Color(0xFF0F766E), Color(0xFF115E59))
-    val breathing = listOf(Color(0xFF0E7490), Color(0xFF155E75))
-    val noise = listOf(Color(0xFF4D7C0F), Color(0xFF3F6212))
-    val watch = listOf(Color(0xFF2563EB), Color(0xFF1E40AF))
-    val exercise = listOf(Color(0xFFC81E6A), Color(0xFF9D174D))
-    val quick = listOf(Color(0xFFC2410C), Color(0xFF9A3412))
-    val cardio = listOf(Color(0xFFD61F45), Color(0xFF9F1239))
-    val strength = listOf(Color(0xFF6A4FE0), Color(0xFF4A2FD0))
-    val stretch = listOf(Color(0xFF0F766E), Color(0xFF115E59))
+    val activity = listOf(Color(0xFFEA580C), Color(0xFFE11D48), Color(0xFFBE123C))
+    val heart = listOf(Color(0xFFF43F5E), Color(0xFFE11D48))
+    val sleep = listOf(Color(0xFF8468F7), Color(0xFF6D4FE8))
+    val spo2 = listOf(Color(0xFF0B97D6), Color(0xFF2563EB))
+    val stress = listOf(Color(0xFFD97706), Color(0xFFC2410C))
+    val hrv = listOf(Color(0xFF0D9488), Color(0xFF0F766E))
+    val breathing = listOf(Color(0xFF0891B2), Color(0xFF0E7490))
+    val noise = listOf(Color(0xFF65A30D), Color(0xFF4D7C0F))
+    val watch = listOf(Color(0xFF3B82F6), Color(0xFF2563EB))
+    val exercise = listOf(Color(0xFFEC4899), Color(0xFFDB2777))
+    val quick = listOf(Color(0xFFEA580C), Color(0xFFC2410C))
+    val cardio = listOf(Color(0xFFF43F5E), Color(0xFFE11D48))
+    val strength = listOf(Color(0xFF8270F5), Color(0xFF5B3FD6))
+    val stretch = listOf(Color(0xFF0D9488), Color(0xFF0F766E))
     /** Breathing exercises: their cards and the breathing player. */
-    val breathe = listOf(Color(0xFF0E7490), Color(0xFF1D4ED8), Color(0xFF4F35C2))
+    val breathe = listOf(Color(0xFF0891B2), Color(0xFF2563EB), Color(0xFF6D4FE8))
 
     /** Gradient for an exercise or workout category. */
     fun forCategory(cat: String) = when (cat) {

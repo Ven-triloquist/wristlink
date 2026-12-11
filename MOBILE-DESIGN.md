@@ -16,7 +16,7 @@ back: system back = top-bar back; back on a tab goes to Today first.
 ## Tokens (ui/Theme.kt)
 - Accent: Brand blue 2F6FED light / 8FB1FF dark. Neutrals: cool blue-greys.
 - Gradients (white text on top): one per measurement or exercise category, plus Watch (brand blue) and breathe.
-  **Every stop must pass 4.5:1 against white.** Check new stops before adding them.
+  **Every stop keeps at least 3:1 against white, the dark end 4.5:1** (Ven wanted them brighter than full 4.5:1). Check new stops before adding them.
 - Text on a gradient: OnGradient.text (fully white, never dimmed). Chips behind text: OnGradient.chip (black 16%).
 - MetricColors: one colour per measurement for charts and icons on plain surfaces.
 - StatusColors good / warn / bad; goodOnGradient / warnOnGradient for dots and rings on a card.
@@ -26,3 +26,4 @@ back: system back = top-bar back; back on a tab goes to Today first.
 ## Decisions and exceptions
 - 2026-12-10: gradients deepened so white text is readable (stress was 1.6:1). Watch card moved off violet to brand blue, Exercise to pink, so violet only means sleep (and the strength category).
 - 2026-12-10: settings rows use plain grey icons; a row keeps a measurement colour only when it is about that measurement.
+- 2026-12-11: Ven found 0.17.4 too dark; light ends brightened to 3:1+ (large-text level). Workout cards use heightIn so large fonts fit. Exercise gets a "Done recently" list (phone sessions + watch workouts).
