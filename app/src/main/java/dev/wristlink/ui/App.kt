@@ -1,10 +1,13 @@
 package dev.wristlink.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -12,8 +15,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,8 +28,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.wristlink.Prefs
 import dev.wristlink.R
+import dev.wristlink.Updater
 import dev.wristlink.WatchLink
 import dev.wristlink.exercise.Library
 import dev.wristlink.health.HealthSync
@@ -32,7 +40,7 @@ import dev.wristlink.health.HealthSync
 enum class Tab { TODAY, EXERCISE, WATCH, SETTINGS }
 
 @Composable
-fun WristLinkApp(resumeTick: Int) {
+fun WristLinkApp(resumeTick: Int, openUpdates: Int) {
     // Redraw whenever the watch link reports a change (state, battery, log line) or a sync finishes.
     var linkTick by remember { mutableIntStateOf(0) }
     DisposableEffect(Unit) {
@@ -59,6 +67,12 @@ fun WristLinkApp(resumeTick: Int) {
     fun back() { stackText = stack.dropLast(1).joinToString("|"); changed() }
     BackHandler(enabled = stack.isNotEmpty() || tab != Tab.TODAY) {
         if (stack.isNotEmpty()) back() else tab = Tab.TODAY
+    }
+
+    // The update notification was tapped: straight to Settings → Updates.
+    var scrollToUpdates by remember { mutableStateOf(false) }
+    LaunchedEffect(openUpdates) {
+        if (openUpdates > 0) { stackText = ""; tab = Tab.SETTINGS; scrollToUpdates = true }
     }
 
     val route = stack.lastOrNull()
@@ -113,10 +127,52 @@ fun WristLinkApp(resumeTick: Int) {
                     onOpenExercise = { tab = Tab.EXERCISE }, onOpenSettings = { tab = Tab.SETTINGS })
                 Tab.EXERCISE -> ExerciseTab(refresh, m, onOpen = ::open)
                 Tab.WATCH -> WatchTab(refresh, changed, m, onOpenApps = { open("apps") }, onOpen = { open(it) })
-                Tab.SETTINGS -> SettingsTab(refresh, changed, m, onOpenAdvanced = { open("advanced") })
+                Tab.SETTINGS -> SettingsTab(refresh, changed, m, onOpenAdvanced = { open("advanced") },
+                    scrollToUpdates = scrollToUpdates, onScrolled = { scrollToUpdates = false })
             }
         }
     }
+
+    // Pop-up once per new version, on the tabs only (not over a workout), and not when the notification opened the app.
+    val update = Updater.state.value
+    var promptedFor by rememberSaveable { mutableStateOf("") }
+    if (update is Updater.State.Available && stack.isEmpty() && openUpdates == 0 &&
+        promptedFor != update.release.version && Prefs.updateDismissed(ctx) != update.release.version
+    ) {
+        val rel = update.release
+        LaunchedEffect(rel.version) { Updater.markPrompted(ctx, rel.version) }
+        UpdateDialog(
+            rel,
+            onUpdate = {
+                promptedFor = rel.version
+                if (ctx.packageManager.canRequestPackageInstalls()) Updater.update(ctx, rel)
+                else { tab = Tab.SETTINGS; scrollToUpdates = true } // the Updates card explains the one-time permission
+            },
+            onLater = { promptedFor = rel.version; Prefs.setUpdateDismissed(ctx, rel.version) },
+            onClose = { promptedFor = rel.version },
+        )
+    }
+}
+
+@Composable
+private fun UpdateDialog(rel: Updater.Release, onUpdate: () -> Unit, onLater: () -> Unit, onClose: () -> Unit) {
+    val notes = rel.notes.lines().map { it.trim().removePrefix("-").trim().replace("**", "") }
+        .filter { it.isNotBlank() }.take(3)
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.update_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.update_dialog_text, rel.version))
+                notes.forEach {
+                    Text("• " + it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 3, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onUpdate) { Text(stringResource(R.string.update_now)) } },
+        dismissButton = { TextButton(onClick = onLater) { Text(stringResource(R.string.update_later)) } },
+    )
 }
 
 @Composable

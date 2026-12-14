@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0
+- **Update notification**: every few hours WristLink quietly checks GitHub, and when a new version is out you get one notification per version. Tap it to go straight to Settings → Updates. The Updates channel can be switched off in Android's notification settings
+- **Update pop-up**: when you open WristLink and a new version is waiting, a pop-up offers Update now or Later. Later keeps it quiet until the next version; the Today banner and the Settings card stay
+
 ## 0.18.0
 - **Updates from inside the app**: Settings → Updates checks GitHub for a new WristLink, downloads it, lets Android install it over this version and then deletes the download, so nothing piles up in Downloads. The first time, Android asks once to allow installs from WristLink. When a new version is out, a banner on Today takes you there
 - **Finds your watch by name**: WristLink now looks for the paired AR-01 watch by its name and remembers it on this phone, instead of using an address written into the app. Nothing changes for you; if no AR-01 is paired, the log says so

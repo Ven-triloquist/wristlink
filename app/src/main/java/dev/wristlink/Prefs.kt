@@ -181,6 +181,13 @@ object Prefs {
     /** Weekly exercise goal in minutes (WHO: 150 minutes of moderate activity). */
     fun exerciseGoal(c: Context) = sp(c).getInt("exerciseGoal", 150)
 
+    /** Update version a notification (or the in-app pop-up) was already shown for; one prompt per version. */
+    fun updateNotified(c: Context): String = sp(c).getString("updateNotified", "") ?: ""
+    fun setUpdateNotified(c: Context, v: String) = sp(c).edit().putString("updateNotified", v).apply()
+    /** Update version the user answered Later to: no pop-up or notification until a newer one. */
+    fun updateDismissed(c: Context): String = sp(c).getString("updateDismissed", "") ?: ""
+    fun setUpdateDismissed(c: Context, v: String) = sp(c).edit().putString("updateDismissed", v).apply()
+
     /** Bluetooth address of the paired watch, remembered after it was first found by name. */
     fun watchAddress(c: Context): String = sp(c).getString("watchAddress", "") ?: ""
     fun setWatchAddress(c: Context, v: String) = sp(c).edit().putString("watchAddress", v).apply()

@@ -149,6 +149,10 @@
     <string name="allow_installs">Android heeft één keer je toestemming nodig: zet op het volgende scherm “Toestaan van deze bron” aan, kom terug en tik op Nu bijwerken.</string>
     <string name="allow_installs_button">Updates toestaan</string>
     <string name="open_github">Releaseopmerkingen op GitHub</string>
+    <string name="channel_updates">Updates</string>
+    <string name="update_dialog_title">Update beschikbaar</string>
+    <string name="update_dialog_text">Versie %1$s staat klaar om te installeren.</string>
+    <string name="update_later">Later</string>
     <string name="update_banner">WristLink %1$s is beschikbaar. Tik om bij te werken.</string>
     <string name="section_more">Meer</string>
     <string name="advanced">Geavanceerd</string>

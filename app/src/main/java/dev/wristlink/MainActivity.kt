@@ -1,5 +1,6 @@
 package dev.wristlink
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,18 +14,36 @@ class MainActivity : ComponentActivity() {
     /** Bumped on every resume, so permission/access changes made in Settings show up right away. */
     private val resumeTick = mutableIntStateOf(0)
 
+    /** Bumped when the update notification opened the app: show Settings → Updates. */
+    private val openUpdates = mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WatchLink.init(this)
         // Delete a leftover update APK (unless one is being installed right now), and check GitHub at most every 12 h.
         if (Updater.state.value !is Updater.State.Downloading && Updater.state.value != Updater.State.Installing) Updater.cleanup(this)
         Updater.checkNowAndThen(this)
+        Updater.schedule(this)
+        if (savedInstanceState == null) handleOpen(intent)
         enableEdgeToEdge()
         setContent {
             WristLinkTheme {
-                WristLinkApp(resumeTick.intValue)
+                WristLinkApp(resumeTick.intValue, openUpdates.intValue)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOpen(intent)
+    }
+
+    private fun handleOpen(intent: Intent?) {
+        if (intent == null || intent.getStringExtra(Updater.EXTRA_OPEN) != Updater.OPEN_UPDATES) return
+        intent.removeExtra(Updater.EXTRA_OPEN)
+        openUpdates.intValue++
+        Updater.check(this) // fresh answer from GitHub for the Updates card
     }
 
     override fun onResume() {

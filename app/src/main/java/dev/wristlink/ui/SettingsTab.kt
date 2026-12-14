@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -44,6 +45,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -71,10 +73,16 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
+/** Position of the Updates card in the Settings list, for opening it from the update notification. */
+private const val UPDATES_ITEM = 4
+
 private enum class Dialog { NONE, GOAL, SYNC, MOVE, DRINK, LANGUAGE, HR_HIGH, HR_LOW, SPO2_LOW, STRESS_HIGH, BUTTON }
 
 @Composable
-fun SettingsTab(refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenAdvanced: () -> Unit) {
+fun SettingsTab(
+    refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenAdvanced: () -> Unit,
+    scrollToUpdates: Boolean = false, onScrolled: () -> Unit = {},
+) {
     val ctx = LocalContext.current
     var dialog by remember { mutableStateOf(Dialog.NONE) }
     val version = remember {
@@ -89,8 +97,14 @@ fun SettingsTab(refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenAdv
         if (r[Manifest.permission.ACCESS_FINE_LOCATION] == true) backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
     }
 
+    val list = rememberLazyListState()
+    LaunchedEffect(scrollToUpdates) {
+        if (scrollToUpdates) { list.animateScrollToItem(UPDATES_ITEM); onScrolled() }
+    }
+
     LazyColumn(
         modifier,
+        state = list,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -160,7 +174,7 @@ fun SettingsTab(refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenAdv
             }
         }
 
-        // ---- updates ----
+        // ---- updates ---- (item UPDATES_ITEM: title, health, reminders, alerts, updates)
         item {
             Card(Modifier.fillMaxWidth()) {
                 SectionTitle(stringResource(R.string.updates))
