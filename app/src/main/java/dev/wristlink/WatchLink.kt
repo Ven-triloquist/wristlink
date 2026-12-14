@@ -185,10 +185,18 @@ object WatchLink {
             if (keepConnected) scheduleRetry()
             return@post
         }
+        // The watch is found by name among the paired devices; its address is remembered on this phone only.
         val bonded = adapter.bondedDevices ?: emptySet()
-        val device = bonded.firstOrNull { it.address.equals(Ido.DEFAULT_ADDRESS, true) }
+        val saved = Prefs.watchAddress(app)
+        val device = bonded.firstOrNull { saved.isNotEmpty() && it.address.equals(saved, true) }
             ?: bonded.firstOrNull { it.name?.contains(Ido.DEVICE_NAME, true) == true }
-            ?: adapter.getRemoteDevice(Ido.DEFAULT_ADDRESS)
+            ?: saved.takeIf { android.bluetooth.BluetoothAdapter.checkBluetoothAddress(it) }?.let { adapter.getRemoteDevice(it) }
+        if (device == null) {
+            log("No ${Ido.DEVICE_NAME} watch is paired. Pair it in the phone's Bluetooth settings first.")
+            if (keepConnected) scheduleRetry()
+            return@post
+        }
+        if (!device.address.equals(saved, true)) Prefs.setWatchAddress(app, device.address)
         updateState(State.CONNECTING)
         conn = WatchConnection(app, ::log, ::onReady, ::onClosed, ::onValue)
             .also { it.connect(device, autoConnect = reconnecting) }

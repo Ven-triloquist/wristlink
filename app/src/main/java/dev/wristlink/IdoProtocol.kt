@@ -24,7 +24,6 @@ object Ido {
     /** Notify channels the official app subscribes to right after connecting. */
     val NOTIFY_CHANNELS = listOf(NOTIFY, BULK_NOTIFY, EXTRA_NOTIFY)
 
-    const val DEFAULT_ADDRESS = "00:00:00:00:00:00"
     const val DEVICE_NAME = "AR-01"
 
     // ---- Query commands (read-only) ----

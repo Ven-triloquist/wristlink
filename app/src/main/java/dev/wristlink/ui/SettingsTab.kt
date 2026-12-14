@@ -74,7 +74,7 @@ import kotlin.math.roundToInt
 private enum class Dialog { NONE, GOAL, SYNC, MOVE, DRINK, LANGUAGE, HR_HIGH, HR_LOW, SPO2_LOW, STRESS_HIGH, BUTTON }
 
 @Composable
-fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenAdvanced: () -> Unit) {
+fun SettingsTab(refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenAdvanced: () -> Unit) {
     val ctx = LocalContext.current
     var dialog by remember { mutableStateOf(Dialog.NONE) }
     val version = remember {
@@ -157,6 +157,14 @@ fun SettingsTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 4.dp),
                 )
+            }
+        }
+
+        // ---- updates ----
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                SectionTitle(stringResource(R.string.updates))
+                UpdateSection(version, refresh)
             }
         }
 

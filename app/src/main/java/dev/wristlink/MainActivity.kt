@@ -16,6 +16,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WatchLink.init(this)
+        // Delete a leftover update APK (unless one is being installed right now), and check GitHub at most every 12 h.
+        if (Updater.state.value !is Updater.State.Downloading && Updater.state.value != Updater.State.Installing) Updater.cleanup(this)
+        Updater.checkNowAndThen(this)
         enableEdgeToEdge()
         setContent {
             WristLinkTheme {

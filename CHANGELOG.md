@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0
+- **Updates from inside the app**: Settings → Updates checks GitHub for a new WristLink, downloads it, lets Android install it over this version and then deletes the download, so nothing piles up in Downloads. The first time, Android asks once to allow installs from WristLink. When a new version is out, a banner on Today takes you there
+- **Finds your watch by name**: WristLink now looks for the paired AR-01 watch by its name and remembers it on this phone, instead of using an address written into the app. Nothing changes for you; if no AR-01 is paired, the log says so
+
 ## 0.17.5
 - **Brighter colours** on all tiles and cards. They stay dark enough that the big numbers and titles are clearly readable (at least 3:1 against white, the minimum for large text); the darker end of each tile is as deep as in 0.17.4
 - **Exercise: text no longer cut off**: workout and breathing cards now grow with their text, so the "4 min · 6 exercises" line shows in full with a large font

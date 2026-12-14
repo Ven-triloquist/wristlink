@@ -136,6 +136,8 @@ object Gradients {
     val stretch = listOf(Color(0xFF0D9488), Color(0xFF0F766E))
     /** Breathing exercises: their cards and the breathing player. */
     val breathe = listOf(Color(0xFF0891B2), Color(0xFF2563EB), Color(0xFF6D4FE8))
+    /** A new WristLink version: the Settings update card and the Today banner. */
+    val update = listOf(Color(0xFF0D9488), Color(0xFF2563EB))
 
     /** Gradient for an exercise or workout category. */
     fun forCategory(cat: String) = when (cat) {

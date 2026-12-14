@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.wristlink.Prefs
 import dev.wristlink.R
+import dev.wristlink.Updater
 import dev.wristlink.WatchLink
 import dev.wristlink.health.HealthSync
 import kotlinx.coroutines.Dispatchers
@@ -114,7 +115,10 @@ private fun rows(slots: List<CardSlot>): List<List<CardSlot>> {
 
 /** Dashboard: cards the user can reorder, resize (half/full width) and hide. */
 @Composable
-fun TodayTab(refresh: Int, modifier: Modifier, onOpenMetric: (Metric) -> Unit, onOpenWatch: () -> Unit, onOpenExercise: () -> Unit) {
+fun TodayTab(
+    refresh: Int, modifier: Modifier, onOpenMetric: (Metric) -> Unit, onOpenWatch: () -> Unit, onOpenExercise: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     val ctx = LocalContext.current
     var d by remember { mutableStateOf<DayHealth?>(null) }
     var week by remember { mutableStateOf<ExerciseWeek?>(null) }
@@ -124,6 +128,7 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenMetric: (Metric) -> Unit, o
         week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) }
     }
     val connected = WatchLink.state == WatchLink.State.CONNECTED
+    val update = Updater.state.value
     val goal = Prefs.stepGoal(ctx)
     val layout = parseLayout(Prefs.todayLayout(ctx))
     fun save(l: List<CardSlot>) = Prefs.setTodayLayout(ctx, layoutString(l))
@@ -178,6 +183,21 @@ fun TodayTab(refresh: Int, modifier: Modifier, onOpenMetric: (Metric) -> Unit, o
                 Text(stringResource(R.string.customize_hint), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = { Prefs.setTodayLayout(ctx, "") }) { Text(stringResource(R.string.reset_layout)) }
+            }
+        }
+
+        if (update is Updater.State.Available && !editing) item {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                    .background(Brush.linearGradient(Gradients.update))
+                    .clickable(onClick = onOpenSettings).padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Refresh, null, Modifier.size(28.dp), tint = OnGradient.text)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.update_banner, update.release.version), style = MaterialTheme.typography.titleMedium,
+                    color = OnGradient.text, modifier = Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = OnGradient.text)
             }
         }
 
