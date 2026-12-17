@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.19.1
+- **Test: workouts and sleep from the watch**: the watch has never handed over a recorded workout or a night’s sleep, though it did record your walks. WristLink now asks for both the same way as for steps and heart rate, and if that still gives nothing, once more the old way. The log says which way brought records ("type 04 with flag 1: 1 record(s)"). Walks still stored on the watch should show up under Exercise → Done recently
+
 ## 0.19.0
 - **Update notification**: every few hours WristLink quietly checks GitHub, and when a new version is out you get one notification per version. Tap it to go straight to Settings → Updates. The Updates channel can be switched off in Android's notification settings
 - **Update pop-up**: when you open WristLink and a new version is waiting, a pop-up offers Update now or Later. Later keeps it quiet until the next version; the Today banner and the Settings card stay

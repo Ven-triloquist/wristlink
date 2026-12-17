@@ -26,7 +26,19 @@ object HealthSync {
     /** Order and flags as used by the official app. Types without an offset use flag 0. */
     private val ORDER = listOf(0x01, 0x02, 0x04, 0x06, 0x07, 0x08, 0x09, 0x0D, 0x0E, 0x0F, 0x10, 0x03)
     private val NO_OFFSET = setOf(0x04, 0x06, 0x07, 0x0D)
-    private val WITH_OFFSET = ORDER.filter { it !in NO_OFFSET }
+    /**
+     * Workouts (04) and sleep (07) never came back when asked with flag 0 and left out of the
+     * 0x0005 list, though the watch did record walks (Ven, 16 Dec). Now they are listed in 0x0005
+     * (offset 0) and asked with flag 1 like the other types; if that gives nothing, once more with
+     * flag 0. The log says which way returned records.
+     */
+    private val TRY_BOTH = setOf(0x04, 0x07)
+    private val FLAG0_ONLY = NO_OFFSET - TRY_BOTH
+    private val SUMMARY = ORDER.filter { it !in FLAG0_ONLY }
+    /** Flag used for the current type's "today" request, items seen for it, and whether flag 0 was tried. */
+    private var flagNow = 1
+    private var gotItems = 0
+    private var triedFlag0 = false
     /** Types whose replies only make sense from midnight on (no start time in the reply). */
     private val FULL_DAY = setOf(HealthParser.NOISE)
 
@@ -72,7 +84,7 @@ object HealthSync {
         WatchLink.log("Health sync started")
         // 32 slots of (type, offset u32); unused slots stay zero.
         val summary = ByteArray(160)
-        WITH_OFFSET.forEachIndexed { i, t ->
+        SUMMARY.forEachIndexed { i, t ->
             val o = offset(t)
             summary[5 * i] = t.toByte()
             summary[5 * i + 1] = (o and 0xFF).toByte()
@@ -97,6 +109,13 @@ object HealthSync {
         main.removeCallbacks(settle)
         val more = p.size >= 6 && p[1].toInt() and 0xFF == current && p.last() == 1.toByte()
         when {
+            !more && current in TRY_BOTH && !history && gotItems == 0 && !triedFlag0 -> {
+                triedFlag0 = true
+                flagNow = 0
+                WatchLink.log("Health sync: type %02x gave nothing with flag 1, asking with flag 0".format(current))
+                WatchLink.sendV3(CMD_DATA, byteArrayOf(0, current.toByte(), 0, 0, 0), "health %02x flag 0".format(current))
+                armTimeout()
+            }
             !more -> next()
             historyDays >= MAX_HISTORY_DAYS -> {
                 WatchLink.log("Health sync: type %02x still has older days after $historyDays, next sync continues".format(current))
@@ -121,12 +140,20 @@ object HealthSync {
         val t = queue.removeFirstOrNull() ?: return finish()
         current = t
         requestedOffset = offset(t)
-        val flag = if (t in NO_OFFSET) 0 else 1
+        val flag = if (t in FLAG0_ONLY) 0 else 1
+        flagNow = flag
+        gotItems = 0
+        triedFlag0 = false
         WatchLink.sendV3(CMD_DATA, byteArrayOf(0, t.toByte(), flag.toByte(), (requestedOffset and 0xFF).toByte(), (requestedOffset shr 8).toByte()), "health %02x".format(t))
         armTimeout()
     }
 
     private fun onData(p: ByteArray) {
+        if (current in TRY_BOTH && p.size >= 7 && p[1].toInt() and 0xFF == current) {
+            val n = (p[5].toInt() and 0xFF) or ((p[6].toInt() and 0xFF) shl 8)
+            gotItems += n
+            WatchLink.log("Health sync: type %02x with flag %d: %d record(s)%s".format(current, flagNow, n, if (history) ", older day" else ""))
+        }
         if (current == WatchWorkouts.TYPE) return onWorkout(p)
         val r = HealthParser.parse(p)
         if (r != null && r.type == current) {
@@ -164,7 +191,7 @@ object HealthSync {
 
     private val settle = Runnable {
         val t = current
-        val flag = if (history || t in NO_OFFSET) 0 else 1
+        val flag = if (history) 0 else flagNow
         WatchLink.sendV3(CMD_DATA, byteArrayOf(1, t.toByte(), flag.toByte(), 0, 0), "health %02x done".format(t))
     }
 
