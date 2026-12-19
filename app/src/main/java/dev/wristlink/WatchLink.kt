@@ -353,6 +353,8 @@ object WatchLink {
         conn?.send(Ido.workoutStartReply(w.operate), "workout start OK")
         if (workoutSince == null) {
             workoutSince = SystemClock.elapsedRealtime()
+            sentM = 0
+            phoneBase = null
             log("Watch: workout started (type %d, operate %d)".format(w.sport, w.operate))
         }
         val key = "%d %d %d %d".format(w.day, w.hour, w.minute, w.operate)
@@ -362,11 +364,29 @@ object WatchLink {
         }
     }
 
-    /** Every few seconds during a workout: answer with the phone's GPS distance, or the watch's own. */
+    /** Distance last sent to the watch in this workout; it never goes down. */
+    private var sentM = 0
+    /** Distance already sent when the phone got its first GPS fix; the phone's distance adds to it. */
+    private var phoneBase: Int? = null
+
+    /**
+     * Every 16 s during a workout: answer with the phone's GPS distance, or the watch's own until the
+     * phone has a fix. The phone's distance continues from what was sent before the fix: dropping
+     * back to 0 m (the phone starts counting at its first fix, 40-60 s in) made the watch show
+     * "GPS lost" (Ven, 19 Dec 2026).
+     */
     private fun onWorkoutProgress(v: ByteArray) {
         val watchM = Ido.workoutProgressDistance(v)
         val phoneM = WorkoutGps.distanceIfRecording()
-        conn?.send(Ido.workoutProgressReply(phoneM ?: watchM), "workout distance", quiet = true)
+        val m = if (phoneM == null) watchM else {
+            val base = phoneBase ?: (sentM - phoneM).coerceAtLeast(0).also {
+                phoneBase = it
+                log("Phone GPS: first fix, sending the phone's distance from %d m on (watch had %d m)".format(it, watchM))
+            }
+            base + phoneM
+        }
+        sentM = maxOf(sentM, m)
+        conn?.send(Ido.workoutProgressReply(sentM), "workout distance", quiet = true)
     }
 
     private fun onWorkoutEnd() {

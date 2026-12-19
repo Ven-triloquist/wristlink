@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.2
+- **Watch workouts are read now**: your walk on 19 Dec did come through from the watch, but in a layout WristLink couldn’t read yet, so it was skipped. From your next walk on, steps, time, calories, distance and heart rate show under Exercise → Done recently. The route from the phone’s GPS was saved as before, under Outdoor walks
+- **GPS stays connected on the watch**: about a minute into a walk the watch said GPS was lost. When the phone found its GPS position, WristLink sent the watch 0 m, so the distance went backwards. The phone’s distance now carries on from where the watch was, and never goes down
+
 ## 0.19.1
 - **Test: workouts and sleep from the watch**: the watch has never handed over a recorded workout or a night’s sleep, though it did record your walks. WristLink now asks for both the same way as for steps and heart rate, and if that still gives nothing, once more the old way. The log says which way brought records ("type 04 with flag 1: 1 record(s)"). Walks still stored on the watch should show up under Exercise → Done recently
 
