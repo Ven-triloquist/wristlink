@@ -151,8 +151,11 @@ object HealthSync {
     private fun onData(p: ByteArray) {
         if (current in TRY_BOTH && p.size >= 7 && p[1].toInt() and 0xFF == current) {
             val n = (p[5].toInt() and 0xFF) or ((p[6].toInt() and 0xFF) shl 8)
-            gotItems += n
-            WatchLink.log("Health sync: type %02x with flag %d: %d record(s)%s".format(current, flagNow, n, if (history) ", older day" else ""))
+            // Workouts come with a count of 0 and the data length in bytes 9-12 instead.
+            val bytes = if (p.size >= 13) (p[9].toInt() and 0xFF) or ((p[10].toInt() and 0xFF) shl 8) or
+                ((p[11].toInt() and 0xFF) shl 16) or ((p[12].toInt() and 0xFF) shl 24) else 0
+            gotItems += maxOf(n, if (bytes > 0) 1 else 0)
+            WatchLink.log("Health sync: type %02x with flag %d: %d record(s), %d bytes%s".format(current, flagNow, n, bytes, if (history) ", older day" else ""))
         }
         if (current == WatchWorkouts.TYPE) return onWorkout(p)
         val r = HealthParser.parse(p)

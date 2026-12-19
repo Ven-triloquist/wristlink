@@ -26,6 +26,7 @@ object WatchWorkouts {
         val headSize = u16(p, 7)
         val h = 14
         if (headSize < 76 || p.size < h + 76) return null
+        if (u8(p, h) == 0x20) return parseV20(p, h, headSize)
         if (u8(p, h) != 0x00) return null // other record versions: not decoded yet (logged by the caller)
         val year = u16(p, h + 5); val month = u8(p, h + 7); val day = u8(p, h + 8)
         if (year == 0 || month == 0 || day == 0) return null
@@ -42,6 +43,30 @@ object WatchWorkouts {
             start = start, sport = u8(p, h + 23),
             steps = field(0, 18), seconds = field(18, 20), kcal = field(38, 18), distanceM = field(56, 18),
             avgHr = u8(p, h + 38), maxHr = u8(p, h + 39), hr = hr,
+        )
+    }
+
+    private fun u32(p: ByteArray, i: Int) = u16(p, i) or (u16(p, i + 2) shl 16)
+
+    /**
+     * Record version 0x20, as the Fitpolo AR-01 sends it (decoded from Ven's walk of 19 Dec 2026,
+     * which the watch reported as 2049 steps, 1546 s, 85 kcal, 1419 m, HR 104/119): a 112-byte head
+     * with plain little-endian fields, then 4 bytes and one heart-rate sample per 5 s.
+     */
+    private fun parseV20(p: ByteArray, h: Int, headSize: Int): Workout? {
+        if (headSize < 112 || p.size < h + 112) return null
+        val year = u16(p, h + 1); val month = u8(p, h + 3); val day = u8(p, h + 4)
+        if (year == 0 || month == 0 || day == 0) return null
+        val start = try {
+            LocalDateTime.of(year, month, day, u8(p, h + 5), u8(p, h + 6), u8(p, h + 7)).atZone(ZoneId.systemDefault()).toEpochSecond()
+        } catch (e: Exception) { return null }
+        val hrCount = u16(p, h + 84)
+        val dataStart = h + headSize + 4
+        val hr = (0 until hrCount).mapNotNull { i -> p.getOrNull(dataStart + i)?.let { it.toInt() and 0xFF } }
+        return Workout(
+            start = start, sport = u8(p, h + 12),
+            steps = u32(p, h + 13), seconds = u32(p, h + 17), kcal = u32(p, h + 21), distanceM = u32(p, h + 25),
+            avgHr = u8(p, h + 29), maxHr = u8(p, h + 30), hr = hr,
         )
     }
 }
