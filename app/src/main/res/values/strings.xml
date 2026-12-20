@@ -551,4 +551,26 @@
     <string name="done_title">Done recently</string>
     <string name="done_empty">Nothing yet. Workouts and breathing sessions you finish show up here, and so do workouts your watch records.</string>
     <string name="done_on_watch">on the watch</string>
+    <string name="see_all">See all (%1$d)</string>
+    <string name="activities_title">All activities</string>
+    <string name="month_summary">Activities: %1$d · %2$s km</string>
+    <string name="route_picture">Route of the walk</string>
+    <string name="map_switch">Show streets</string>
+    <string name="map_switch_detail">Loads the map from OpenStreetMap, which then knows the area of your walk. Off unless you turn it on.</string>
+    <string name="map_failed">Couldn’t load the map. Check the internet connection.</string>
+    <string name="map_credit">Map © OpenStreetMap contributors</string>
+    <string name="share">Share</string>
+    <string name="stat_distance">Distance</string>
+    <string name="stat_duration">Time</string>
+    <string name="stat_pace">Average pace</string>
+    <string name="stat_steps">Steps</string>
+    <string name="stat_kcal">Calories</string>
+    <string name="stat_hr">Heart rate, average · highest</string>
+    <string name="pace_value">%1$d:%2$02d /km</string>
+    <string name="hr_value">%1$d · %2$d</string>
+    <string name="hr_chart_title">Heart rate</string>
+    <string name="hr_chart_detail">Lowest %1$d, highest %2$d beats per minute, measured by the watch</string>
+    <string name="source_both">Route from your phone’s GPS, the other numbers from your watch.</string>
+    <string name="source_phone">Route and distance from your phone’s GPS.</string>
+    <string name="source_watch">Recorded by your watch.</string>
 </resources>

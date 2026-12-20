@@ -3,13 +3,13 @@
 ## App Read
 APP READ: smartwatch companion for Ven, lively data-first language, the main screen answers "how did I sleep and how am I now" at a glance.
 dials: EXPRESSION 6 · MOTION 4 · DENSITY 5 (brand tiles and charts, plain motion, several metrics).
-network: local-first, offline N/A (only the optional weather fetch goes online).
+network: local-first, offline N/A (only the optional weather fetch and the optional street map go online).
 signature element: the gradient measurement tiles on Today; the battery ring on the Watch card.
 
 ## Nav Read (as built)
 destinations (4): Today · Exercise · Watch · Settings (NavigationBar).
 Settings as a tab breaks the skill's rule (gear in the top bar instead); keeping it until Ven decides.
-pushes: metric/{kind}, exercise/{id}, workout/{id}, apps, alarms, watch-health, watch-pages, watch-setup, watch-reminders, advanced.
+pushes: metric/{kind}, exercise/{id}, workout/{id}, activities, activity/{start}, apps, alarms, watch-health, watch-pages, watch-setup, watch-reminders, advanced.
 full screen: play/{id}, practice/{id}, breathe/{id} (close + back, stop confirm while running).
 back: system back = top-bar back; back on a tab goes to Today first.
 
@@ -27,3 +27,4 @@ back: system back = top-bar back; back on a tab goes to Today first.
 - 2026-12-10: gradients deepened so white text is readable (stress was 1.6:1). Watch card moved off violet to brand blue, Exercise to pink, so violet only means sleep (and the strength category).
 - 2026-12-10: settings rows use plain grey icons; a row keeps a measurement colour only when it is about that measurement.
 - 2026-12-11: Ven found 0.17.4 too dark; light ends brightened to 3:1+ (large-text level). Workout cards use heightIn so large fonts fit. Exercise gets a "Done recently" list (phone sessions + watch workouts).
+- 2026-12-19: Exercise shows the 3 newest activities with "See all" (activities, grouped by month) instead of every walk under each other. A GPS route and the watch workout of the same walk are one activity. Tapping one opens activity/{start}: route (street map from OpenStreetMap only when "Show streets" is on, off by default), stat tiles, heart-rate line, share as picture. Walks and watch workouts count toward the weekly exercise goal.

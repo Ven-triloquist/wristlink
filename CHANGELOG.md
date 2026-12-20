@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.0
+- **Tap a walk to see it**: the route big, with distance, time, average pace, steps, calories and heart rate (with a heart-rate line through the walk) when the watch recorded it too
+- **Street map, if you want it**: “Show streets” under the route puts it on an OpenStreetMap map with street names. It’s off until you turn it on, because the map pictures come from OpenStreetMap, which then knows the area of your walk
+- **Share**: the share button sends a picture of the route with the numbers to any app
+- **Tidier Exercise page**: Done recently shows the newest three, with “See all” for the rest, grouped by month. A walk recorded by both your phone and your watch is one entry, no longer two
+- **Walks count toward your weekly exercise**: walks and workouts on the watch now count toward the weekly minutes (a walk recorded twice counts once)
+
 ## 0.19.2
 - **Watch workouts are read now**: your walk on 19 Dec did come through from the watch, but in a layout WristLink couldn’t read yet, so it was skipped. From your next walk on, steps, time, calories, distance and heart rate show under Exercise → Done recently. The route from the phone’s GPS was saved as before, under Outdoor walks
 - **GPS stays connected on the watch**: about a minute into a walk the watch said GPS was lost. When the phone found its GPS position, WristLink sent the watch 0 m, so the distance went backwards. The phone’s distance now carries on from where the watch was, and never goes down

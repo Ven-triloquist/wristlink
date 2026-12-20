@@ -169,6 +169,12 @@ object Prefs {
     fun forwardCalls(c: Context) = sp(c).getBoolean("forwardCalls", false)
     fun setForwardCalls(c: Context, on: Boolean) = sp(c).edit().putBoolean("forwardCalls", on).apply()
 
+    // ---- walks ----
+
+    /** Street map under a walk's route (fetches OpenStreetMap tiles); off until Ven turns it on. */
+    fun mapOn(c: Context) = sp(c).getBoolean("mapOn", false)
+    fun setMapOn(c: Context, on: Boolean) = sp(c).edit().putBoolean("mapOn", on).apply()
+
     // ---- guided exercise cues ----
 
     fun cueVoice(c: Context) = sp(c).getBoolean("cueVoice", true)

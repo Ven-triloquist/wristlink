@@ -550,4 +550,26 @@
     <string name="done_title">Laatst gedaan</string>
     <string name="done_empty">Nog niets. Workouts en ademsessies die je afmaakt komen hier te staan, net als workouts die je horloge opneemt.</string>
     <string name="done_on_watch">op het horloge</string>
+    <string name="see_all">Alles bekijken (%1$d)</string>
+    <string name="activities_title">Alle activiteiten</string>
+    <string name="month_summary">Activiteiten: %1$d · %2$s km</string>
+    <string name="route_picture">Route van de wandeling</string>
+    <string name="map_switch">Straten tonen</string>
+    <string name="map_switch_detail">Laadt de kaart van OpenStreetMap; die weet dan in welke buurt je liep. Staat uit tot je het aanzet.</string>
+    <string name="map_failed">Kon de kaart niet laden. Controleer de internetverbinding.</string>
+    <string name="map_credit">Kaart © OpenStreetMap-bijdragers</string>
+    <string name="share">Delen</string>
+    <string name="stat_distance">Afstand</string>
+    <string name="stat_duration">Tijd</string>
+    <string name="stat_pace">Gemiddeld tempo</string>
+    <string name="stat_steps">Stappen</string>
+    <string name="stat_kcal">Calorieën</string>
+    <string name="stat_hr">Hartslag, gemiddeld · hoogste</string>
+    <string name="pace_value">%1$d:%2$02d /km</string>
+    <string name="hr_value">%1$d · %2$d</string>
+    <string name="hr_chart_title">Hartslag</string>
+    <string name="hr_chart_detail">Laagste %1$d, hoogste %2$d slagen per minuut, gemeten door het horloge</string>
+    <string name="source_both">Route van de gps van je telefoon, de andere getallen van je horloge.</string>
+    <string name="source_phone">Route en afstand van de gps van je telefoon.</string>
+    <string name="source_watch">Vastgelegd door je horloge.</string>
 </resources>

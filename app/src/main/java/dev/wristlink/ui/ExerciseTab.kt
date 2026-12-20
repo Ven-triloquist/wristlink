@@ -75,7 +75,7 @@ import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 
 
-/** Minutes of exercise this week (Monday to now) and today, from sessions done in the app. */
+/** Minutes of exercise this week (Monday to now) and today: workouts in the app, watch workouts and GPS walks. */
 class ExerciseWeek(val weekMin: Int, val todayMin: Int, val weekSessions: Int, val breathingMin: Int)
 
 fun loadExerciseWeek(ctx: Context): ExerciseWeek {
@@ -84,15 +84,14 @@ fun loadExerciseWeek(ctx: Context): ExerciseWeek {
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val from = monday.atStartOfDay(z).toEpochSecond()
     val todayFrom = today.atStartOfDay(z).toEpochSecond()
-    val to = today.plusDays(1).atStartOfDay(z).toEpochSecond()
-    val s = HealthDb.get(ctx).sessionsBetween(from, to)
-    val workouts = s.filter { it.kind == "workout" }
-    val watch = HealthDb.get(ctx).workoutsBetween(from, to)
+    // loadActivities merges a walk the phone and the watch both recorded, so it counts once.
+    val week = loadActivities(ctx).filter { it.start >= from }
+    val moves = week.filter { !it.breathing }
     return ExerciseWeek(
-        (workouts.sumOf { it.seconds } + watch.sumOf { it.seconds }) / 60,
-        (workouts.filter { it.time >= todayFrom }.sumOf { it.seconds } + watch.filter { it.start >= todayFrom }.sumOf { it.seconds }) / 60,
-        workouts.size + watch.size,
-        s.filter { it.kind == "breathing" }.sumOf { it.seconds } / 60,
+        moves.sumOf { it.seconds } / 60,
+        moves.filter { it.start >= todayFrom }.sumOf { it.seconds } / 60,
+        moves.size,
+        week.filter { it.breathing }.sumOf { it.seconds } / 60,
     )
 }
 
@@ -112,12 +111,10 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     Library.init(ctx)
     var week by remember { mutableStateOf<ExerciseWeek?>(null) }
-    var routes by remember { mutableStateOf<List<HealthDb.Route>>(emptyList()) }
-    var done by remember { mutableStateOf<List<Done>?>(null) }
+    var done by remember { mutableStateOf<List<Activity>?>(null) }
     LaunchedEffect(refresh) {
         week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) }
-        routes = withContext(Dispatchers.IO) { HealthDb.get(ctx).recentRoutes(5) }
-        done = withContext(Dispatchers.IO) { loadDone(ctx) }
+        done = withContext(Dispatchers.IO) { loadActivities(ctx) }
     }
     var filter by rememberSaveable { mutableStateOf("all") }
 
@@ -132,14 +129,9 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
         }
         item { WeekCard(week, Prefs.exerciseGoal(ctx)) }
 
-        done?.let { list -> item(key = "done") { DoneCard(list) } }
+        done?.let { list -> item(key = "done") { DoneCard(list, onOpen) } }
 
         item { WatchWorkoutCard() }
-
-        if (routes.isNotEmpty()) {
-            item { SectionHeader(stringResource(R.string.outdoor_walks), stringResource(R.string.outdoor_walks_detail)) }
-            items(routes, key = { "r:" + it.start }) { r -> RouteCard(r) }
-        }
 
         item { SectionHeader(stringResource(R.string.section_breathing), stringResource(R.string.section_breathing_detail)) }
         item {
@@ -225,96 +217,6 @@ private fun WatchWorkoutCard() {
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.watch_workout_stop)) }
                 }
             }
-        }
-    }
-}
-
-/** One finished workout or breathing session, from the phone or the watch. */
-class Done(val time: Long, val title: String, val detail: String, val fromWatch: Boolean, val breathing: Boolean)
-
-/** The last 15 things done: workouts and breathing in WristLink, plus workouts the watch recorded. */
-fun loadDone(ctx: Context): List<Done> {
-    val db = HealthDb.get(ctx)
-    val phone = db.recentSessions(15).map { s ->
-        val name = when (s.kind) {
-            "workout" -> Library.workout(s.ref)?.name(ctx)
-            "breathing" -> Library.breathingPattern(s.ref)?.name(ctx)
-            else -> null
-        } ?: s.ref
-        Done(s.time, name, ctx.getString(R.string.minutes_n, maxOf(1, s.seconds / 60)), false, s.kind == "breathing")
-    }
-    val watch = db.recentWorkouts(15).map { w ->
-        Done(w.start, dev.wristlink.WatchSetup.sportName(ctx, w.sport), listOfNotNull(
-            ctx.getString(R.string.minutes_n, w.seconds / 60),
-            w.distanceM.takeIf { it > 0 }?.let { "%.2f km".format(it / 1000.0) },
-            w.steps.takeIf { it > 0 }?.let { ctx.getString(R.string.steps_n, "%,d".format(it)) },
-            w.kcal.takeIf { it > 0 }?.let { "$it kcal" },
-            w.avgHr.takeIf { it > 0 }?.let { ctx.getString(R.string.watch_workout_hr, it, w.maxHr) },
-        ).joinToString(" · "), true, false)
-    }
-    return (phone + watch).sortedByDescending { it.time }.take(15)
-}
-
-/** "Done recently": what you finished, newest first, so past workouts are easy to find. */
-@Composable
-private fun DoneCard(list: List<Done>) {
-    val fmt = remember { java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT) }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(vertical = 8.dp)) {
-            Text(stringResource(R.string.done_title), style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
-            if (list.isEmpty()) Text(stringResource(R.string.done_empty), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
-            list.forEachIndexed { i, d ->
-                if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                val date = java.time.Instant.ofEpochSecond(d.time).atZone(ZoneId.systemDefault()).format(fmt)
-                ListItem(
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    leadingContent = {
-                        Icon(painterResource(when { d.fromWatch -> R.drawable.ic_watch; d.breathing -> R.drawable.ic_air; else -> R.drawable.ic_fitness }),
-                            null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    },
-                    headlineContent = { Text(d.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = {
-                        Text(listOf(date, d.detail).filter { it.isNotEmpty() }.joinToString(" · ") +
-                            if (d.fromWatch) " · " + stringResource(R.string.done_on_watch) else "")
-                    },
-                )
-            }
-        }
-    }
-}
-
-/** A recorded walk: date, distance, duration and the route's shape (no map, nothing leaves the phone). */
-@Composable
-private fun RouteCard(r: HealthDb.Route) {
-    val start = java.time.Instant.ofEpochSecond(r.start).atZone(ZoneId.systemDefault())
-    val date = start.format(java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT))
-    val km = "%.2f".format(r.distance / 1000.0)
-    val line = MaterialTheme.colorScheme.primary
-    Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.size(84.dp)) {
-                val pts = r.points
-                if (pts.size < 2) return@Canvas
-                val minLat = pts.minOf { it.first }; val maxLat = pts.maxOf { it.first }
-                val minLon = pts.minOf { it.second }; val maxLon = pts.maxOf { it.second }
-                // Longitude degrees shrink with latitude; keep the shape true.
-                val k = kotlin.math.cos(Math.toRadians((minLat + maxLat) / 2))
-                val w = ((maxLon - minLon) * k).coerceAtLeast(1e-9); val h = (maxLat - minLat).coerceAtLeast(1e-9)
-                val scale = minOf(size.width / w, size.height / h).toFloat()
-                val offX = (size.width - (w * scale).toFloat()) / 2; val offY = (size.height - (h * scale).toFloat()) / 2
-                val path = Path()
-                pts.forEachIndexed { i, (lat, lon) ->
-                    val x = offX + ((lon - minLon) * k * scale).toFloat()
-                    val y = offY + ((maxLat - lat) * scale).toFloat()
-                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                drawPath(path, line, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-            Spacer(Modifier.width(16.dp))
-            Text(stringResource(R.string.walk_line, date, km, ((r.end - r.start) / 60).toInt()),
-                style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
