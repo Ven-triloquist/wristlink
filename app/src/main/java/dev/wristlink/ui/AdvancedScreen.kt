@@ -3,6 +3,14 @@ package dev.wristlink.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import dev.wristlink.health.HealthDb
+import dev.wristlink.health.LogImport
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,6 +62,23 @@ fun AdvancedScreen(@Suppress("UNUSED_PARAMETER") refresh: Int, onBack: () -> Uni
     var iconText by remember { mutableStateOf("%04x".format(Prefs.defaultIcon(ctx))) }
     var raw by remember { mutableStateOf("") }
     val icon = iconText.trim().toIntOrNull(16)?.takeIf { it in 0..0xFFFF }
+
+    // Workouts the watch sent before WristLink could read them are still in an old log.
+    val scope = rememberCoroutineScope()
+    fun importLog(read: () -> String?) = scope.launch {
+        val n = withContext(Dispatchers.IO) {
+            val text = try { read() } catch (e: Exception) { null } ?: return@withContext -1
+            LogImport.workouts(text).onEach { HealthDb.get(ctx).addWorkout(it) }.size
+        }
+        toast(when (n) {
+            -1 -> "Couldn't read that log"
+            0 -> "No watch workouts found in that log"
+            else -> "Imported $n watch workout(s). They're in Exercise → Done recently."
+        })
+    }
+    val pickLog = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importLog { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } }
+    }
 
     Scaffold(
         topBar = {
@@ -154,6 +179,19 @@ fun AdvancedScreen(@Suppress("UNUSED_PARAMETER") refresh: Int, onBack: () -> Uni
                             toast("Log copied")
                         }) { Text("Copy") }
                         OutlinedButton(onClick = { WatchLink.clearLog() }) { Text("Clear") }
+                    }
+                    Text(
+                        "Import watch workouts from an older log, saved or copied, for workouts the watch sent before WristLink could read them.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        OutlinedButton(onClick = { pickLog.launch(arrayOf("text/*")) }) { Text("Import from file") }
+                        OutlinedButton(onClick = {
+                            importLog {
+                                ctx.getSystemService(ClipboardManager::class.java).primaryClip
+                                    ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()
+                            }
+                        }) { Text("Import copied log") }
                     }
                 }
             }

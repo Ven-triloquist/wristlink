@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.21.1
+- **Bring back older watch workouts**: Settings → Advanced → Log can import watch workouts from a saved or copied log, for workouts the watch sent before WristLink could read them
+
 ## 0.21.0
 - **WristLink works out your walk itself**: from the watch it only takes what it measures (heart rate and step rhythm every 5 seconds, and your steps), and from your phone’s GPS the route, distance and speed. Everything else is calculated in the app
 - **More on the walk page**: a walk score out of 100 (length, how brisk, kept moving), time per kilometre, moving time, pace while moving, step length, speed through the walk, heart rate with zones, and your step rhythm
