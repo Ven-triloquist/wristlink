@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.2
+- **In short**: each walk now starts with a few plain sentences: how brisk it was, what your heart rate says, your speed compared with brisk walking, how it compares with your previous walk, and your minutes that week
+- **Fixed the log import**: it read the time at the start of each next line as data, which gave a wrong step rhythm and a heart rate of 32. Import the same text again to replace the walk
+- Heart-rate zones have clearer names: warm-up, easy, aerobic, threshold, maximum
+
 ## 0.21.1
 - **Bring back older watch workouts**: Settings → Advanced → Log can import watch workouts from a saved or copied log, for workouts the watch sent before WristLink could read them
 

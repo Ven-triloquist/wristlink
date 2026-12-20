@@ -53,7 +53,17 @@ object WalkAnalysis {
         val zones: List<Int>?,
         val kcal: Int?, val kcalHow: Kcal,
         val briskSeconds: Int?, val score: Score?,
-    )
+        /** Share of the walk at a brisk rhythm or heart rate (0..1); from the watch's readings, else the GPS speed. */
+        val briskShare: Double?,
+        /** Share of the heart-rate readings at moderate effort or more (64% of hrMax and up). */
+        val hrModerateShare: Double?,
+    ) {
+        /** km/h over the moving time when known, else over the whole time (stops included). */
+        val kmh get() = if (distanceM > 0) distanceM / maxOf(movingSeconds ?: seconds, 1).toDouble() * 3.6 else 0.0
+    }
+
+    /** The heart rate where moderate effort starts for this highest heart rate. */
+    fun moderateFrom(hrMax: Int) = (hrMax * BRISK_HR).roundToInt()
 
     fun maxHrFor(age: Int) = (208 - 0.7 * age).roundToInt()
 
@@ -169,6 +179,8 @@ object WalkAnalysis {
             cadence = cadence, avgCadence = moves.takeIf { it.isNotEmpty() }?.average()?.roundToInt(), maxCadence = moves.maxOrNull(),
             hr = hr, avgHr = validHr.takeIf { it.isNotEmpty() }?.average()?.roundToInt(), maxHr = validHr.maxOrNull(), minHr = validHr.minOrNull(),
             hrMax = hrMax, zones = zones, kcal = kcal, kcalHow = how, briskSeconds = brisk, score = score,
+            briskShare = watchBriskShare ?: gpsBrisk?.let { b -> gpsMoving?.takeIf { it > 0 }?.let { b.toDouble() / it } },
+            hrModerateShare = if (hrMax != null && validHr.isNotEmpty()) validHr.count { it >= hrMax * BRISK_HR }.toDouble() / validHr.size else null,
         )
     }
 }

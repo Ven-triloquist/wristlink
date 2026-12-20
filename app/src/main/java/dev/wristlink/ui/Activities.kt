@@ -257,12 +257,23 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var a by remember { mutableStateOf<Activity?>(null) }
     var res by remember { mutableStateOf<WalkAnalysis.Result?>(null) }
+    var summary by remember { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(start) {
-        val (found, analysed) = withContext(Dispatchers.IO) {
-            val f = loadActivities(ctx).firstOrNull { it.start == start }
-            f to f?.let { WalkAnalysis.analyse(it.route, it.workout, it.start, it.end, profile(ctx)) }
+        val (found, analysed, lines) = withContext(Dispatchers.IO) {
+            val all = loadActivities(ctx)
+            val f = all.firstOrNull { it.start == start }
+            val p = profile(ctx)
+            val r = f?.let { WalkAnalysis.analyse(it.route, it.workout, it.start, it.end, p) }
+            val lines = if (f != null && r != null) {
+                val prev = all.filter { it.start < f.start && it.route != null && it.distanceM >= 300 }.maxByOrNull { it.start }
+                val week = java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR
+                val wk = zoned(f.start).let { it.get(week) to it.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR) }
+                val weekMin = all.filter { !it.breathing && zoned(it.start).let { z -> z.get(week) to z.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR) } == wk }.sumOf { it.seconds } / 60
+                insights(ctx, r, prev?.let { it to WalkAnalysis.analyse(it.route, it.workout, it.start, it.end, p) }, weekMin)
+            } else emptyList()
+            Triple(f, r, lines)
         }
-        a = found; res = analysed
+        a = found; res = analysed; summary = lines
     }
     var mapOn by remember { mutableStateOf(Prefs.mapOn(ctx)) }
     var picture by remember { mutableStateOf<RouteImage.Result?>(null) }
@@ -309,6 +320,8 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
             Text(s.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)) + " · " +
                 s.format(DateTimeFormatter.ofPattern("HH:mm")) + "–" + e.format(DateTimeFormatter.ofPattern("HH:mm")),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            if (summary.isNotEmpty()) InsightCard(summary)
 
             if (act.route != null && act.route.points.size >= 2) {
                 Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.large)
@@ -381,6 +394,60 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
                 act.route != null -> R.string.source_phone
                 else -> R.string.source_watch
             }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * What the walk means, in a few plain sentences: how brisk it was, what the heart rate says,
+ * the speed against brisk walking, the change since the previous walk, and the week's minutes.
+ */
+private fun insights(ctx: Context, r: WalkAnalysis.Result, prev: Pair<Activity, WalkAnalysis.Result>?, weekMin: Int): List<String> {
+    val out = ArrayList<String>()
+    fun pct(d: Double) = (d * 100).roundToInt()
+    r.briskShare?.let { b ->
+        out += ctx.getString(when { b >= 0.6 -> R.string.in_brisk_most; b >= 0.25 -> R.string.in_brisk_part; else -> R.string.in_brisk_low }, pct(b))
+    }
+    val hrMax = r.hrMax
+    val mod = r.hrModerateShare
+    if (r.avgHr != null && hrMax != null && mod != null) {
+        val from = WalkAnalysis.moderateFrom(hrMax)
+        out += when {
+            mod >= 0.5 -> ctx.getString(R.string.in_hr_much, from)
+            mod >= 0.1 -> ctx.getString(R.string.in_hr_some, pct(mod), from)
+            else -> ctx.getString(R.string.in_hr_light, r.avgHr, r.maxHr ?: r.avgHr, from)
+        }
+    }
+    if (r.distanceM >= 300) {
+        val v = r.kmh
+        val stops = if (r.movingSeconds == null) ctx.getString(R.string.in_with_stops) else ""
+        out += ctx.getString(when { v >= 5.0 -> R.string.in_speed_fast; v >= 4.0 -> R.string.in_speed_mid; else -> R.string.in_speed_slow },
+            "%.1f".format(v), stops)
+    }
+    if (prev != null && r.distanceM >= 300) {
+        val (pa, pr) = prev
+        val dv = r.kmh - pr.kmh
+        val parts = mutableListOf(when {
+            dv >= 0.2 -> ctx.getString(R.string.in_cmp_faster, "%.1f".format(dv))
+            dv <= -0.2 -> ctx.getString(R.string.in_cmp_slower, "%.1f".format(-dv))
+            else -> ctx.getString(R.string.in_cmp_same)
+        })
+        val a1 = r.avgHr; val a0 = pr.avgHr
+        if (a1 != null && a0 != null && kotlin.math.abs(a1 - a0) >= 3)
+            parts += ctx.getString(if (a1 < a0) R.string.in_cmp_hr_lower else R.string.in_cmp_hr_higher, kotlin.math.abs(a1 - a0))
+        out += ctx.getString(R.string.in_compare, zoned(pa.start).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)), parts.joinToString(", "))
+    }
+    out += ctx.getString(if (weekMin >= 150) R.string.in_week_done else R.string.in_week_goal, weekMin)
+    return out
+}
+
+/** "In short": the plain-language summary at the top of a walk. */
+@Composable
+private fun InsightCard(lines: List<String>) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.in_title), style = MaterialTheme.typography.titleMedium)
+            lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }

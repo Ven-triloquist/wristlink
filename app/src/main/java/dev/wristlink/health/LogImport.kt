@@ -6,13 +6,14 @@ package dev.wristlink.health
  * puts the V3 frames back together the way WatchLink does, and parses every health-data reply.
  */
 object LogImport {
-    private val frameLine = Regex("""←\s*\[[0-9a-fA-F]+]\s+((?:[0-9a-fA-F]{2}\s)*[0-9a-fA-F]{2})""")
+    // Spaces only, never \s: a newline would let the hex run on into the next line's "20:38:51".
+    private val frameLine = Regex("""←[ \t]*\[[0-9a-fA-F]+][ \t]+((?:[0-9a-fA-F]{2}[ \t]+)*[0-9a-fA-F]{2})(?![0-9a-fA-F:])""")
 
     fun workouts(log: String): List<WatchWorkouts.Workout> {
         val found = LinkedHashMap<Long, WatchWorkouts.Workout>()
         var buffer: ByteArray? = null
         for (m in frameLine.findAll(log)) {
-            val v = m.groupValues[1].trim().split(Regex("\\s+")).map { it.toInt(16).toByte() }.toByteArray()
+            val v = m.groupValues[1].trim().split(Regex("[ \\t]+")).map { it.toInt(16).toByte() }.toByteArray()
             if (v.isEmpty() || v[0] != 0x33.toByte()) continue
             val buf = if (v.size >= 3 && v[1] == 0xDA.toByte() && v[2] == 0xAD.toByte()) v.copyOfRange(3, v.size)
                 else (buffer ?: continue) + v.copyOfRange(1, v.size)
