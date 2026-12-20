@@ -303,7 +303,7 @@
     <string name="action_desk_break">Neem een bureaupauze</string>
     <string name="action_energizer">Start Energie in 5 minuten</string>
     <string name="exercise_title">Bewegen</string>
-    <string name="this_week">Bewegen deze week</string>
+    <string name="this_week">Intensiteitsminuten deze week</string>
     <string name="week_detail">Vandaag %1$d min · %2$d trainingen · %3$d min ademen</string>
     <string name="section_breathing">Ademhaling</string>
     <string name="section_breathing_detail">Tot rust komen, focussen of inslapen</string>
@@ -637,4 +637,39 @@
     <string name="in_cmp_hr_higher">hartslag gemiddeld %1$d hoger</string>
     <string name="in_week_goal">Die week: %1$d van de 150 minuten beweging per week die gezondheidsrichtlijnen aanraden.</string>
     <string name="in_week_done">Die week bewoog je %1$d minuten, meer dan de 150 die gezondheidsrichtlijnen aanraden.</string>
+    <string name="stat_intensity">Intensiteitsminuten (stevig telt 1×, zwaar 2×)</string>
+    <string name="stat_load">Cardiobelasting</string>
+    <string name="stat_fitness">Cardioconditie uit deze wandeling (VO2 max)</string>
+    <string name="in_load">Cardiobelasting %1$d (%2$s): hoeveel de wandeling van je hart en longen vroeg, uit je hartslag. Een stevig half uur geeft ongeveer 30 tot 70.</string>
+    <string name="in_fitness">Uit de stevige stukken van deze wandeling komt je cardioconditie op ongeveer %1$d (VO2 max).</string>
+    <string name="in_fitness_none">Wandel minstens 5 minuten stevig (5 km/u of sneller) met je horloge en de gps van je telefoon, dan kan WristLink je cardioconditie schatten.</string>
+    <string name="cardio_title">Cardio</string>
+    <string name="cardio_fitness">Cardioconditie (VO2 max)</string>
+    <string name="cardio_for_you">voor je leeftijd en geslacht</string>
+    <string name="cardio_unit">ml zuurstof per kg per minuut</string>
+    <string name="cardio_from_walks">Geschat uit %1$d stevige wandelingen met hartslag en gps. Hoe hoger, hoe fitter.</string>
+    <string name="cardio_from_rest">Een ruwe schatting uit je rusthartslag (%1$d) en leeftijd. Stevige wandelingen met je horloge en telefoon-gps maken hem preciezer.</string>
+    <string name="cardio_trend_walks">Je wandelingen, oudste eerst</string>
+    <string name="cardio_trend_weeks">Afgelopen 12 weken</string>
+    <string name="cardio_none">Vul je geboortejaar in om je cardioconditie te zien. Er zijn ook een paar dagen hartslagmetingen van het horloge nodig.</string>
+    <string name="load_week">Cardiobelasting deze week: %1$d</string>
+    <string name="load_week_first">Nog geen eerdere weken om mee te vergelijken.</string>
+    <string name="load_week_lighter">Lichter dan je gebruikelijke %1$d per week.</string>
+    <string name="load_week_heavier">Zwaarder dan je gebruikelijke %1$d per week. Neem een rustige dag als je moe bent.</string>
+    <string name="load_week_usual">Ongeveer je gebruikelijke %1$d per week.</string>
+    <string name="map_gaps">Gestippeld: de telefoon had daar geen gps, dus dat stuk is een rechte kortere weg</string>
+    <string-array name="load_levels">
+        <item>Licht</item>
+        <item>Matig</item>
+        <item>Zwaar</item>
+        <item>Heel zwaar</item>
+    </string-array>
+    <string-array name="fitness_levels">
+        <item>Zwak</item>
+        <item>Redelijk</item>
+        <item>Gemiddeld</item>
+        <item>Goed</item>
+        <item>Heel goed</item>
+        <item>Uitstekend</item>
+    </string-array>
 </resources>

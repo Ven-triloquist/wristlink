@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import dev.wristlink.health.Cardio
 import dev.wristlink.health.WalkAnalysis
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
@@ -262,13 +263,14 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
         val (found, analysed, lines) = withContext(Dispatchers.IO) {
             val all = loadActivities(ctx)
             val f = all.firstOrNull { it.start == start }
-            val p = profile(ctx)
+            val p = Cardio.profile(ctx)
             val r = f?.let { WalkAnalysis.analyse(it.route, it.workout, it.start, it.end, p) }
             val lines = if (f != null && r != null) {
                 val prev = all.filter { it.start < f.start && it.route != null && it.distanceM >= 300 }.maxByOrNull { it.start }
                 val week = java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR
                 val wk = zoned(f.start).let { it.get(week) to it.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR) }
-                val weekMin = all.filter { !it.breathing && zoned(it.start).let { z -> z.get(week) to z.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR) } == wk }.sumOf { it.seconds } / 60
+                val weekMin = all.filter { !it.breathing && zoned(it.start).let { z -> z.get(week) to z.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR) } == wk }
+                    .sumOf { intensityOf(it, p) }
                 insights(ctx, r, prev?.let { it to WalkAnalysis.analyse(it.route, it.workout, it.start, it.end, p) }, weekMin)
             } else emptyList()
             Triple(f, r, lines)
@@ -333,6 +335,7 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
                 }
                 Text(listOfNotNull(
                     stringResource(R.string.map_zoom_hint),
+                    if (RouteImage.hasGaps(act.route.points)) stringResource(R.string.map_gaps) else null,
                     if (mapOn) stringResource(if (picture?.mapFailed == true) R.string.map_failed else R.string.map_credit) else null,
                 ).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 ListItem(
@@ -403,7 +406,7 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
  * the speed against brisk walking, the change since the previous walk, and the week's minutes.
  */
 private fun insights(ctx: Context, r: WalkAnalysis.Result, prev: Pair<Activity, WalkAnalysis.Result>?, weekMin: Int): List<String> {
-    val out = ArrayList<String>()
+    val out = ArrayList<String?>()
     fun pct(d: Double) = (d * 100).roundToInt()
     r.briskShare?.let { b ->
         out += ctx.getString(when { b >= 0.6 -> R.string.in_brisk_most; b >= 0.25 -> R.string.in_brisk_part; else -> R.string.in_brisk_low }, pct(b))
@@ -437,8 +440,13 @@ private fun insights(ctx: Context, r: WalkAnalysis.Result, prev: Pair<Activity, 
             parts += ctx.getString(if (a1 < a0) R.string.in_cmp_hr_lower else R.string.in_cmp_hr_higher, kotlin.math.abs(a1 - a0))
         out += ctx.getString(R.string.in_compare, zoned(pa.start).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)), parts.joinToString(", "))
     }
+    r.cardioLoad?.let { l ->
+        out += ctx.getString(R.string.in_load, l.roundToInt(), ctx.resources.getStringArray(R.array.load_levels)[Cardio.loadLevel(l)])
+    }
+    out += r.fitness?.let { ctx.getString(R.string.in_fitness, it.roundToInt()) }
+        ?: if (r.hr.any { it in 30..230 } && r.distanceM >= 300) ctx.getString(R.string.in_fitness_none) else null
     out += ctx.getString(if (weekMin >= 150) R.string.in_week_done else R.string.in_week_goal, weekMin)
-    return out
+    return out.filterNotNull()
 }
 
 /** "In short": the plain-language summary at the top of a walk. */
@@ -452,14 +460,6 @@ private fun InsightCard(lines: List<String>) {
     }
 }
 
-private fun profile(ctx: Context): WalkAnalysis.Profile {
-    val year = Prefs.birthYear(ctx)
-    return WalkAnalysis.Profile(
-        age = year.takeIf { it > 0 }?.let { java.time.Year.now().value - it },
-        weightKg = Prefs.weight10(ctx).takeIf { it > 0 }?.let { it / 10.0 },
-        female = when (Prefs.sex(ctx)) { "f" -> true; "m" -> false; else -> null },
-    )
-}
 
 private fun clock(sec: Int) = if (sec >= 3600) "%d:%02d:%02d".format(sec / 3600, sec / 60 % 60, sec % 60) else "%d:%02d".format(sec / 60, sec % 60)
 
@@ -474,6 +474,9 @@ private fun statTiles(ctx: Context, r: WalkAnalysis.Result): List<Pair<String, S
     r.strideCm?.let { ctx.getString(R.string.stride_value, it) to ctx.getString(R.string.stat_stride) },
     r.avgHr?.let { ctx.getString(R.string.hr_value, it, r.maxHr ?: it) to ctx.getString(R.string.stat_hr) },
     r.kcal?.let { "$it kcal" to ctx.getString(if (r.kcalHow == WalkAnalysis.Kcal.FROM_HR) R.string.stat_kcal_hr else R.string.stat_kcal_speed) },
+    "${r.intensityMin}" to ctx.getString(R.string.stat_intensity),
+    r.cardioLoad?.let { l -> "${l.roundToInt()} · " + ctx.resources.getStringArray(R.array.load_levels)[Cardio.loadLevel(l)] to ctx.getString(R.string.stat_load) },
+    r.fitness?.let { "${it.roundToInt()}" to ctx.getString(R.string.stat_fitness) },
 )
 
 @Composable
@@ -659,3 +662,7 @@ private fun clampOffset(o: Offset, scale: Float, w: Int, h: Int): Offset {
     val mx = (scale - 1f) * w / 2f; val my = (scale - 1f) * h / 2f
     return Offset(o.x.coerceIn(-mx, mx), o.y.coerceIn(-my, my))
 }
+
+/** Intensity minutes of one activity: from its readings for walks and watch workouts; a guided workout in the app counts in full as moderate. */
+fun intensityOf(a: Activity, p: WalkAnalysis.Profile): Int =
+    if (a.hasDetail) WalkAnalysis.analyse(a.route, a.workout, a.start, a.end, p).intensityMin else a.seconds / 60

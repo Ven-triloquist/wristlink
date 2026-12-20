@@ -2,6 +2,7 @@ package dev.wristlink.health
 
 import kotlin.math.asin
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -25,7 +26,10 @@ object WalkAnalysis {
     private const val STILL_GAP_S = 20
     private const val SPEED_BIN_S = 30
 
-    class Profile(val age: Int?, val weightKg: Double?, val female: Boolean?)
+    class Profile(val age: Int?, val weightKg: Double?, val female: Boolean?, val restHr: Int? = null)
+
+    /** Jogging pace; GPS time faster than this counts as vigorous (7 km/h). */
+    private const val FAST_MS = 1.94
 
     class Split(val number: Int, val meters: Int, val seconds: Int) {
         /** Seconds per km. */
@@ -57,7 +61,16 @@ object WalkAnalysis {
         val briskShare: Double?,
         /** Share of the heart-rate readings at moderate effort or more (64% of hrMax and up). */
         val hrModerateShare: Double?,
+        /** Minutes at moderate and at vigorous effort (heart-rate reserve 40% / 60%, or brisk steps or speed). */
+        val moderateMin: Double, val vigorousMin: Double,
+        /** Banister's training impulse over the heart-rate readings; null without a birth year or readings. */
+        val cardioLoad: Double?,
+        /** Cardio fitness (VO2 max) from the brisk stretches of this walk; null when there were too few. */
+        val fitness: Double?,
     ) {
+        /** Intensity minutes, counted like Garmin and Fitbit do: moderate once, vigorous twice. */
+        val intensityMin get() = (moderateMin + 2 * vigorousMin).roundToInt()
+
         /** km/h over the moving time when known, else over the whole time (stops included). */
         val kmh get() = if (distanceM > 0) distanceM / maxOf(movingSeconds ?: seconds, 1).toDouble() * 3.6 else 0.0
     }
@@ -82,12 +95,13 @@ object WalkAnalysis {
         // ---- GPS timing: moving time, splits per km, speed ----
         var gpsMoving: Int? = null
         var gpsBrisk: Int? = null
+        var gpsFast = 0
         val splits = ArrayList<Split>()
         var speed = emptyList<Float>()
         val pts = route?.points.orEmpty()
         val times = route?.times
         if (times != null && pts.size >= 2) {
-            var cum = 0.0; var moving = 0; var brisk = 0
+            var cum = 0.0; var moving = 0; var brisk = 0; var fast = 0
             var nextKm = 1000.0; var splitT = 0.0; var splitD = 0.0
             val bins = DoubleArray(times.last() / SPEED_BIN_S + 1)
             for (i in 1 until pts.size) {
@@ -96,6 +110,7 @@ object WalkAnalysis {
                 if (dt in 1..STILL_GAP_S) {
                     moving += dt
                     if (d / dt >= BRISK_MS) brisk += dt
+                    if (d / dt >= FAST_MS) fast += dt
                     bins[times[i] / SPEED_BIN_S] += d
                 }
                 while (d > 0 && cum + d >= nextKm) {
@@ -107,7 +122,7 @@ object WalkAnalysis {
             }
             val rest = cum - splitD
             if (rest >= 100) splits += Split(splits.size + 1, rest.roundToInt(), (times.last() - splitT).roundToInt())
-            gpsMoving = moving; gpsBrisk = brisk
+            gpsMoving = moving; gpsBrisk = brisk; gpsFast = fast
             speed = bins.map { (it / SPEED_BIN_S * 3.6).toFloat() }
         }
 
@@ -172,6 +187,58 @@ object WalkAnalysis {
             Score(length + b + steady, length, b, steady)
         } else null
 
+        // ---- intensity minutes ----
+        val rest = p.restHr
+        fun reserve(h: Number): Double? =
+            if (hrMax != null && rest != null && hrMax > rest) (h.toDouble() - rest) / (hrMax - rest) else null
+        var modS = 0.0; var vigS = 0.0
+        if (hrMax != null && validHr.isNotEmpty()) {
+            for (i in hr.indices) {
+                val h = hr[i]
+                if (h !in 30..230) continue
+                val x = reserve(h)
+                val vig = if (x != null) x >= 0.60 else h >= hrMax * 0.77
+                val mod = (if (x != null) x >= 0.40 else h >= hrMax * BRISK_HR) || cadence.getOrElse(i) { 0 } >= BRISK_CADENCE
+                if (vig) vigS += SAMPLE_S else if (mod) modS += SAMPLE_S
+            }
+        } else if (moves.isNotEmpty()) {
+            modS = (moving ?: seconds).toDouble() * moves.count { it >= BRISK_CADENCE } / moves.size
+        } else if (gpsBrisk != null) {
+            modS = (gpsBrisk - gpsFast).toDouble(); vigS = gpsFast.toDouble()
+        } else if (distance > 0 && seconds > 0 && distance.toDouble() / seconds >= BRISK_MS) {
+            modS = seconds.toDouble()
+        }
+
+        // ---- cardio load: Banister's TRIMP, minutes × reserve × a weighting that grows with effort ----
+        val load = if (hrMax != null && validHr.isNotEmpty()) {
+            val r0 = rest ?: Cardio.DEFAULT_REST
+            validHr.sumOf { h ->
+                val x = ((h - r0).toDouble() / (hrMax - r0)).coerceIn(0.0, 1.0)
+                SAMPLE_S / 60.0 * x * (if (p.female == true) 0.86 * exp(1.67 * x) else 0.64 * exp(1.92 * x))
+            }
+        } else null
+
+        // ---- cardio fitness from brisk stretches: oxygen use of walking at that speed (ACSM),
+        // scaled up from the share of your heart-rate reserve it took (Swain). Needs steady,
+        // brisk walking: at an easy pace heart rate says too little about fitness. ----
+        var fitness: Double? = null
+        if (times != null && route != null && w != null && rest != null && hrMax != null && hrMax > rest) {
+            val shift = (route.start - w.start).toInt()
+            val est = ArrayList<Double>()
+            speed.forEachIndexed { b, kmh ->
+                if (kmh < 4f || kmh > 7f) return@forEachIndexed
+                val from = shift + b * SPEED_BIN_S
+                val hs = (Math.floorDiv(from, SAMPLE_S) until Math.floorDiv(from + SPEED_BIN_S, SAMPLE_S))
+                    .mapNotNull { hr.getOrNull(it)?.takeIf { v -> v in 30..230 } }
+                if (hs.size < 3) return@forEachIndexed
+                val x = (hs.average() - rest) / (hrMax - rest)
+                if (x < 0.3) return@forEachIndexed
+                val vo2 = 3.5 + 0.1 * (kmh * 1000.0 / 60)
+                est += 3.5 + (vo2 - 3.5) / x
+            }
+            if (est.size >= 10) fitness = est.sorted()[est.size / 2].coerceIn(15.0, 80.0)
+        }
+
         return Result(
             distanceM = distance, seconds = seconds, movingSeconds = moving, avgPace = avgPace,
             splits = splits, speed = speed,
@@ -181,6 +248,7 @@ object WalkAnalysis {
             hrMax = hrMax, zones = zones, kcal = kcal, kcalHow = how, briskSeconds = brisk, score = score,
             briskShare = watchBriskShare ?: gpsBrisk?.let { b -> gpsMoving?.takeIf { it > 0 }?.let { b.toDouble() / it } },
             hrModerateShare = if (hrMax != null && validHr.isNotEmpty()) validHr.count { it >= hrMax * BRISK_HR }.toDouble() / validHr.size else null,
+            moderateMin = modS / 60, vigorousMin = vigS / 60, cardioLoad = load, fitness = fitness,
         )
     }
 }

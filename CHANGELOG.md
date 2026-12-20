@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.0
+- **Intensity minutes**: the weekly goal now counts the minutes that work your heart, like Garmin and Fitbit do. Brisk minutes count once, hard ones twice. Easy strolling doesn’t count anymore
+- **Cardio load**: each walk gets a number for how much it asked of your heart and lungs, and the Exercise page shows this week’s load compared with your usual week
+- **Cardio fitness**: a VO2 max estimate on the Exercise page, rated for your age and sex. At first a rough one from your resting heart rate; once you’ve done two brisk walks with the watch and phone GPS, it comes from those, with a trend
+- **Gaps in the route**: where the phone had no GPS fix, the route is dashed, so you can see where it cut straight across
+
 ## 0.21.2
 - **In short**: each walk now starts with a few plain sentences: how brisk it was, what your heart rate says, your speed compared with brisk walking, how it compares with your previous walk, and your minutes that week
 - **Fixed the log import**: it read the time at the start of each next line as data, which gave a wrong step rhythm and a heart rate of 32. Import the same text again to replace the walk

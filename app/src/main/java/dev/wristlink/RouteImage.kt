@@ -102,17 +102,39 @@ object RouteImage {
         }
     }
 
+    /** Points further apart than this were recorded with no GPS fix in between (metres). */
+    private const val GAP_M = 40.0
+
+    /** True when part of the route was recorded without a GPS fix (drawn dashed). */
+    fun hasGaps(pts: List<Pair<Double, Double>>) = pts.zipWithNext().any { (a, b) -> metres(a, b) > GAP_M }
+
+    private fun metres(a: Pair<Double, Double>, b: Pair<Double, Double>): Double {
+        val k = cos(Math.toRadians((a.first + b.first) / 2))
+        val dy = (b.first - a.first) * 111_320.0; val dx = (b.second - a.second) * 111_320.0 * k
+        return kotlin.math.sqrt(dx * dx + dy * dy)
+    }
+
+    /** The route as a solid line; stretches without a GPS fix as a dashed straight line, so a shortcut shows as one. */
     private fun drawRoute(c: Canvas, pts: List<Pair<Double, Double>>, f: Frame, k: Float) {
-        val path = Path()
-        pts.forEachIndexed { i, (lat, lon) ->
-            val x = (wx(lon, f.z) - f.left).toFloat(); val y = (wy(lat, f.z) - f.top).toFloat()
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        val solid = Path(); val gaps = Path()
+        fun x(p: Pair<Double, Double>) = (wx(p.second, f.z) - f.left).toFloat()
+        fun y(p: Pair<Double, Double>) = (wy(p.first, f.z) - f.top).toFloat()
+        solid.moveTo(x(pts[0]), y(pts[0]))
+        for (i in 1 until pts.size) {
+            val a = pts[i - 1]; val b = pts[i]
+            if (metres(a, b) > GAP_M) {
+                gaps.moveTo(x(a), y(a)); gaps.lineTo(x(b), y(b))
+                solid.moveTo(x(b), y(b))
+            } else solid.lineTo(x(b), y(b))
         }
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
         }
-        c.drawPath(path, stroke.apply { color = Color.WHITE; strokeWidth = 16f * k })
-        c.drawPath(path, stroke.apply { color = LINE; strokeWidth = 9f * k })
+        c.drawPath(solid, stroke.apply { color = Color.WHITE; strokeWidth = 16f * k })
+        c.drawPath(solid, stroke.apply { color = LINE; strokeWidth = 9f * k })
+        stroke.pathEffect = android.graphics.DashPathEffect(floatArrayOf(14f * k, 14f * k), 0f)
+        c.drawPath(gaps, stroke.apply { color = Color.WHITE; strokeWidth = 12f * k })
+        c.drawPath(gaps, stroke.apply { color = LINE; strokeWidth = 6f * k })
         val dot = Paint(Paint.ANTI_ALIAS_FLAG)
         fun mark(p: Pair<Double, Double>, col: Int) {
             val x = (wx(p.second, f.z) - f.left).toFloat(); val y = (wy(p.first, f.z) - f.top).toFloat()

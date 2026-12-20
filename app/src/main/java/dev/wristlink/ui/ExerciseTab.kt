@@ -67,6 +67,10 @@ import dev.wristlink.R
 import dev.wristlink.exercise.ExerciseFigure
 import dev.wristlink.exercise.Library
 import dev.wristlink.health.HealthDb
+import dev.wristlink.health.Cardio
+import dev.wristlink.health.WalkAnalysis
+import androidx.compose.material3.TextButton
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
@@ -75,8 +79,15 @@ import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 
 
-/** Minutes of exercise this week (Monday to now) and today: workouts in the app, watch workouts and GPS walks. */
-class ExerciseWeek(val weekMin: Int, val todayMin: Int, val weekSessions: Int, val breathingMin: Int)
+/**
+ * Intensity minutes this week (Monday to now) and today, counted like Garmin and Fitbit: brisk or
+ * moderate minutes once, hard ones twice (WalkAnalysis). Also this week's cardio load and the
+ * average of the four weeks before, to say whether this week is lighter or heavier than usual.
+ */
+class ExerciseWeek(
+    val weekMin: Int, val todayMin: Int, val weekSessions: Int, val breathingMin: Int,
+    val load: Int?, val usualLoad: Int?,
+)
 
 fun loadExerciseWeek(ctx: Context): ExerciseWeek {
     val z = ZoneId.systemDefault()
@@ -84,15 +95,108 @@ fun loadExerciseWeek(ctx: Context): ExerciseWeek {
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val from = monday.atStartOfDay(z).toEpochSecond()
     val todayFrom = today.atStartOfDay(z).toEpochSecond()
+    val p = Cardio.profile(ctx)
     // loadActivities merges a walk the phone and the watch both recorded, so it counts once.
-    val week = loadActivities(ctx).filter { it.start >= from }
-    val moves = week.filter { !it.breathing }
+    val all = loadActivities(ctx).filter { it.start >= from - 28 * 86_400L }
+    val analysed = all.filter { !it.breathing }.map { a ->
+        a to if (a.hasDetail) WalkAnalysis.analyse(a.route, a.workout, a.start, a.end, p) else null
+    }
+    fun minutes(x: Pair<Activity, WalkAnalysis.Result?>) = x.second?.intensityMin ?: (x.first.seconds / 60)
+    val thisWeek = analysed.filter { it.first.start >= from }
+    fun loadOf(list: List<Pair<Activity, WalkAnalysis.Result?>>) =
+        list.mapNotNull { it.second?.cardioLoad }.takeIf { it.isNotEmpty() }?.sum()?.roundToInt()
+    val earlier = (1..4).mapNotNull { k ->
+        loadOf(analysed.filter { it.first.start in (from - k * 7 * 86_400L) until (from - (k - 1) * 7 * 86_400L) })
+    }
     return ExerciseWeek(
-        moves.sumOf { it.seconds } / 60,
-        moves.filter { it.start >= todayFrom }.sumOf { it.seconds } / 60,
-        moves.size,
-        week.filter { it.breathing }.sumOf { it.seconds } / 60,
+        thisWeek.sumOf { minutes(it) },
+        thisWeek.filter { it.first.start >= todayFrom }.sumOf { minutes(it) },
+        thisWeek.size,
+        all.filter { it.breathing && it.start >= from }.sumOf { it.seconds } / 60,
+        loadOf(thisWeek),
+        earlier.takeIf { it.isNotEmpty() }?.average()?.roundToInt(),
     )
+}
+
+/** Cardio fitness (VO2 max) now and its trend: from brisk walks when there are two, else from resting heart rate. */
+class CardioSummary(val fitness: Int?, val walks: Int, val level: Cardio.Level?, val trend: List<Float>, val rest: Int?, val needsDetails: Boolean)
+
+fun loadCardio(ctx: Context): CardioSummary {
+    val p = Cardio.profile(ctx)
+    val hrMax = p.age?.let { WalkAnalysis.maxHrFor(it) }
+    val now = System.currentTimeMillis() / 1000
+    val walks = loadActivities(ctx).filter { it.route != null && it.workout != null && it.start >= now - 90 * 86_400L }
+        .mapNotNull { a -> WalkAnalysis.analyse(a.route, a.workout, a.start, a.end, p).fitness?.let { a.start to it } }
+        .sortedBy { it.first }
+    val value: Double?
+    val trend: List<Float>
+    if (walks.size >= 2) {
+        val last = walks.takeLast(5).map { it.second }.sorted()
+        value = last[last.size / 2]
+        trend = walks.map { it.second.toFloat() }
+    } else if (hrMax != null && p.restHr != null) {
+        value = Cardio.fromResting(hrMax, p.restHr)
+        trend = (11 downTo 0).mapNotNull { k -> Cardio.restingHr(ctx, now - k * 7 * 86_400L, 7)?.let { Cardio.fromResting(hrMax, it).toFloat() } }
+    } else { value = null; trend = emptyList() }
+    return CardioSummary(
+        value?.roundToInt(), if (walks.size >= 2) walks.size else 0,
+        if (value != null && p.age != null && p.female != null) Cardio.level(value, p.age, p.female) else null,
+        trend, p.restHr, p.age == null || p.female == null,
+    )
+}
+
+/** Cardio fitness and this week's cardio load, in plain words. */
+@Composable
+fun CardioCard(c: CardioSummary?, week: ExerciseWeek?, onOpen: (String) -> Unit) {
+    val ctx = LocalContext.current
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.cardio_title), style = MaterialTheme.typography.titleMedium)
+            if (c?.fitness != null) {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("${c.fitness}", style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.primary)
+                    Column(Modifier.padding(bottom = 6.dp)) {
+                        Text(stringResource(R.string.cardio_fitness), style = MaterialTheme.typography.titleSmall)
+                        Text(c.level?.let { ctx.resources.getStringArray(R.array.fitness_levels)[it.ordinal] + " " + stringResource(R.string.cardio_for_you) }
+                            ?: stringResource(R.string.cardio_unit), style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Text(if (c.walks > 0) stringResource(R.string.cardio_from_walks, c.walks) else stringResource(R.string.cardio_from_rest, c.rest ?: 0),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (c.trend.size >= 2) {
+                    val color = MaterialTheme.colorScheme.primary
+                    Canvas(Modifier.fillMaxWidth().height(56.dp).padding(vertical = 4.dp)) {
+                        val lo = c.trend.min() - 1; val hi = c.trend.max() + 1
+                        val path = Path()
+                        c.trend.forEachIndexed { i, v ->
+                            val x = size.width * i / (c.trend.size - 1); val y = size.height * (1 - (v - lo) / (hi - lo))
+                            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                        }
+                        drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    }
+                    Text(stringResource(if (c.walks > 0) R.string.cardio_trend_walks else R.string.cardio_trend_weeks),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else if (c != null) {
+                Text(stringResource(R.string.cardio_none), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (c?.needsDetails == true) TextButton(onClick = { onOpen("profile") }) { Text(stringResource(R.string.details_needed)) }
+            week?.load?.let { load ->
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(stringResource(R.string.load_week, load), style = MaterialTheme.typography.titleSmall)
+                val usual = week.usualLoad
+                Text(when {
+                    usual == null || usual == 0 -> stringResource(R.string.load_week_first)
+                    load < usual * 0.8 -> stringResource(R.string.load_week_lighter, usual)
+                    load > usual * 1.3 -> stringResource(R.string.load_week_heavier, usual)
+                    else -> stringResource(R.string.load_week_usual, usual)
+                }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
 }
 
 fun categoryName(ctx: Context, cat: String) = ctx.getString(
@@ -111,9 +215,11 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     Library.init(ctx)
     var week by remember { mutableStateOf<ExerciseWeek?>(null) }
+    var cardio by remember { mutableStateOf<CardioSummary?>(null) }
     var done by remember { mutableStateOf<List<Activity>?>(null) }
     LaunchedEffect(refresh) {
         week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) }
+        cardio = withContext(Dispatchers.IO) { loadCardio(ctx) }
         done = withContext(Dispatchers.IO) { loadActivities(ctx) }
     }
     var filter by rememberSaveable { mutableStateOf("all") }
@@ -128,6 +234,7 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
                 modifier = Modifier.padding(start = 4.dp))
         }
         item { WeekCard(week, Prefs.exerciseGoal(ctx)) }
+        item(key = "cardio") { CardioCard(cardio, week, onOpen) }
 
         done?.let { list -> item(key = "done") { DoneCard(list, onOpen) } }
 

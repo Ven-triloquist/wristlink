@@ -304,7 +304,7 @@
     <string name="action_desk_break">Take a desk break</string>
     <string name="action_energizer">Start the 5-minute energizer</string>
     <string name="exercise_title">Exercise</string>
-    <string name="this_week">Exercise this week</string>
+    <string name="this_week">Intensity minutes this week</string>
     <string name="week_detail">Today %1$d min · %2$d workouts · %3$d min breathing</string>
     <string name="section_breathing">Breathing</string>
     <string name="section_breathing_detail">Calm down, focus or fall asleep</string>
@@ -638,4 +638,39 @@
     <string name="in_cmp_hr_higher">heart rate %1$d higher on average</string>
     <string name="in_week_goal">That week: %1$d of the 150 minutes of exercise a week that health guidelines suggest.</string>
     <string name="in_week_done">That week you did %1$d minutes of exercise, past the 150 that health guidelines suggest.</string>
+    <string name="stat_intensity">Intensity minutes (brisk once, hard twice)</string>
+    <string name="stat_load">Cardio load</string>
+    <string name="stat_fitness">Cardio fitness from this walk (VO2 max)</string>
+    <string name="in_load">Cardio load %1$d (%2$s): how much the walk asked of your heart and lungs, from your heart rate. A brisk half hour scores about 30 to 70.</string>
+    <string name="in_fitness">From the brisk stretches of this walk, your cardio fitness comes out at about %1$d (VO2 max).</string>
+    <string name="in_fitness_none">Walk briskly (5 km/h or faster) for at least 5 minutes with your watch and phone GPS, and WristLink can estimate your cardio fitness from it.</string>
+    <string name="cardio_title">Cardio</string>
+    <string name="cardio_fitness">Cardio fitness (VO2 max)</string>
+    <string name="cardio_for_you">for your age and sex</string>
+    <string name="cardio_unit">ml oxygen per kg per minute</string>
+    <string name="cardio_from_walks">Estimated from %1$d brisk walks with heart rate and GPS. The higher, the fitter.</string>
+    <string name="cardio_from_rest">A rough estimate from your resting heart rate (%1$d) and age. Brisk walks with your watch and phone GPS make it more precise.</string>
+    <string name="cardio_trend_walks">Your walks, oldest to newest</string>
+    <string name="cardio_trend_weeks">Last 12 weeks</string>
+    <string name="cardio_none">Add your birth year to see your cardio fitness. It also needs a few days of heart-rate readings from the watch.</string>
+    <string name="load_week">Cardio load this week: %1$d</string>
+    <string name="load_week_first">No earlier weeks to compare with yet.</string>
+    <string name="load_week_lighter">Lighter than your usual %1$d a week.</string>
+    <string name="load_week_heavier">Heavier than your usual %1$d a week. Take an easy day if you feel tired.</string>
+    <string name="load_week_usual">About your usual %1$d a week.</string>
+    <string name="map_gaps">Dashed: the phone had no GPS fix there, so that part is a straight shortcut</string>
+    <string-array name="load_levels">
+        <item>Light</item>
+        <item>Moderate</item>
+        <item>Hard</item>
+        <item>Very hard</item>
+    </string-array>
+    <string-array name="fitness_levels">
+        <item>Poor</item>
+        <item>Fair</item>
+        <item>Average</item>
+        <item>Good</item>
+        <item>Very good</item>
+        <item>Excellent</item>
+    </string-array>
 </resources>
