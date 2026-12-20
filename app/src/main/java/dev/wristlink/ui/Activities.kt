@@ -4,6 +4,24 @@ import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import dev.wristlink.health.WalkAnalysis
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -231,43 +249,60 @@ fun ActivitiesScreen(refresh: Int, onBack: () -> Unit, onOpen: (String) -> Unit)
     }
 }
 
-/** One walk or watch workout: route (optionally on a street map), numbers, heart rate, share. */
+/** One walk or watch workout: route (zoomable, optionally on a street map), score, numbers, charts, share. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ActivityScreen(start: Long, onBack: () -> Unit) {
+fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var a by remember { mutableStateOf<Activity?>(null) }
-    LaunchedEffect(start) { a = withContext(Dispatchers.IO) { loadActivities(ctx).firstOrNull { it.start == start } } }
+    var res by remember { mutableStateOf<WalkAnalysis.Result?>(null) }
+    LaunchedEffect(start) {
+        val (found, analysed) = withContext(Dispatchers.IO) {
+            val f = loadActivities(ctx).firstOrNull { it.start == start }
+            f to f?.let { WalkAnalysis.analyse(it.route, it.workout, it.start, it.end, profile(ctx)) }
+        }
+        a = found; res = analysed
+    }
     var mapOn by remember { mutableStateOf(Prefs.mapOn(ctx)) }
     var picture by remember { mutableStateOf<RouteImage.Result?>(null) }
+    var sharp by remember { mutableStateOf<RouteImage.Result?>(null) }
+    var wantSharp by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     val bg = MaterialTheme.colorScheme.surfaceContainerHigh.toArgb()
     LaunchedEffect(a, mapOn) {
         val pts = a?.route?.points ?: return@LaunchedEffect
         if (pts.size < 2) return@LaunchedEffect
         loading = true
+        sharp = null
         picture = withContext(Dispatchers.IO) { RouteImage.render(ctx, pts, 1080, 810, mapOn, bg) }
         loading = false
     }
+    // A twice-as-detailed picture (one map zoom level closer), only once you zoom in.
+    LaunchedEffect(a, mapOn, wantSharp) {
+        val pts = a?.route?.points ?: return@LaunchedEffect
+        if (!wantSharp || sharp != null || pts.size < 2) return@LaunchedEffect
+        sharp = withContext(Dispatchers.IO) { RouteImage.render(ctx, pts, 2160, 1620, mapOn, bg) }
+    }
     val act = a
-    val lines = act?.let { statLines(ctx, it) }.orEmpty()
+    val r = res
+    val tiles = if (act != null && r != null) statTiles(ctx, r) else emptyList()
     Scaffold(topBar = {
         TopAppBar(title = { Text(act?.title.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) }, navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
         }, actions = {
-            if (act != null) IconButton(onClick = {
+            if (act != null && r != null) IconButton(onClick = {
                 val title = act.title + " · " + zoned(act.start).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+                val lines = listOfNotNull(r.score?.let { ctx.getString(R.string.score_share, it.total) }) +
+                    tiles.map { it.second + ": " + it.first }
                 scope.launch {
-                    val send = withContext(Dispatchers.IO) {
-                        RouteImage.shareIntent(ctx, act.route?.points, mapOn, title, lines.map { it.first + ": " + it.second })
-                    }
+                    val send = withContext(Dispatchers.IO) { RouteImage.shareIntent(ctx, act.route?.points, mapOn, title, lines) }
                     ctx.startActivity(send)
                 }
             }) { Icon(Icons.Filled.Share, stringResource(R.string.share)) }
         })
     }) { pad ->
-        if (act == null) { Box(Modifier.fillMaxSize().padding(pad), Alignment.Center) { CircularProgressIndicator() }; return@Scaffold }
+        if (act == null || r == null) { Box(Modifier.fillMaxSize().padding(pad), Alignment.Center) { CircularProgressIndicator() }; return@Scaffold }
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val s = zoned(act.start); val e = zoned(act.end)
@@ -276,14 +311,17 @@ fun ActivityScreen(start: Long, onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             if (act.route != null && act.route.points.size >= 2) {
-                Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.large)) {
+                Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.large)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
                     val p = picture
-                    if (p != null) Image(p.bitmap.asImageBitmap(), stringResource(R.string.route_picture), Modifier.fillMaxSize())
+                    if (p != null) ZoomableRoute(p.bitmap, sharp?.bitmap, onZoomedIn = { wantSharp = true }, Modifier.fillMaxSize())
                     else RouteShape(act.route.points, Modifier.fillMaxSize().padding(32.dp))
                     if (loading) CircularProgressIndicator(Modifier.align(Alignment.Center).size(32.dp))
                 }
-                if (mapOn) Text(stringResource(if (picture?.mapFailed == true) R.string.map_failed else R.string.map_credit),
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(listOfNotNull(
+                    stringResource(R.string.map_zoom_hint),
+                    if (mapOn) stringResource(if (picture?.mapFailed == true) R.string.map_failed else R.string.map_credit) else null,
+                ).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     headlineContent = { Text(stringResource(R.string.map_switch)) },
@@ -292,24 +330,51 @@ fun ActivityScreen(start: Long, onBack: () -> Unit) {
                 )
             }
 
-            lines.chunked(2).forEach { row ->
+            r.score?.let { ScoreCard(it) }
+
+            tiles.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { (label, value) -> StatTile(label, value, Modifier.weight(1f)) }
+                    row.forEach { (value, label) -> StatTile(label, value, Modifier.weight(1f)) }
                     if (row.size == 1) Box(Modifier.weight(1f))
                 }
             }
 
-            val hr = act.workout?.hr?.filter { it in 30..230 }.orEmpty()
-            if (hr.size >= 2) {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(stringResource(R.string.hr_chart_title), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.hr_chart_detail, hr.min(), hr.max()),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        HrLine(hr, Modifier.fillMaxWidth().height(120.dp).padding(top = 12.dp))
-                    }
-                }
+            val missing = when (r.kcalHow) {
+                WalkAnalysis.Kcal.NEED_WEIGHT, WalkAnalysis.Kcal.NEED_DETAILS -> true
+                else -> r.hr.any { it in 30..230 } && r.hrMax == null
             }
+            if (missing) Card(Modifier.fillMaxWidth().clickable { onOpen("profile") }) {
+                ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    headlineContent = { Text(stringResource(R.string.details_needed)) },
+                    supportingContent = { Text(stringResource(R.string.details_needed_detail)) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+                )
+            }
+
+            if (r.splits.isNotEmpty()) SplitsCard(r.splits)
+
+            if (r.speed.size >= 2) ChartCard(
+                stringResource(R.string.speed_title),
+                stringResource(R.string.speed_detail, "%.1f".format(r.distanceM / 1000.0 / maxOf(r.movingSeconds ?: r.seconds, 1) * 3600)),
+                r.speed, MaterialTheme.colorScheme.primary, null,
+            )
+
+            val hr = r.hr.map { if (it in 30..230) it.toFloat() else 0f }
+            if (r.avgHr != null && hr.count { it > 0 } >= 2) {
+                ChartCard(stringResource(R.string.hr_chart_title),
+                    stringResource(R.string.hr_chart_detail, r.minHr ?: 0, r.avgHr, r.maxHr ?: 0),
+                    hr, MetricColors.heart, r.hrMax?.let { it * 0.64f })
+                r.zones?.let { ZonesCard(it, r.hrMax ?: 0) }
+            }
+
+            if (r.avgCadence != null) ChartCard(stringResource(R.string.cadence_title),
+                stringResource(R.string.cadence_detail, r.avgCadence, r.maxCadence ?: 0),
+                r.cadence.map { it.toFloat() }, MetricColors.steps, WalkAnalysis.BRISK_CADENCE.toFloat())
+
+            if (act.route != null && act.route.times == null && act.workout == null)
+                Text(stringResource(R.string.no_timing), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             Text(stringResource(when {
                 act.route != null && act.workout != null -> R.string.source_both
@@ -320,23 +385,29 @@ fun ActivityScreen(start: Long, onBack: () -> Unit) {
     }
 }
 
-/** Label and value pairs for the tiles and the shared picture; only the numbers that exist. */
-private fun statLines(ctx: Context, a: Activity): List<Pair<String, String>> {
-    val w = a.workout
-    val sec = a.seconds
-    return listOfNotNull(
-        a.distanceM.takeIf { it > 0 }?.let { ctx.getString(R.string.stat_distance) to km(it) },
-        (ctx.getString(R.string.stat_duration) to (if (sec >= 3600) "%d:%02d:%02d".format(sec / 3600, sec / 60 % 60, sec % 60)
-            else "%d:%02d".format(sec / 60, sec % 60))),
-        a.distanceM.takeIf { it >= 100 && sec > 0 }?.let {
-            val pace = (sec * 1000.0 / it).toInt()
-            ctx.getString(R.string.stat_pace) to ctx.getString(R.string.pace_value, pace / 60, pace % 60)
-        },
-        w?.steps?.takeIf { it > 0 }?.let { ctx.getString(R.string.stat_steps) to "%,d".format(it) },
-        w?.kcal?.takeIf { it > 0 }?.let { ctx.getString(R.string.stat_kcal) to "$it kcal" },
-        w?.avgHr?.takeIf { it > 0 }?.let { ctx.getString(R.string.stat_hr) to ctx.getString(R.string.hr_value, it, w.maxHr) },
+private fun profile(ctx: Context): WalkAnalysis.Profile {
+    val year = Prefs.birthYear(ctx)
+    return WalkAnalysis.Profile(
+        age = year.takeIf { it > 0 }?.let { java.time.Year.now().value - it },
+        weightKg = Prefs.weight10(ctx).takeIf { it > 0 }?.let { it / 10.0 },
+        female = when (Prefs.sex(ctx)) { "f" -> true; "m" -> false; else -> null },
     )
 }
+
+private fun duration(sec: Int) = if (sec >= 3600) "%d:%02d:%02d".format(sec / 3600, sec / 60 % 60, sec % 60) else "%d:%02d".format(sec / 60, sec % 60)
+
+/** Value and caption for each tile (and the shared picture); only the numbers that exist. */
+private fun statTiles(ctx: Context, r: WalkAnalysis.Result): List<Pair<String, String>> = listOfNotNull(
+    r.distanceM.takeIf { it > 0 }?.let { km(it) to ctx.getString(R.string.stat_distance) },
+    duration(r.seconds) to ctx.getString(R.string.stat_duration),
+    r.movingSeconds?.let { duration(it) to ctx.getString(R.string.stat_moving) },
+    r.avgPace?.let { ctx.getString(R.string.pace_value, it / 60, it % 60) to
+        ctx.getString(if (r.movingSeconds != null) R.string.stat_pace_moving else R.string.stat_pace) },
+    r.steps?.let { "%,d".format(it) to ctx.getString(R.string.stat_steps) },
+    r.strideCm?.let { ctx.getString(R.string.stride_value, it) to ctx.getString(R.string.stat_stride) },
+    r.avgHr?.let { ctx.getString(R.string.hr_value, it, r.maxHr ?: it) to ctx.getString(R.string.stat_hr) },
+    r.kcal?.let { "$it kcal" to ctx.getString(if (r.kcalHow == WalkAnalysis.Kcal.FROM_HR) R.string.stat_kcal_hr else R.string.stat_kcal_speed) },
+)
 
 @Composable
 private fun StatTile(label: String, value: String, modifier: Modifier) {
@@ -348,18 +419,176 @@ private fun StatTile(label: String, value: String, modifier: Modifier) {
     }
 }
 
-/** Heart rate through the workout, one sample per few seconds. */
+/** The walk score: how long, how brisk and how steadily, each with its share of the 100. */
 @Composable
-private fun HrLine(hr: List<Int>, modifier: Modifier) {
-    val color = MetricColors.heart
-    Canvas(modifier) {
-        val lo = hr.min() - 5; val hi = hr.max() + 5
-        val path = Path()
-        hr.forEachIndexed { i, v ->
-            val x = size.width * i / (hr.size - 1)
-            val y = size.height * (1f - (v - lo).toFloat() / (hi - lo))
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+private fun ScoreCard(s: WalkAnalysis.Score) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("${s.total}", style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.primary)
+                Column(Modifier.padding(bottom = 8.dp)) {
+                    Text(stringResource(R.string.score_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.score_caption), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            ScorePart(stringResource(R.string.score_length), s.length, 40)
+            ScorePart(stringResource(R.string.score_brisk), s.brisk, 40)
+            ScorePart(stringResource(R.string.score_steady), s.steady, 20)
         }
-        drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
+}
+
+@Composable
+private fun ScorePart(label: String, got: Int, of: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row {
+            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.score_part, got, of), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        LinearProgressIndicator(progress = { got.toFloat() / of }, modifier = Modifier.fillMaxWidth(), drawStopIndicator = {})
+    }
+}
+
+/** Time per km, the bar longer the faster that km went. */
+@Composable
+private fun SplitsCard(splits: List<WalkAnalysis.Split>) {
+    val ctx = LocalContext.current
+    val fastest = splits.filter { it.pace > 0 }.minOfOrNull { it.pace } ?: 1
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.splits_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.splits_detail), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            splits.forEach { sp ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(if (sp.meters >= 1000) ctx.getString(R.string.split_km, sp.number) else km(sp.meters),
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(72.dp), maxLines = 1)
+                    LinearProgressIndicator(progress = { if (sp.pace > 0) fastest.toFloat() / sp.pace else 0f },
+                        modifier = Modifier.weight(1f), drawStopIndicator = {})
+                    Text(ctx.getString(R.string.pace_value, sp.pace / 60, sp.pace % 60),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** Minutes in each heart-rate zone, as a share of your highest heart rate. */
+@Composable
+private fun ZonesCard(zones: List<Int>, hrMax: Int) {
+    val names = listOf(R.string.zone_1, R.string.zone_2, R.string.zone_3, R.string.zone_4, R.string.zone_5)
+    val most = zones.maxOrNull()?.takeIf { it > 0 } ?: 1
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.zones_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.zones_detail, hrMax), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            zones.forEachIndexed { i, sec ->
+                val lo = (hrMax * (0.5 + i * 0.1)).roundToInt()
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row {
+                        Text(stringResource(names[i]) + " · " + (if (i < 4) "$lo–${(hrMax * (0.6 + i * 0.1)).roundToInt() - 1}" else "$lo+"),
+                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(duration(sec), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    LinearProgressIndicator(progress = { sec.toFloat() / most }, modifier = Modifier.fillMaxWidth(),
+                        color = MetricColors.heart.copy(alpha = 0.4f + 0.15f * i), drawStopIndicator = {})
+                }
+            }
+        }
+    }
+}
+
+/** A line through the walk; values of 0 are gaps (no reading). The dashed line marks "brisk". */
+@Composable
+private fun ChartCard(title: String, detail: String, values: List<Float>, color: Color, mark: Float?) {
+    val outline = MaterialTheme.colorScheme.outline
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Canvas(Modifier.fillMaxWidth().height(120.dp).padding(top = 12.dp)) {
+                val shown = values.filter { it > 0f }
+                if (shown.size < 2) return@Canvas
+                val lo = minOf(shown.min(), mark ?: Float.MAX_VALUE) * 0.95f
+                val hi = maxOf(shown.max(), mark ?: 0f) * 1.05f
+                fun y(v: Float) = size.height * (1f - (v - lo) / (hi - lo).coerceAtLeast(1e-3f))
+                val stepX = size.width / (values.size - 1).coerceAtLeast(1)
+                if (mark != null) drawLine(outline, Offset(0f, y(mark)), Offset(size.width, y(mark)), 1.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx())))
+                val path = Path()
+                var pen = false
+                values.forEachIndexed { i, v ->
+                    if (v <= 0f) { pen = false; return@forEachIndexed }
+                    if (pen) path.lineTo(i * stepX, y(v)) else path.moveTo(i * stepX, y(v))
+                    pen = true
+                }
+                drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+        }
+    }
+}
+
+/**
+ * The route picture with pinch to zoom, drag when zoomed and double-tap to zoom in or out. One
+ * finger on an unzoomed picture is left to the page, so it still scrolls. Above 1.5× it shows
+ * the sharper picture once that's loaded.
+ */
+@Composable
+private fun ZoomableRoute(base: android.graphics.Bitmap, sharp: android.graphics.Bitmap?, onZoomedIn: () -> Unit, modifier: Modifier) {
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    val baseImg = remember(base) { base.asImageBitmap() }
+    val sharpImg = remember(sharp) { sharp?.asImageBitmap() }
+    Box(modifier.clipToBounds()
+        .pointerInput(Unit) {
+            detectTapGestures(onDoubleTap = { tap ->
+                if (scale > 1f) { scale = 1f; offset = Offset.Zero }
+                else {
+                    val c = Offset(size.width / 2f, size.height / 2f)
+                    scale = 2.5f
+                    offset = clampOffset((c - tap) * 1.5f, scale, size.width, size.height)
+                    onZoomedIn()
+                }
+            })
+        }
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                do {
+                    val event = awaitPointerEvent()
+                    val fingers = event.changes.count { it.pressed }
+                    if (fingers >= 2 || (fingers == 1 && scale > 1f)) {
+                        val zoom = event.calculateZoom()
+                        val pan = event.calculatePan()
+                        val c = Offset(size.width / 2f, size.height / 2f)
+                        val g = event.calculateCentroid(useCurrent = true) - c
+                        val newScale = (scale * zoom).coerceIn(1f, 5f)
+                        // Keep the spot under the fingers where it is while zooming.
+                        offset = clampOffset(g - (g - offset) * (newScale / scale) + pan, newScale, size.width, size.height)
+                        scale = newScale
+                        if (scale > 1.2f) onZoomedIn()
+                        event.changes.forEach { if (it.positionChanged()) it.consume() }
+                    }
+                } while (event.changes.any { it.pressed })
+            }
+        }
+    ) {
+        Image(
+            if (scale > 1.5f && sharpImg != null) sharpImg else baseImg,
+            stringResource(R.string.route_picture),
+            Modifier.fillMaxSize().graphicsLayer {
+                scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y
+            },
+        )
+    }
+}
+
+private fun clampOffset(o: Offset, scale: Float, w: Int, h: Int): Offset {
+    val mx = (scale - 1f) * w / 2f; val my = (scale - 1f) * h / 2f
+    return Offset(o.x.coerceIn(-mx, mx), o.y.coerceIn(-my, my))
 }

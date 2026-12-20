@@ -169,6 +169,18 @@ object Prefs {
     fun forwardCalls(c: Context) = sp(c).getBoolean("forwardCalls", false)
     fun setForwardCalls(c: Context, on: Boolean) = sp(c).edit().putBoolean("forwardCalls", on).apply()
 
+    // ---- your details (only for WristLink's own calculations; never sent anywhere) ----
+
+    /** Birth year, 0 = not set. Gives the highest heart rate for the zones. */
+    fun birthYear(c: Context) = sp(c).getInt("birthYear", 0)
+    fun setBirthYear(c: Context, y: Int) = sp(c).edit().putInt("birthYear", y).apply()
+    /** Weight in tenths of a kg, 0 = not set. Needed for calories. */
+    fun weight10(c: Context) = sp(c).getInt("weight10", 0)
+    fun setWeight10(c: Context, w: Int) = sp(c).edit().putInt("weight10", w).apply()
+    /** "m", "f" or "" (not set). Only used for calories when there is no GPS speed. */
+    fun sex(c: Context) = sp(c).getString("sex", "").orEmpty()
+    fun setSex(c: Context, s: String) = sp(c).edit().putString("sex", s).apply()
+
     // ---- walks ----
 
     /** Street map under a walk's route (fetches OpenStreetMap tiles); off until Ven turns it on. */

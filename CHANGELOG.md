@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.21.0
+- **WristLink works out your walk itself**: from the watch it only takes what it measures (heart rate and step rhythm every 5 seconds, and your steps), and from your phone’s GPS the route, distance and speed. Everything else is calculated in the app
+- **More on the walk page**: a walk score out of 100 (length, how brisk, kept moving), time per kilometre, moving time, pace while moving, step length, speed through the walk, heart rate with zones, and your step rhythm
+- **Your details**: Settings → Your details holds your birth year, weight and sex for calories and heart-rate zones. They stay on the phone
+- **Zoom the route**: pinch or double-tap the route to zoom in; with streets on it loads a sharper map as you zoom
+- Walks you record from now on keep the time of each GPS point, which the splits, speed and score need. Tonight’s walk was saved before this, so it only shows distance and time
+
 ## 0.20.0
 - **Tap a walk to see it**: the route big, with distance, time, average pace, steps, calories and heart rate (with a heart-rate line through the walk) when the watch recorded it too
 - **Street map, if you want it**: “Show streets” under the route puts it on an OpenStreetMap map with street names. It’s off until you turn it on, because the map pictures come from OpenStreetMap, which then knows the area of your walk

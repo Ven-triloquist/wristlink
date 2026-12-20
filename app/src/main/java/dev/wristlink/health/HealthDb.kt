@@ -8,7 +8,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** Local store for synced health data. Everything stays on the phone. */
-class HealthDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "health.db", null, 4) {
+class HealthDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "health.db", null, 5) {
 
     companion object {
         @Volatile private var instance: HealthDb? = null
@@ -33,13 +33,14 @@ class HealthDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "health
         if (oldVersion < 2) createSessions(db)
         if (oldVersion < 3) createRoutes(db)
         if (oldVersion < 4) createWorkouts(db)
+        if (oldVersion == 4) db.execSQL("ALTER TABLE workouts ADD COLUMN cadence TEXT")
     }
 
     /** Workouts recorded by the watch itself (health sync type 04). */
     private fun createWorkouts(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS workouts (start INTEGER PRIMARY KEY, sport INTEGER, seconds INTEGER, steps INTEGER, " +
-                "kcal INTEGER, distance INTEGER, avg_hr INTEGER, max_hr INTEGER, hr TEXT)"
+                "kcal INTEGER, distance INTEGER, avg_hr INTEGER, max_hr INTEGER, hr TEXT, cadence TEXT)"
         )
     }
 
@@ -48,27 +49,33 @@ class HealthDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "health
             put("start", w.start); put("sport", w.sport); put("seconds", w.seconds); put("steps", w.steps)
             put("kcal", w.kcal); put("distance", w.distanceM); put("avg_hr", w.avgHr); put("max_hr", w.maxHr)
             put("hr", w.hr.joinToString(","))
+            put("cadence", w.cadence.joinToString(","))
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     fun recentWorkouts(limit: Int): List<WatchWorkouts.Workout> = readableDatabase.rawQuery(
-        "SELECT start, sport, seconds, steps, kcal, distance, avg_hr, max_hr, hr FROM workouts ORDER BY start DESC LIMIT $limit", null,
+        "SELECT start, sport, seconds, steps, kcal, distance, avg_hr, max_hr, hr, cadence FROM workouts ORDER BY start DESC LIMIT $limit", null,
     ).use { c ->
         buildList {
             while (c.moveToNext()) add(WatchWorkouts.Workout(c.getLong(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4),
-                c.getInt(5), c.getInt(6), c.getInt(7), c.getString(8).orEmpty().split(',').mapNotNull { it.toIntOrNull() }))
+                c.getInt(5), c.getInt(6), c.getInt(7), c.getString(8).orEmpty().split(',').mapNotNull { it.toIntOrNull() },
+                c.getString(9).orEmpty().split(',').mapNotNull { it.toIntOrNull() }))
         }
     }
 
     fun workoutsBetween(from: Long, to: Long): List<WatchWorkouts.Workout> =
         recentWorkouts(500).filter { it.start in from until to }
 
-    /** Outdoor walks recorded with the phone's GPS (times in epoch seconds, points "lat,lon;…"). */
+    /**
+     * Outdoor walks recorded with the phone's GPS (times in epoch seconds). Points are "lat,lon;…",
+     * or "lat,lon,t;…" since 0.21.0, t = seconds after the start (for splits and speed).
+     */
     private fun createRoutes(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE IF NOT EXISTS routes (start INTEGER PRIMARY KEY, end_time INTEGER, distance INTEGER, points TEXT)")
     }
 
-    class Route(val start: Long, val end: Long, val distance: Int, val points: List<Pair<Double, Double>>)
+    /** times: seconds after the start for each point; null for walks saved before 0.21.0. */
+    class Route(val start: Long, val end: Long, val distance: Int, val points: List<Pair<Double, Double>>, val times: List<Int>? = null)
 
     fun addRoute(start: Long, end: Long, distance: Int, points: String) {
         writableDatabase.insertWithOnConflict("routes", null, ContentValues().apply {
@@ -81,11 +88,14 @@ class HealthDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "health
     ).use { c ->
         buildList {
             while (c.moveToNext()) {
-                val pts = c.getString(3).orEmpty().split(';').mapNotNull { p ->
-                    val ll = p.split(',')
-                    if (ll.size == 2) ll[0].toDoubleOrNull()?.let { a -> ll[1].toDoubleOrNull()?.let { b -> a to b } } else null
+                val pts = ArrayList<Pair<Double, Double>>()
+                val times = ArrayList<Int>()
+                c.getString(3).orEmpty().split(';').forEach { p ->
+                    val f = p.split(',')
+                    val lat = f.getOrNull(0)?.toDoubleOrNull(); val lon = f.getOrNull(1)?.toDoubleOrNull()
+                    if (lat != null && lon != null) { pts += lat to lon; f.getOrNull(2)?.toIntOrNull()?.let { times += it } }
                 }
-                add(Route(c.getLong(0), c.getLong(1), c.getInt(2), pts))
+                add(Route(c.getLong(0), c.getLong(1), c.getInt(2), pts, times.takeIf { it.size == pts.size && it.isNotEmpty() }))
             }
         }
     }

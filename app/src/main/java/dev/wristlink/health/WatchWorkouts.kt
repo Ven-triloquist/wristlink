@@ -12,9 +12,14 @@ import java.time.ZoneId
 object WatchWorkouts {
     const val TYPE = 0x04
 
+    /**
+     * One workout as the watch recorded it. hr and cadence are its raw readings, one per 5 s
+     * (cadence in steps per minute, 0 = standing). WristLink works out zones, calories, stride
+     * and the score itself from these (WalkAnalysis), rather than trusting the watch's own sums.
+     */
     class Workout(
         val start: Long, val sport: Int, val seconds: Int, val steps: Int, val kcal: Int, val distanceM: Int,
-        val avgHr: Int, val maxHr: Int, val hr: List<Int>,
+        val avgHr: Int, val maxHr: Int, val hr: List<Int>, val cadence: List<Int> = emptyList(),
     )
 
     private fun u8(p: ByteArray, i: Int) = p[i].toInt() and 0xFF
@@ -50,8 +55,14 @@ object WatchWorkouts {
 
     /**
      * Record version 0x20, as the Fitpolo AR-01 sends it (decoded from Ven's walk of 19 Dec 2026,
-     * which the watch reported as 2049 steps, 1546 s, 85 kcal, 1419 m, HR 104/119): a 112-byte head
-     * with plain little-endian fields, then 4 bytes and one heart-rate sample per 5 s.
+     * which the watch reported as 2049 steps, 1546 s, 85 kcal, 1419 m, HR 104/119). A 112-byte head
+     * of little-endian fields: +12 sport, +13 steps, +17 seconds, +21 kcal, +25 metres (u32),
+     * +29 avg / +30 max / +31 min HR, +32 avg / +33 max cadence, +34 stride cm, +40 avg / +42 best
+     * pace (s/km), +48..+67 five HR-zone times (u32 s), +84 / +86 / +88 the three list lengths.
+     * After the head: 1 byte, the heart rates (u8), cadence (u16), pace (u16); one value per 5 s.
+     * The lengths add up to the record's exact size, which is how the layout was confirmed.
+     * Only the raw readings are kept: the watch's pace comes from the distance the phone sent it,
+     * and its zones and calories use its own guesses about you.
      */
     private fun parseV20(p: ByteArray, h: Int, headSize: Int): Workout? {
         if (headSize < 112 || p.size < h + 112) return null
@@ -60,13 +71,15 @@ object WatchWorkouts {
         val start = try {
             LocalDateTime.of(year, month, day, u8(p, h + 5), u8(p, h + 6), u8(p, h + 7)).atZone(ZoneId.systemDefault()).toEpochSecond()
         } catch (e: Exception) { return null }
-        val hrCount = u16(p, h + 84)
-        val dataStart = h + headSize + 4
-        val hr = (0 until hrCount).mapNotNull { i -> p.getOrNull(dataStart + i)?.let { it.toInt() and 0xFF } }
+        val nHr = u16(p, h + 84); val nCad = u16(p, h + 86)
+        val hrAt = h + headSize + 1
+        val cadAt = hrAt + nHr
+        val hr = (0 until nHr).mapNotNull { i -> p.getOrNull(hrAt + i)?.let { it.toInt() and 0xFF } }
+        val cadence = if (p.size >= cadAt + 2 * nCad) (0 until nCad).map { u16(p, cadAt + 2 * it) } else emptyList()
         return Workout(
             start = start, sport = u8(p, h + 12),
             steps = u32(p, h + 13), seconds = u32(p, h + 17), kcal = u32(p, h + 21), distanceM = u32(p, h + 25),
-            avgHr = u8(p, h + 29), maxHr = u8(p, h + 30), hr = hr,
+            avgHr = u8(p, h + 29), maxHr = u8(p, h + 30), hr = hr, cadence = cadence,
         )
     }
 }

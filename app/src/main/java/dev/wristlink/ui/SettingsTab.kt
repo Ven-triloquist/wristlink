@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
@@ -80,7 +81,7 @@ private enum class Dialog { NONE, GOAL, SYNC, MOVE, DRINK, LANGUAGE, HR_HIGH, HR
 
 @Composable
 fun SettingsTab(
-    refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenAdvanced: () -> Unit,
+    refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenAdvanced: () -> Unit, onOpenProfile: () -> Unit,
     scrollToUpdates: Boolean = false, onScrolled: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
@@ -196,6 +197,11 @@ fun SettingsTab(
                     WorkoutGps.hasPermission(ctx) -> R.string.phone_gps_foreground
                     else -> R.string.phone_gps_off
                 }
+                val birth = Prefs.birthYear(ctx); val kg10 = Prefs.weight10(ctx)
+                SettingRow(Icons.Filled.Person, null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.profile_title),
+                    if (birth == 0 && kg10 == 0) stringResource(R.string.profile_row_empty)
+                    else listOfNotNull(birth.takeIf { it > 0 }?.let { stringResource(R.string.profile_row_year, it) },
+                        kg10.takeIf { it > 0 }?.let { "%.1f kg".format(it / 10.0) }).joinToString(" · "), onOpenProfile)
                 SettingRow(Icons.Filled.LocationOn, null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.phone_gps),
                     stringResource(gpsDetail)) {
                     when {

@@ -86,7 +86,8 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int) {
         route == "watch-reminders" -> EventRemindersScreen(onBack = ::back)
         route == "advanced" -> AdvancedScreen(refresh, onBack = ::back)
         route == "activities" -> ActivitiesScreen(refresh, onBack = ::back, onOpen = ::open)
-        route?.startsWith("activity/") == true -> arg.toLongOrNull()?.let { ActivityScreen(it, onBack = ::back) } ?: back()
+        route?.startsWith("activity/") == true -> arg.toLongOrNull()?.let { ActivityScreen(it, onBack = ::back, onOpen = ::open) } ?: back()
+        route == "profile" -> ProfileScreen(onBack = ::back)
         route?.startsWith("metric/") == true ->
             MetricScreen(Metric.valueOf(arg), refresh, onBack = ::back, onOpen = ::open)
         route?.startsWith("exercise/") == true -> Library.exercise(arg)?.let { e ->
@@ -129,7 +130,7 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int) {
                     onOpenExercise = { tab = Tab.EXERCISE }, onOpenSettings = { tab = Tab.SETTINGS })
                 Tab.EXERCISE -> ExerciseTab(refresh, m, onOpen = ::open)
                 Tab.WATCH -> WatchTab(refresh, changed, m, onOpenApps = { open("apps") }, onOpen = { open(it) })
-                Tab.SETTINGS -> SettingsTab(refresh, changed, m, onOpenAdvanced = { open("advanced") },
+                Tab.SETTINGS -> SettingsTab(refresh, changed, m, onOpenAdvanced = { open("advanced") }, onOpenProfile = { open("profile") },
                     scrollToUpdates = scrollToUpdates, onScrolled = { scrollToUpdates = false })
             }
         }

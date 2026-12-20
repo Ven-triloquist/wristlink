@@ -26,6 +26,7 @@ object WorkoutGps {
     private var recording = false
     private var paused = false
     private var startedAt = 0L
+    private var startedElapsedNs = 0L
     private var distanceM = 0.0
     private var last: Location? = null
     private val points = StringBuilder()
@@ -64,6 +65,7 @@ object WorkoutGps {
         recording = true
         paused = false
         startedAt = System.currentTimeMillis()
+        startedElapsedNs = android.os.SystemClock.elapsedRealtimeNanos()
         distanceM = 0.0
         last = null
         points.setLength(0)
@@ -99,7 +101,9 @@ object WorkoutGps {
         }
         last = loc
         if (points.isNotEmpty()) points.append(';')
-        points.append("%.5f,%.5f".format(java.util.Locale.ROOT, loc.latitude, loc.longitude))
+        // Seconds since the start, from the fix's own clock, so splits and speed can be worked out.
+        val t = ((loc.elapsedRealtimeNanos - startedElapsedNs) / 1_000_000_000L).coerceAtLeast(0)
+        points.append("%.5f,%.5f,%d".format(java.util.Locale.ROOT, loc.latitude, loc.longitude, t))
         pointCount++
     }
 
