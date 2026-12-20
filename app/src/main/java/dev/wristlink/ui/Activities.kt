@@ -394,13 +394,13 @@ private fun profile(ctx: Context): WalkAnalysis.Profile {
     )
 }
 
-private fun duration(sec: Int) = if (sec >= 3600) "%d:%02d:%02d".format(sec / 3600, sec / 60 % 60, sec % 60) else "%d:%02d".format(sec / 60, sec % 60)
+private fun clock(sec: Int) = if (sec >= 3600) "%d:%02d:%02d".format(sec / 3600, sec / 60 % 60, sec % 60) else "%d:%02d".format(sec / 60, sec % 60)
 
 /** Value and caption for each tile (and the shared picture); only the numbers that exist. */
 private fun statTiles(ctx: Context, r: WalkAnalysis.Result): List<Pair<String, String>> = listOfNotNull(
     r.distanceM.takeIf { it > 0 }?.let { km(it) to ctx.getString(R.string.stat_distance) },
-    duration(r.seconds) to ctx.getString(R.string.stat_duration),
-    r.movingSeconds?.let { duration(it) to ctx.getString(R.string.stat_moving) },
+    clock(r.seconds) to ctx.getString(R.string.stat_duration),
+    r.movingSeconds?.let { clock(it) to ctx.getString(R.string.stat_moving) },
     r.avgPace?.let { ctx.getString(R.string.pace_value, it / 60, it % 60) to
         ctx.getString(if (r.movingSeconds != null) R.string.stat_pace_moving else R.string.stat_pace) },
     r.steps?.let { "%,d".format(it) to ctx.getString(R.string.stat_steps) },
@@ -492,7 +492,7 @@ private fun ZonesCard(zones: List<Int>, hrMax: Int) {
                     Row {
                         Text(stringResource(names[i]) + " · " + (if (i < 4) "$lo–${(hrMax * (0.6 + i * 0.1)).roundToInt() - 1}" else "$lo+"),
                             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(duration(sec), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                        Text(clock(sec), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     LinearProgressIndicator(progress = { sec.toFloat() / most }, modifier = Modifier.fillMaxWidth(),
