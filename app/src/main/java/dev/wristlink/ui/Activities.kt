@@ -16,6 +16,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import kotlin.math.ceil
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -381,7 +384,7 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
                 ChartCard(stringResource(R.string.hr_chart_title),
                     stringResource(R.string.hr_chart_detail, r.minHr ?: 0, r.avgHr, r.maxHr ?: 0),
                     hr, MetricColors.heart, r.hrMax?.let { it * 0.64f })
-                r.zones?.let { ZonesCard(it, r.hrMax ?: 0) }
+                r.zones?.let { ZonesCard(it, r.hrMax ?: 0, r.hr.filter { v -> v in 30..230 }) }
             }
 
             if (r.avgCadence != null) ChartCard(stringResource(R.string.cadence_title),
@@ -546,28 +549,62 @@ private fun SplitsCard(splits: List<WalkAnalysis.Split>) {
     }
 }
 
-/** Minutes in each heart-rate zone, as a share of your highest heart rate. */
+/** Time per heart-rate zone like the watch's "Exercise detail", then the same readings per 5 bpm. */
 @Composable
-private fun ZonesCard(zones: List<Int>, hrMax: Int) {
+private fun ZonesCard(zones: List<Int>, hrMax: Int, hr: List<Int>) {
     val names = listOf(R.string.zone_1, R.string.zone_2, R.string.zone_3, R.string.zone_4, R.string.zone_5)
-    val most = zones.maxOrNull()?.takeIf { it > 0 } ?: 1
+    val outline = MaterialTheme.colorScheme.outline
+    val total = (hr.size * WalkAnalysis.SAMPLE_S).coerceAtLeast(1)
+    val below = total - zones.sum()
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.zones_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.zones_detail, hrMax), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            zones.forEachIndexed { i, sec ->
-                val lo = (hrMax * (0.5 + i * 0.1)).roundToInt()
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row {
-                        Text(stringResource(names[i]) + " · " + (if (i < 4) "$lo–${(hrMax * (0.6 + i * 0.1)).roundToInt() - 1}" else "$lo+"),
-                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(clock(sec), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.zones_detail, hrMax), style = MaterialTheme.typography.bodySmall, color = muted)
+            @Composable
+            fun line(name: String, range: String, sec: Int, color: Color) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row {
+                    Column(Modifier.weight(1f)) {
+                        Text(name, style = MaterialTheme.typography.bodyMedium)
+                        Text(range, style = MaterialTheme.typography.bodySmall, color = muted)
                     }
-                    LinearProgressIndicator(progress = { sec.toFloat() / most }, modifier = Modifier.fillMaxWidth(),
-                        color = MetricColors.heart.copy(alpha = 0.4f + 0.15f * i), drawStopIndicator = {})
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("${(100f * sec / total).roundToInt()}%", style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
+                        Text(clock(sec), style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"), color = muted)
+                    }
                 }
+                LinearProgressIndicator(progress = { sec.toFloat() / total }, modifier = Modifier.fillMaxWidth(),
+                    color = color, trackColor = color.copy(alpha = 0.18f), drawStopIndicator = {})
+            }
+            fun from(i: Int) = ceil(hrMax * (5 + i) / 10.0).toInt()
+            if (below > 0) line(stringResource(R.string.zone_0), stringResource(R.string.zone_below, from(0)), below, outline)
+            zones.forEachIndexed { i, sec ->
+                line(stringResource(names[i]), if (i < 4) stringResource(R.string.zone_range, from(i), from(i + 1) - 1)
+                    else stringResource(R.string.zone_above, from(4)), sec, ZoneColors[i])
+            }
+
+            // The fine grain: the same readings per 5 bpm, in their zone's colour.
+            val lo = hr.min() / 5; val hi = hr.max() / 5
+            val bins = IntArray(hi - lo + 1).also { b -> hr.forEach { b[it / 5 - lo]++ } }
+            val top = bins.indices.maxBy { bins[it] }
+            HorizontalDivider()
+            Text(stringResource(R.string.zones_fine), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.zones_fine_top, (lo + top) * 5, (lo + top) * 5 + 4, clock(bins[top] * WalkAnalysis.SAMPLE_S)),
+                style = MaterialTheme.typography.bodySmall, color = muted)
+            Canvas(Modifier.fillMaxWidth().height(96.dp)) {
+                val slot = size.width / bins.size
+                val w = (slot * 0.78f).coerceAtMost(28.dp.toPx())
+                bins.forEachIndexed { i, n ->
+                    if (n == 0) return@forEachIndexed
+                    val z = (((lo + i) * 5 + 2) / hrMax.toFloat() * 10 - 5).let { if (it < 0) -1 else it.toInt().coerceAtMost(4) }
+                    val h = (size.height * n / bins[top]).coerceAtLeast(2.dp.toPx())
+                    drawRoundRect(if (z < 0) outline else ZoneColors[z], Offset(i * slot + (slot - w) / 2, size.height - h),
+                        Size(w, h), CornerRadius(minOf(w, h) / 4))
+                }
+            }
+            Row {
+                Text("${lo * 5} bpm", style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1f))
+                Text("${hi * 5 + 4} bpm", style = MaterialTheme.typography.labelSmall, color = muted)
             }
         }
     }

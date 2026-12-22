@@ -85,6 +85,7 @@ object MetricColors {
     val breathing = Color(0xFF4FC3F7)
     val battery = Color(0xFF2FBF71)
     val noise = Color(0xFF7CB342)
+    val energy = Color(0xFFDB2777)
     /** Sleep stages drawn on the sleep tile itself. */
     val sleepAwakeOnTile = Color(0xFFFFD166)
     val sleepRemOnTile = Color(0xFF7FE3FF)
@@ -103,6 +104,9 @@ object StatusColors {
 
 /** Stress levels: relaxed, normal, medium, high. */
 val StressLevelColors = listOf(StatusColors.good, Color(0xFF1E9BF0), Color(0xFFFFA000), StatusColors.bad)
+
+/** Heart-rate zones, in the watch's own colours: warm-up, fat burning, aerobic, anaerobic, extreme. */
+val ZoneColors = listOf(Color(0xFF14B8A6), StatusColors.good, StatusColors.warn, StatusColors.bad, Color(0xFFB91C3C))
 
 /** Text and chips on gradient cards. Secondary text stays fully white: dimmed white fails contrast. */
 object OnGradient {
@@ -128,6 +132,7 @@ object Gradients {
     val hrv = listOf(Color(0xFF0D9488), Color(0xFF0F766E))
     val breathing = listOf(Color(0xFF0891B2), Color(0xFF0E7490))
     val noise = listOf(Color(0xFF65A30D), Color(0xFF4D7C0F))
+    val energy = listOf(Color(0xFFDB2777), Color(0xFFA21CAF))
     val watch = listOf(Color(0xFF3B82F6), Color(0xFF2563EB))
     val exercise = listOf(Color(0xFFEC4899), Color(0xFFDB2777))
     val quick = listOf(Color(0xFFEA580C), Color(0xFFC2410C))

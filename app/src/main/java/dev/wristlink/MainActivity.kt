@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import dev.wristlink.ui.WristLinkApp
 import dev.wristlink.ui.WristLinkTheme
 
@@ -16,6 +17,9 @@ class MainActivity : ComponentActivity() {
 
     /** Bumped when the update notification opened the app: show Settings → Updates. */
     private val openUpdates = mutableIntStateOf(0)
+
+    /** Page to open because its notification was tapped; the app clears it once it's open. */
+    private val openRoute = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,7 +32,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             WristLinkTheme {
-                WristLinkApp(resumeTick.intValue, openUpdates.intValue)
+                WristLinkApp(resumeTick.intValue, openUpdates.intValue, openRoute.value) { openRoute.value = null }
             }
         }
     }
@@ -40,6 +44,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleOpen(intent: Intent?) {
+        intent?.getStringExtra(EXTRA_ROUTE)?.let { openRoute.value = it; intent.removeExtra(EXTRA_ROUTE) }
         if (intent == null || intent.getStringExtra(Updater.EXTRA_OPEN) != Updater.OPEN_UPDATES) return
         intent.removeExtra(Updater.EXTRA_OPEN)
         openUpdates.intValue++
@@ -53,4 +58,6 @@ class MainActivity : ComponentActivity() {
         WatchLink.syncIfStale(this)
         resumeTick.intValue++
     }
+
+    companion object { const val EXTRA_ROUTE = "route" }
 }

@@ -130,8 +130,8 @@
     <string name="alert_hr_low_detail">Below %1$d bpm</string>
     <string name="alert_spo2">Low blood oxygen</string>
     <string name="alert_spo2_detail">Below %1$d%%</string>
-    <string name="alert_stress">High stress</string>
-    <string name="alert_stress_detail">Above %1$d</string>
+    <string name="alert_stress">Higher stress than usual</string>
+    <string name="alert_stress_detail">Suggests a minute of calm breathing when stress is high for you, judged by your last 14 days</string>
     <string name="alerts_note">Checked after every sync, so an alert can come up to one sync interval later. At most one alert per kind per hour. WristLink is not a medical device.</string>
     <string name="section_language">Language</string>
     <string name="lang_system">System default</string>
@@ -177,8 +177,8 @@
     <string name="alert_hr_low_text">%1$d bpm at %2$s (your limit: %3$d).</string>
     <string name="alert_spo2_title">Low blood oxygen</string>
     <string name="alert_spo2_text">%1$d%% at %2$s (your limit: %3$d%%).</string>
-    <string name="alert_stress_title">High stress</string>
-    <string name="alert_stress_text">Stress %1$d at %2$s (your limit: %3$d). Time for a breather?</string>
+    <string name="alert_stress_title">Time to calm down</string>
+    <string name="alert_stress_text">Stress was %1$d at %2$s, high for you (usually under %3$d). Take a minute to breathe slowly.</string>
     <string name="drink_title">Drink water</string>
     <string name="drink_text">Time for a glass of water 💧</string>
     <string name="channel_reminders">Reminders</string>
@@ -590,12 +590,12 @@
     <string name="speed_title">Speed</string>
     <string name="speed_detail">Every 30 seconds, from your phone’s GPS. Average while moving: %1$s km/h</string>
     <string name="zones_title">Heart-rate zones</string>
-    <string name="zones_detail">Time in each zone, worked out by WristLink from your highest heart rate (%1$d, from your age).</string>
+    <string name="zones_detail">Share of the workout in each zone, worked out by WristLink from your highest heart rate (%1$d, from your age).</string>
     <string name="zone_1">Warm-up</string>
-    <string name="zone_2">Easy</string>
+    <string name="zone_2">Fat burning</string>
     <string name="zone_3">Aerobic</string>
-    <string name="zone_4">Threshold</string>
-    <string name="zone_5">Maximum</string>
+    <string name="zone_4">Anaerobic</string>
+    <string name="zone_5">Extreme</string>
     <string name="cadence_title">Step rhythm</string>
     <string name="cadence_detail">Steps per minute, measured by your watch. Average %1$d, highest %2$d. Gaps are moments without a reading; above the dashed line (100) counts as brisk walking.</string>
     <string name="no_timing">Splits, speed and the walk score need the times of the GPS points, which WristLink records from your next walk on.</string>
@@ -673,4 +673,21 @@
         <item>Very good</item>
         <item>Excellent</item>
     </string-array>
+    <!-- 0.23.0: energy, own-level stress alert, zones like the watch -->
+    <string name="zone_0">Below warm-up</string>
+    <string name="zone_below">Under %1$d bpm</string>
+    <string name="zone_range">%1$d–%2$d bpm</string>
+    <string name="zone_above">%1$d bpm and up</string>
+    <string name="zones_fine">Per 5 beats</string>
+    <string name="zones_fine_top">Most of the time at %1$d–%2$d bpm: %3$s</string>
+    <string name="energy">Energy</string>
+    <string name="energy_top">Highest today: %1$d</string>
+    <string name="alert_energy">Low energy</string>
+    <string name="alert_energy_detail">Below %1$d</string>
+    <string name="alert_energy_title">Your energy is low</string>
+    <string name="alert_energy_text">Energy is down to %1$d of 100. Take it easy and try to get to bed on time.</string>
+    <string name="ins_energy_low">You’ve used up most of today’s energy. Rest, or a short breathing exercise, suits you better now than a hard workout.</string>
+    <string name="ins_energy_mid">You have some energy left. A walk is fine, but save the hard workout for a day you’re fresher.</string>
+    <string name="ins_energy_high">You’re well charged: a good moment for a brisk walk or a workout.</string>
+    <string name="ins_energy_how">WristLink estimates this from your heart rate and stress. Calm sleep charges it, and being up, effort and stress use it. Wear the watch at night for the best estimate.</string>
 </resources>

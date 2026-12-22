@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.23.0
+- **The right icon on the watch**: WristLink now knows which app every picture on your watch belongs to. Messages, Gmail, Calendar, Instagram, Telegram, Discord, YouTube, TikTok, Netflix and more show their own icon, and every other app shows the Messages speech bubble instead of WhatsApp’s
+- **Heart-rate breakdown like on the watch**: the walk page shows the share of the workout in each zone in the watch’s colours and names (warm-up, fat burning, aerobic, anaerobic, extreme), and below that how long you spent at every 5 beats
+- **Energy**: a new card on Today with your energy level from 0 to 100, worked out by WristLink. Calm sleep charges it; being up, effort and stress use it. Tap it for the day, week and month. You get a message when it runs low
+- **Stress alerts that fit you**: a fixed limit of 80 is too high for many people, so the alert never went off. It now compares with your own last 14 days and suggests a minute of calm breathing; tapping it starts the exercise. It’s on by default and stays quiet during quiet hours
+- **Health alerts on the watch**: they were sent at the very end of a sync, when the watch is probably still busy and doesn’t show them. They now wait a few seconds first
+- The log now also shows how the watch’s own heart-rate, stress and blood-oxygen alerts are set
+
 ## 0.22.0
 - **Intensity minutes**: the weekly goal now counts the minutes that work your heart, like Garmin and Fitbit do. Brisk minutes count once, hard ones twice. Easy strolling doesn’t count anymore
 - **Cardio load**: each walk gets a number for how much it asked of your heart and lungs, and the Exercise page shows this week’s load compared with your usual week

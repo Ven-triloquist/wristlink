@@ -24,19 +24,22 @@ enum class Metric(@StringRes val title: Int, @DrawableRes val icon: Int, val sam
     STRESS(R.string.stress, R.drawable.ic_bolt, HealthParser.STRESS),
     HRV(R.string.hrv_long, R.drawable.ic_wave, HealthParser.HRV),
     BREATHING(R.string.breathing_rate, R.drawable.ic_air, HealthParser.BREATHING),
-    NOISE(R.string.noise, R.drawable.ic_volume, HealthParser.NOISE);
+    NOISE(R.string.noise, R.drawable.ic_volume, HealthParser.NOISE),
+    ENERGY(R.string.energy, R.drawable.ic_battery, HealthParser.ENERGY);
 
     val color: Color get() = when (this) {
         STEPS -> MetricColors.steps; HEART -> MetricColors.heart; SLEEP -> MetricColors.sleep; SPO2 -> MetricColors.spo2
         STRESS -> MetricColors.stress; HRV -> MetricColors.hrv; BREATHING -> MetricColors.breathing; NOISE -> MetricColors.noise
+        ENERGY -> MetricColors.energy
     }
     val gradient: List<Color> get() = when (this) {
         STEPS -> Gradients.activity; HEART -> Gradients.heart; SLEEP -> Gradients.sleep; SPO2 -> Gradients.spo2
         STRESS -> Gradients.stress; HRV -> Gradients.hrv; BREATHING -> Gradients.breathing; NOISE -> Gradients.noise
+        ENERGY -> Gradients.energy
     }
     /** Fixed chart scale, where it makes sense. */
     val fixedRange: Pair<Int, Int>? get() = when (this) {
-        SPO2 -> 80 to 100; STRESS -> 0 to 100; else -> null
+        SPO2 -> 80 to 100; STRESS, ENERGY -> 0 to 100; else -> null
     }
 }
 
@@ -212,7 +215,7 @@ private fun samples(ctx: Context, db: HealthDb, metric: Metric, period: Period, 
     val last = s.lastOrNull()
     val headline: String
     val caption: String
-    if (period == Period.DAY && last != null && metric in setOf(Metric.HEART, Metric.SPO2, Metric.STRESS, Metric.NOISE)) {
+    if (period == Period.DAY && last != null && metric in setOf(Metric.HEART, Metric.SPO2, Metric.STRESS, Metric.NOISE, Metric.ENERGY)) {
         headline = "${last.value}"
         caption = g(R.string.latest_at, clock(last.time))
     } else if (metric == Metric.HEART && period != Period.DAY) {
@@ -277,6 +280,15 @@ private fun samples(ctx: Context, db: HealthDb, metric: Metric, period: Period, 
             }
             if ((avg ?: 0) >= 60 || shares[3] >= 20) insights += Insight(g(R.string.ins_stress_high), Tone.WARN, "breathe/box", g(R.string.action_box))
             else insights += Insight(g(R.string.ins_stress_tip), Tone.INFO, "breathe/sigh", g(R.string.action_sigh))
+        }
+        Metric.ENERGY -> {
+            stats += Stat(g(R.string.average), "$avg"); stats += Stat(g(R.string.lowest), "${values.min()}"); stats += Stat(g(R.string.highest), "${values.max()}")
+            if (period == Period.DAY) insights += when {
+                last!!.value < 30 -> Insight(g(R.string.ins_energy_low), Tone.WARN, "breathe/sigh", g(R.string.action_sigh))
+                last.value < 60 -> Insight(g(R.string.ins_energy_mid), Tone.INFO)
+                else -> Insight(g(R.string.ins_energy_high), Tone.GOOD)
+            }
+            insights += Insight(g(R.string.ins_energy_how), Tone.INFO)
         }
         Metric.HRV -> {
             stats += Stat(g(R.string.average), "$avg ms"); stats += Stat(g(R.string.lowest), "${values.min()} ms"); stats += Stat(g(R.string.highest), "${values.max()} ms")

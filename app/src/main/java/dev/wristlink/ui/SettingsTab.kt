@@ -77,7 +77,7 @@ import kotlin.math.roundToInt
 /** Position of the Updates card in the Settings list, for opening it from the update notification. */
 private const val UPDATES_ITEM = 4
 
-private enum class Dialog { NONE, GOAL, SYNC, MOVE, DRINK, LANGUAGE, HR_HIGH, HR_LOW, SPO2_LOW, STRESS_HIGH, BUTTON }
+private enum class Dialog { NONE, GOAL, SYNC, MOVE, DRINK, LANGUAGE, HR_HIGH, HR_LOW, SPO2_LOW, ENERGY_LOW, BUTTON }
 
 @Composable
 fun SettingsTab(
@@ -166,7 +166,9 @@ fun SettingsTab(
                 AlertRow(HealthAlerts.Kind.SPO2_LOW, null, R.drawable.ic_drop, MetricColors.spo2,
                     R.string.alert_spo2, R.string.alert_spo2_detail, changed) { dialog = Dialog.SPO2_LOW }
                 AlertRow(HealthAlerts.Kind.STRESS_HIGH, null, R.drawable.ic_bolt, MetricColors.stress,
-                    R.string.alert_stress, R.string.alert_stress_detail, changed) { dialog = Dialog.STRESS_HIGH }
+                    R.string.alert_stress, R.string.alert_stress_detail, changed, onClick = null)
+                AlertRow(HealthAlerts.Kind.ENERGY_LOW, null, R.drawable.ic_battery, MetricColors.energy,
+                    R.string.alert_energy, R.string.alert_energy_detail, changed) { dialog = Dialog.ENERGY_LOW }
                 Text(
                     stringResource(R.string.alerts_note), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -260,7 +262,7 @@ fun SettingsTab(
         Dialog.HR_HIGH -> LimitDialog(HealthAlerts.Kind.HR_HIGH, R.string.alert_hr_high, R.string.alert_hr_high_detail, 90, 180, close)
         Dialog.HR_LOW -> LimitDialog(HealthAlerts.Kind.HR_LOW, R.string.alert_hr_low, R.string.alert_hr_low_detail, 35, 70, close)
         Dialog.SPO2_LOW -> LimitDialog(HealthAlerts.Kind.SPO2_LOW, R.string.alert_spo2, R.string.alert_spo2_detail, 80, 96, close)
-        Dialog.STRESS_HIGH -> LimitDialog(HealthAlerts.Kind.STRESS_HIGH, R.string.alert_stress, R.string.alert_stress_detail, 50, 95, close)
+        Dialog.ENERGY_LOW -> LimitDialog(HealthAlerts.Kind.ENERGY_LOW, R.string.alert_energy, R.string.alert_energy_detail, 10, 60, close)
     }
 }
 
@@ -339,13 +341,13 @@ private fun ToggleSettingRow(
 @Composable
 private fun AlertRow(
     kind: HealthAlerts.Kind, icon: ImageVector?, @DrawableRes painter: Int?, color: Color,
-    title: Int, detail: Int, changed: () -> Unit, onClick: () -> Unit,
+    title: Int, detail: Int, changed: () -> Unit, onClick: (() -> Unit)?, // null: nothing to set, a tap just switches it
 ) {
     val ctx = LocalContext.current
     val limit = Prefs.alertLimit(ctx, kind.key, kind.defaultLimit)
-    ToggleSettingRow(icon, painter, color, stringResource(title), stringResource(detail, limit), Prefs.alertOn(ctx, kind.key), onClick) {
-        Prefs.setAlert(ctx, kind.key, it, limit); changed()
-    }
+    val on = Prefs.alertOn(ctx, kind.key, kind.defaultOn)
+    fun set(v: Boolean) { Prefs.setAlert(ctx, kind.key, v, limit); changed() }
+    ToggleSettingRow(icon, painter, color, stringResource(title), stringResource(detail, limit), on, onClick ?: { set(!on) }, ::set)
 }
 
 // ---- dialogs ----

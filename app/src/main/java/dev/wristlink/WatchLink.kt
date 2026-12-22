@@ -494,6 +494,7 @@ object WatchLink {
     private fun readWatchSettings() {
         conn?.send(Ido.getRaiseWake(), "read raise to wake")
         conn?.send(Ido.getAutoSport(), "read auto workout detection")
+        Ido.GET_HEALTH_SETTINGS.forEach { conn?.send(it, "read health alert settings") }
         readSwitches()
         conn?.sendV3(IdoV3.CMD_ALARMS_GET, byteArrayOf(0), "read alarms")
     }

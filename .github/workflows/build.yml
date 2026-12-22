@@ -38,7 +38,7 @@ jobs:
       - name: Build release APK
         env:
           WRISTLINK_KEYSTORE_PASSWORD: ${{ secrets.WRISTLINK_KEYSTORE_PASSWORD }}
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle testReleaseUnitTest assembleRelease --no-daemon --stacktrace
 
       - name: Read version
         run: |

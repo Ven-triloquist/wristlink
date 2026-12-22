@@ -129,8 +129,8 @@
     <string name="alert_hr_low_detail">Onder %1$d bpm</string>
     <string name="alert_spo2">Laag bloedzuurstof</string>
     <string name="alert_spo2_detail">Onder %1$d%%</string>
-    <string name="alert_stress">Hoge stress</string>
-    <string name="alert_stress_detail">Boven %1$d</string>
+    <string name="alert_stress">Meer stress dan normaal</string>
+    <string name="alert_stress_detail">Stelt een minuut rustig ademen voor als je stress voor jouw doen hoog is, gemeten aan je laatste 14 dagen</string>
     <string name="alerts_note">Wordt na elke synchronisatie gecontroleerd, dus een melding kan tot één synchronisatie-interval later komen. Hooguit één melding per soort per uur. WristLink is geen medisch hulpmiddel.</string>
     <string name="section_language">Taal</string>
     <string name="lang_system">Systeemtaal</string>
@@ -176,8 +176,8 @@
     <string name="alert_hr_low_text">%1$d bpm om %2$s (jouw grens: %3$d).</string>
     <string name="alert_spo2_title">Laag bloedzuurstof</string>
     <string name="alert_spo2_text">%1$d%% om %2$s (jouw grens: %3$d%%).</string>
-    <string name="alert_stress_title">Hoge stress</string>
-    <string name="alert_stress_text">Stress %1$d om %2$s (jouw grens: %3$d). Tijd voor een adempauze?</string>
+    <string name="alert_stress_title">Tijd om te ontspannen</string>
+    <string name="alert_stress_text">Je stress was %1$d om %2$s, hoog voor jouw doen (meestal onder %3$d). Neem een minuut om rustig te ademen.</string>
     <string name="drink_title">Water drinken</string>
     <string name="drink_text">Tijd voor een glas water 💧</string>
     <string name="channel_reminders">Herinneringen</string>
@@ -589,12 +589,12 @@
     <string name="speed_title">Snelheid</string>
     <string name="speed_detail">Elke 30 seconden, van de gps van je telefoon. Gemiddeld in beweging: %1$s km/u</string>
     <string name="zones_title">Hartslagzones</string>
-    <string name="zones_detail">Tijd in elke zone, berekend door WristLink vanuit je hoogste hartslag (%1$d, uit je leeftijd).</string>
+    <string name="zones_detail">Deel van de training in elke zone, door WristLink berekend uit je hoogste hartslag (%1$d, op basis van je leeftijd).</string>
     <string name="zone_1">Opwarmen</string>
-    <string name="zone_2">Rustig</string>
+    <string name="zone_2">Vetverbranding</string>
     <string name="zone_3">Aeroob</string>
-    <string name="zone_4">Drempel</string>
-    <string name="zone_5">Maximaal</string>
+    <string name="zone_4">Anaeroob</string>
+    <string name="zone_5">Extreem</string>
     <string name="cadence_title">Stapritme</string>
     <string name="cadence_detail">Stappen per minuut, gemeten door je horloge. Gemiddeld %1$d, hoogste %2$d. Gaten zijn momenten zonder meting; boven de stippellijn (100) telt als stevig wandelen.</string>
     <string name="no_timing">Tussentijden, snelheid en de wandelscore hebben de tijden van de gps-punten nodig. WristLink legt die vast vanaf je volgende wandeling.</string>
@@ -672,4 +672,21 @@
         <item>Heel goed</item>
         <item>Uitstekend</item>
     </string-array>
+    <!-- 0.23.0: energy, own-level stress alert, zones like the watch -->
+    <string name="zone_0">Onder opwarmen</string>
+    <string name="zone_below">Onder %1$d bpm</string>
+    <string name="zone_range">%1$d–%2$d bpm</string>
+    <string name="zone_above">%1$d bpm en hoger</string>
+    <string name="zones_fine">Per 5 slagen</string>
+    <string name="zones_fine_top">Het langst op %1$d–%2$d bpm: %3$s</string>
+    <string name="energy">Energie</string>
+    <string name="energy_top">Hoogste vandaag: %1$d</string>
+    <string name="alert_energy">Weinig energie</string>
+    <string name="alert_energy_detail">Onder %1$d</string>
+    <string name="alert_energy_title">Je energie is laag</string>
+    <string name="alert_energy_text">Je energie is gezakt naar %1$d van 100. Doe rustig aan en probeer op tijd naar bed te gaan.</string>
+    <string name="ins_energy_low">Je hebt de meeste energie van vandaag verbruikt. Rust of een korte ademoefening past nu beter dan een zware training.</string>
+    <string name="ins_energy_mid">Je hebt nog wat energie over. Een wandeling kan prima, maar bewaar de zware training voor een dag dat je fitter bent.</string>
+    <string name="ins_energy_high">Je bent goed opgeladen: een mooi moment voor een stevige wandeling of een training.</string>
+    <string name="ins_energy_how">WristLink schat dit uit je hartslag en stress. Rustige slaap laadt op; wakker zijn, inspanning en stress kosten energie. Draag je horloge ’s nachts voor de beste schatting.</string>
 </resources>

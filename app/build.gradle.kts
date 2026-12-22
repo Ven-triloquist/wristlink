@@ -13,8 +13,8 @@ android {
         minSdk = 33
         targetSdk = 35
         // Bump both for every release; the GitHub workflow publishes a release per versionName.
-        versionCode = 52
-        versionName = "0.22.0"
+        versionCode = 53
+        versionName = "0.23.0"
     }
 
     // CI signs with a fixed key from GitHub secrets, so every new APK installs over the old one.
@@ -69,4 +69,5 @@ dependencies {
     implementation("androidx.camera:camera-camera2:$camerax")
     implementation("androidx.camera:camera-lifecycle:$camerax")
     implementation("androidx.camera:camera-view:$camerax")
+    testImplementation("junit:junit:4.13.2")
 }

@@ -20,6 +20,8 @@ object HealthParser {
     const val NOISE = 0x09
     const val BREATHING = 0x0E
     const val HRV = 0x10
+    /** Not from the watch: worked out by [Energy], kept with the other readings. */
+    const val ENERGY = 0x100
 
     data class Sample(val type: Int, val time: Long, val value: Int)
     data class StepSlot(val time: Long, val steps: Int, val distanceM: Int, val kcal: Int, val activeKcal: Int)

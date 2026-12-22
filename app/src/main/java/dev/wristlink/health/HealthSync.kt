@@ -214,6 +214,7 @@ object HealthSync {
         running = false
         current = -1
         io.execute {
+            try { Energy.update(app) } catch (e: Exception) { WatchLink.log("Energy level failed: ${e.message}") }
             try { HealthAlerts.check(app) } catch (e: Exception) { WatchLink.log("Health alert check failed: ${e.message}") }
             main.post {
                 prefs().edit().putLong("last", System.currentTimeMillis()).apply()

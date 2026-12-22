@@ -235,6 +235,8 @@ object Ido {
     fun stressPacket(b: ByteArray) = bytes(0x03, 0x45) + b
     /** 03 44 SpO2: all-day aa/55 | 00 00 | 17 3b | low alert aa/55 | low % | 01 1e. */
     fun spo2Packet(b: ByteArray) = bytes(0x03, 0x44) + b
+    /** Read-backs of the three above (02 63 and 02 44 are in IDO's docs, 02 45 follows the pattern). Reply layout not seen yet. */
+    val GET_HEALTH_SETTINGS = listOf(0x63, 0x45, 0x44).map { bytes(0x02, it) }
 
     /**
      * Watch pages ("tiles"): read 02 a8 → 01 | 08 | list count | ids… (padded) | shown count;

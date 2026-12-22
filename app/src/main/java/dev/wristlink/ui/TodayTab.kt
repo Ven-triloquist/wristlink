@@ -73,7 +73,7 @@ import java.time.format.DateTimeFormatter
 
 /** The cards the Today tab can show, in their default order and width. */
 enum class TodayCard(val key: String, val defaultWide: Boolean) {
-    ACTIVITY("activity", true), HEART("heart", false), SLEEP("sleep", false), SPO2("spo2", false),
+    ACTIVITY("activity", true), ENERGY("energy", false), HEART("heart", false), SLEEP("sleep", false), SPO2("spo2", false),
     STRESS("stress", false), HRV("hrv", false), BREATHING("breathing", false), NOISE("noise", false),
     EXERCISE("exercise", true),
 }
@@ -141,6 +141,7 @@ fun TodayTab(
     }
     fun open(c: TodayCard) = when (c) {
         TodayCard.ACTIVITY -> onOpenMetric(Metric.STEPS)
+        TodayCard.ENERGY -> onOpenMetric(Metric.ENERGY)
         TodayCard.HEART -> onOpenMetric(Metric.HEART)
         TodayCard.SLEEP -> onOpenMetric(Metric.SLEEP)
         TodayCard.SPO2 -> onOpenMetric(Metric.SPO2)
@@ -337,6 +338,17 @@ private fun CardContent(slot: CardSlot, day: DayHealth, week: ExerciseWeek?, goa
                 value = last?.value?.toString() ?: "–", unit = last?.let { stressLabel(it.value) } ?: "",
                 caption = last?.let { stringResource(R.string.tile_latest, clock(it.time)) },
                 detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.average_n, s.map { it.value }.average().toInt()),
+                onClick = onClick) {
+                if (last != null) Gauge(last.value / 100f)
+            }
+        }
+        TodayCard.ENERGY -> {
+            val s = day.energy
+            val last = s.lastOrNull()
+            GradientTile(stringResource(R.string.energy), Gradients.energy, icon = R.drawable.ic_battery,
+                value = last?.value?.toString() ?: "–", unit = if (last != null) "/ 100" else "",
+                caption = last?.let { stringResource(R.string.tile_latest, clock(it.time)) },
+                detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.energy_top, s.maxOf { it.value }),
                 onClick = onClick) {
                 if (last != null) Gauge(last.value / 100f)
             }

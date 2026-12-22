@@ -9,24 +9,48 @@ import java.time.LocalTime
 object Prefs {
     private const val FILE = "wristlink"
 
-    /** Icon IDs (IDO notify_type) confirmed so far. Users can set others per app in the app picker. */
+    /** The speech bubble (Google Messages): what any app without its own picture on the watch gets. */
+    const val ICON_MESSAGE = 0x1CCE
+
+    /**
+     * The pictures the watch has. An ID is the app's package name, summed: position (from 0) × letter
+     * value (a = 0 … z = 25, A = 26 …, dot = 52). Checked against all 41 IDs the AR-01 lists, which are the
+     * presets in IDO's own SDK (NoticeAppUtility.kt); 0x01E5 is its fixed number for missed calls.
+     * IDs the watch lists without a picture are left out.
+     */
     private val KNOWN_ICONS = mapOf(
+        "com.google.android.apps.messaging" to ICON_MESSAGE,
+        "com.google.android.calendar" to 0x0F92,
+        "com.google.android.gm" to 0x0C62,
+        "com.google.android.dialer" to 0x01E5, // calls themselves go to the call screen; what's left is missed calls
+        "com.google.android.youtube" to 0x136E,
         "com.whatsapp" to 0x038D,
         "com.whatsapp.w4b" to 0x038D,
-        "com.facebook.orca" to 0x06B0,     // Messenger
-        "com.facebook.katana" to 0x076A,   // Facebook
+        "com.facebook.orca" to 0x06B0,
+        "com.facebook.katana" to 0x076A,
         "com.facebook.lite" to 0x076A,
+        "com.instagram.android" to 0x0A0C,
+        "com.twitter.android" to 0x0943,
         "com.linkedin.android" to 0x08DE,
         "com.snapchat.android" to 0x08EE,
+        "com.viber.voip" to 0x064B,
+        "com.pinterest" to 0x0484,
+        "org.telegram.messenger" to 0x0B8B,
+        "com.discord" to 0x0297,
+        "com.zhiliaoapp.musically" to 0x0EBE,
+        "com.ss.android.ugc.trill" to 0x0EBE,
+        "com.netflix.mediaclient" to 0x0B4A,
+        "com.amazon.mShop.android.shopping" to 0x206C,
+        "us.zoom.videomeetings" to 0x0A65,
+        "com.disney.disneyplus" to 0x0D43,
     )
 
-    /** Human names for icon IDs we've identified. */
     private val ICON_NAMES = mapOf(
-        0x038D to "WhatsApp",
-        0x06B0 to "Messenger",
-        0x076A to "Facebook",
-        0x08DE to "LinkedIn",
-        0x08EE to "Snapchat",
+        ICON_MESSAGE to "Messages", 0x0F92 to "Calendar", 0x0C62 to "Gmail", 0x01E5 to "Missed call", 0x136E to "YouTube",
+        0x038D to "WhatsApp", 0x06B0 to "Messenger", 0x076A to "Facebook", 0x0A0C to "Instagram", 0x0943 to "Twitter / X",
+        0x08DE to "LinkedIn", 0x08EE to "Snapchat", 0x064B to "Viber", 0x0484 to "Pinterest", 0x0B8B to "Telegram",
+        0x0297 to "Discord", 0x0EBE to "TikTok", 0x0B4A to "Netflix", 0x206C to "Amazon", 0x0A65 to "Zoom",
+        0x0D43 to "Disney+", 0x04DC to "VeryFit",
     )
 
     fun iconName(id: Int): String? = ICON_NAMES[id]
@@ -62,9 +86,11 @@ object Prefs {
 
     // ---- icons ----
 
-    /** Icon used for apps without their own ID. Starts as WhatsApp's, the only ID confirmed at first. */
-    fun defaultIcon(c: Context) = sp(c).getInt("defaultIcon", 0x038D)
-    fun setDefaultIcon(c: Context, id: Int) = sp(c).edit().putInt("defaultIcon", id).apply()
+    /** Icon for apps without their own. Before 0.23.0 this was WhatsApp's; that old value counts as "not chosen". */
+    fun defaultIcon(c: Context): Int = sp(c).run {
+        getInt("otherIcon", getInt("defaultIcon", 0x038D).takeIf { it != 0x038D } ?: ICON_MESSAGE)
+    }
+    fun setDefaultIcon(c: Context, id: Int) = sp(c).edit().putInt("otherIcon", id).apply()
 
     /** Icon chosen by the user for one app, or null. */
     fun appIcon(c: Context, pkg: String): Int? =
@@ -159,7 +185,7 @@ object Prefs {
 
     // ---- health alerts ----
 
-    fun alertOn(c: Context, key: String) = sp(c).getBoolean("alert_$key", false)
+    fun alertOn(c: Context, key: String, default: Boolean) = sp(c).getBoolean("alert_$key", default)
     fun alertLimit(c: Context, key: String, default: Int) = sp(c).getInt("limit_$key", default)
     fun setAlert(c: Context, key: String, on: Boolean, limit: Int) =
         sp(c).edit().putBoolean("alert_$key", on).putInt("limit_$key", limit).apply()

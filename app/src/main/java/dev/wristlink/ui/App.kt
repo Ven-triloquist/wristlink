@@ -40,7 +40,7 @@ import dev.wristlink.health.HealthSync
 enum class Tab { TODAY, EXERCISE, WATCH, SETTINGS }
 
 @Composable
-fun WristLinkApp(resumeTick: Int, openUpdates: Int) {
+fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteOpened: () -> Unit) {
     // Redraw whenever the watch link reports a change (state, battery, log line) or a sync finishes.
     var linkTick by remember { mutableIntStateOf(0) }
     DisposableEffect(Unit) {
@@ -73,6 +73,11 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int) {
     var scrollToUpdates by remember { mutableStateOf(false) }
     LaunchedEffect(openUpdates) {
         if (openUpdates > 0) { stackText = ""; tab = Tab.SETTINGS; scrollToUpdates = true }
+    }
+
+    // A health alert was tapped: straight to its page.
+    LaunchedEffect(openRoute) {
+        if (openRoute != null) { stackText = openRoute; onRouteOpened() }
     }
 
     val route = stack.lastOrNull()

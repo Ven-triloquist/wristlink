@@ -96,10 +96,12 @@ object PhoneNotify {
         )
     }
 
-    fun show(ctx: Context, channel: String, id: Int, title: String, text: String) {
+    /** [route] = the page a tap opens (as in App.kt), or null for just the app. */
+    fun show(ctx: Context, channel: String, id: Int, title: String, text: String, route: String? = null) {
         createChannels(ctx)
         val open = PendingIntent.getActivity(
-            ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            ctx, if (route == null) 0 else id, Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_ROUTE, route),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = Notification.Builder(ctx, channel)
             .setSmallIcon(R.drawable.ic_watch)
