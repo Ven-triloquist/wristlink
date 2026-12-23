@@ -114,7 +114,7 @@
     <string name="every_hour">Elk uur</string>
     <string name="every_hours">Elke %1$d uur</string>
     <string name="manual_only">Alleen handmatig</string>
-    <string name="auto_sync_note">Synchroniseert ook als je WristLink opent. Vaker kost iets meer batterij van het horloge.</string>
+    <string name="auto_sync_note">Loopt op de achtergrond. Als je WristLink opent, synchroniseert het alleen als de laatste keer langer geleden is dan dit. Gezondheidsmeldingen komen met een synchronisatie mee, dus minder vaak betekent ook latere meldingen.</string>
     <string name="connect_first">Verbind eerst het horloge</string>
     <string name="section_reminders">Herinneringen</string>
     <string name="move_reminder">Beweegherinnering</string>
@@ -547,11 +547,9 @@
     <string name="setup_clock">Klok</string>
     <string name="setup_wrist">Gedragen om</string>
     <string name="setup_tap_to_switch">Tik op een regel om te wisselen.</string>
-    <string name="done_title">Laatst gedaan</string>
     <string name="done_empty">Nog niets. Workouts en ademsessies die je afmaakt komen hier te staan, net als workouts die je horloge opneemt.</string>
     <string name="done_on_watch">op het horloge</string>
-    <string name="see_all">Alles bekijken (%1$d)</string>
-    <string name="activities_title">Alle activiteiten</string>
+    <string name="activities_title">Wat je hebt gedaan</string>
     <string name="month_summary">Activiteiten: %1$d · %2$s km</string>
     <string name="route_picture">Route van de wandeling</string>
     <string name="map_switch">Straten tonen</string>
@@ -689,4 +687,13 @@
     <string name="ins_energy_mid">Je hebt nog wat energie over. Een wandeling kan prima, maar bewaar de zware training voor een dag dat je fitter bent.</string>
     <string name="ins_energy_high">Je bent goed opgeladen: een mooi moment voor een stevige wandeling of een training.</string>
     <string name="ins_energy_how">WristLink schat dit uit je hartslag en stress. Rustige slaap laadt op; wakker zijn, inspanning en stress kosten energie. Draag je horloge ’s nachts voor de beste schatting.</string>
+    <!-- 0.24.0: what you did on its own page, walk page in parts -->
+    <string name="see_done">Bekijk wat je deed</string>
+    <string name="done_empty_week">Deze week nog niets. Je eerdere trainingen staan hieronder.</string>
+    <string name="earlier_title">Eerder</string>
+    <string name="days_title">Minuten per dag</string>
+    <string name="days_detail">Stevige minuten tellen één keer, zware twee keer, rustig slenteren telt niet mee</string>
+    <string name="counted">Telt voor %1$d min deze week</string>
+    <string name="part_overview">Overzicht</string>
+    <string name="part_pace">Tempo</string>
 </resources>

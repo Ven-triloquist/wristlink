@@ -98,6 +98,7 @@
             </intent-filter>
         </receiver>
 
+        <receiver android:name=".WatchLink$SyncReceiver" android:exported="false" />
         <receiver android:name=".UpdateReceiver" android:exported="false" />
         <receiver android:name=".UpdateCheckReceiver" android:exported="false" />
 

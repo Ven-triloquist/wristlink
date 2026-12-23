@@ -56,9 +56,10 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +67,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -173,9 +175,9 @@ fun RouteShape(pts: List<Pair<Double, Double>>, modifier: Modifier, color: Color
     }
 }
 
-/** One row: route shape or icon, name, when and how far; a chevron when it opens a detail page. */
+/** One row: route shape or icon, name, when and how far, what it [counted] for the week; a chevron when it opens a detail page. */
 @Composable
-fun ActivityRow(a: Activity, onOpen: (String) -> Unit) {
+fun ActivityRow(a: Activity, counted: Int?, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     ListItem(
         modifier = if (a.hasDetail) Modifier.clickable { onOpen("activity/" + a.start) } else Modifier,
@@ -187,73 +189,110 @@ fun ActivityRow(a: Activity, onOpen: (String) -> Unit) {
         },
         headlineContent = { Text(a.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
-            Text(zoned(a.start).format(dateTime) + " · " + activitySummary(ctx, a), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Column {
+                Text(zoned(a.start).format(dateTime) + " · " + activitySummary(ctx, a), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (counted != null) Text(stringResource(R.string.counted, counted), color = MaterialTheme.colorScheme.primary)
+            }
         },
         trailingContent = if (a.hasDetail) { { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) } } else null,
     )
 }
 
-/** "Done recently" on the Exercise tab: the newest three, and a way to the rest. */
+/** Rows in one card, with a line between them. */
 @Composable
-fun DoneCard(list: List<Activity>, onOpen: (String) -> Unit) {
+private fun ActivityList(items: List<Activity>, counted: Map<Long, Int>, onOpen: (String) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(vertical = 8.dp)) {
-            Text(stringResource(R.string.done_title), style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
-            if (list.isEmpty()) Text(stringResource(R.string.done_empty), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
-            list.take(3).forEachIndexed { i, a ->
+        Column(Modifier.padding(vertical = 4.dp)) {
+            items.forEachIndexed { i, a ->
                 if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                ActivityRow(a, onOpen)
-            }
-            if (list.size > 3) TextButton(onClick = { onOpen("activities") }, Modifier.padding(horizontal = 8.dp)) {
-                Text(stringResource(R.string.see_all, list.size))
+                ActivityRow(a, counted[a.start], onOpen)
             }
         }
     }
 }
 
-/** Everything done, grouped by month with the month's count and distance. */
+/** The week's minutes per day, Monday to Sunday, today in full colour. */
+@Composable
+private fun DaysCard(days: List<Int>) {
+    val today = java.time.LocalDate.now().dayOfWeek
+    val top = days.max().coerceAtLeast(1)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.days_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.days_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(8.dp), Alignment.Bottom) {
+                days.forEachIndexed { i, min ->
+                    val day = java.time.DayOfWeek.of(i + 1)
+                    val color = MaterialTheme.colorScheme.primary
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(if (min > 0) "$min" else "", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                        Box(Modifier.fillMaxWidth().height((72 * min / top).coerceAtLeast(3).dp).clip(MaterialTheme.shapes.extraSmall)
+                            .background(when { min == 0 -> MaterialTheme.colorScheme.outlineVariant; day == today -> color; else -> color.copy(alpha = 0.5f) }))
+                        Text(day.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()), maxLines = 1,
+                            style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp),
+                            color = if (day == today) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** What was done: this week's minutes per day, the activities behind them, cardio, then earlier months. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActivitiesScreen(refresh: Int, onBack: () -> Unit, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     var list by remember { mutableStateOf<List<Activity>?>(null) }
-    LaunchedEffect(refresh) { list = withContext(Dispatchers.IO) { loadActivities(ctx) } }
+    var week by remember { mutableStateOf<ExerciseWeek?>(null) }
+    var cardio by remember { mutableStateOf<CardioSummary?>(null) }
+    LaunchedEffect(refresh) {
+        week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) }
+        list = withContext(Dispatchers.IO) { loadActivities(ctx) }
+        cardio = withContext(Dispatchers.IO) { loadCardio(ctx) }
+    }
     val monthFmt = remember { DateTimeFormatter.ofPattern("LLLL yyyy") }
+    val monday = java.time.LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+        .atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
     Scaffold(topBar = {
         TopAppBar(title = { Text(stringResource(R.string.activities_title)) }, navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
         })
     }) { pad ->
         val all = list
-        if (all == null) Box(Modifier.fillMaxSize().padding(pad), Alignment.Center) { CircularProgressIndicator() }
+        val w = week
+        if (all == null || w == null) Box(Modifier.fillMaxSize().padding(pad), Alignment.Center) { CircularProgressIndicator() }
         else LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            all.groupBy { java.time.YearMonth.from(zoned(it.start)) }.forEach { (month, items) ->
+            val (thisWeek, earlier) = all.partition { it.start >= monday }
+            item(key = "week") { WeekCard(w, Prefs.exerciseGoal(ctx)) }
+            if (w.weekMin > 0) item(key = "days") { DaysCard(w.days) }
+            item(key = "done") {
+                if (thisWeek.isNotEmpty()) ActivityList(thisWeek, w.counted, onOpen)
+                else Text(stringResource(if (all.isEmpty()) R.string.done_empty else R.string.done_empty_week),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
+            }
+            item(key = "cardio") { CardioCard(cardio, w, onOpen) }
+            if (earlier.isNotEmpty()) item(key = "earlier") {
+                Text(stringResource(R.string.earlier_title), style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+            }
+            earlier.groupBy { java.time.YearMonth.from(zoned(it.start)) }.forEach { (month, items) ->
                 item(key = "m:$month") {
-                    Column(Modifier.padding(start = 4.dp, top = 8.dp)) {
-                        Text(month.format(monthFmt).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleLarge)
+                    Column(Modifier.padding(start = 4.dp)) {
+                        Text(month.format(monthFmt).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.month_summary, items.size, "%.1f".format(items.sumOf { it.distanceM } / 1000.0)),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                item(key = "c:$month") {
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(vertical = 4.dp)) {
-                            items.forEachIndexed { i, a ->
-                                if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                                ActivityRow(a, onOpen)
-                            }
-                        }
-                    }
-                }
+                item(key = "c:$month") { ActivityList(items, emptyMap(), onOpen) }
             }
         }
     }
 }
 
-/** One walk or watch workout: route (zoomable, optionally on a street map), score, numbers, charts, share. */
+/** One walk or watch workout in up to three parts: overview (summary, route, score), pace and heart rate. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
@@ -303,6 +342,7 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
     val act = a
     val r = res
     val tiles = if (act != null && r != null) statTiles(ctx, r) else emptyList()
+    var part by rememberSaveable { mutableStateOf(Part.OVERVIEW) }
     Scaffold(topBar = {
         TopAppBar(title = { Text(act?.title.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) }, navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
@@ -310,7 +350,7 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
             if (act != null && r != null) IconButton(onClick = {
                 val title = act.title + " · " + zoned(act.start).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
                 val lines = listOfNotNull(r.score?.let { ctx.getString(R.string.score_share, it.total) }) +
-                    tiles.map { it.second + ": " + it.first }
+                    tiles.map { it.label + ": " + it.value }
                 scope.launch {
                     val send = withContext(Dispatchers.IO) { RouteImage.shareIntent(ctx, act.route?.points, mapOn, title, lines) }
                     ctx.startActivity(send)
@@ -319,8 +359,31 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
         })
     }) { pad ->
         if (act == null || r == null) { Box(Modifier.fillMaxSize().padding(pad), Alignment.Center) { CircularProgressIndicator() }; return@Scaffold }
-        Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
+        val hr = r.hr.map { if (it in 30..230) it.toFloat() else 0f }
+        val hasHr = r.avgHr != null && hr.count { it > 0 } >= 2
+        val parts = Part.entries.filter {
+            when (it) {
+                Part.OVERVIEW -> true
+                Part.PACE -> r.splits.isNotEmpty() || r.speed.size >= 2 || r.avgCadence != null
+                Part.HEART -> hasHr
+            }
+        }
+        @Composable
+        fun Tiles() = tiles.filter { it.part == part || parts.size == 1 }.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { StatTile(it.label, it.value, Modifier.weight(1f)) }
+                if (row.size == 1) Box(Modifier.weight(1f))
+            }
+        }
+        val scroll = rememberScrollState()
+        LaunchedEffect(part) { scroll.scrollTo(0) }
+        Column(Modifier.padding(pad)) {
+        if (parts.size > 1) PrimaryTabRow(parts.indexOf(part).coerceAtLeast(0)) {
+            parts.forEach { Tab(part == it, { part = it }, text = { Text(stringResource(it.title), maxLines = 1) }) }
+        }
+        Column(Modifier.verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
+          if (part == Part.OVERVIEW) {
             val s = zoned(act.start); val e = zoned(act.end)
             Text(s.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)) + " · " +
                 s.format(DateTimeFormatter.ofPattern("HH:mm")) + "–" + e.format(DateTimeFormatter.ofPattern("HH:mm")),
@@ -351,12 +414,7 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
 
             r.score?.let { ScoreCard(it) }
 
-            tiles.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { (value, label) -> StatTile(label, value, Modifier.weight(1f)) }
-                    if (row.size == 1) Box(Modifier.weight(1f))
-                }
-            }
+            Tiles()
 
             val missing = when (r.kcalHow) {
                 WalkAnalysis.Kcal.NEED_WEIGHT, WalkAnalysis.Kcal.NEED_DETAILS -> true
@@ -371,26 +429,6 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
                 )
             }
 
-            if (r.splits.isNotEmpty()) SplitsCard(r.splits)
-
-            if (r.speed.size >= 2) ChartCard(
-                stringResource(R.string.speed_title),
-                stringResource(R.string.speed_detail, "%.1f".format(r.distanceM / 1000.0 / maxOf(r.movingSeconds ?: r.seconds, 1) * 3600)),
-                r.speed, MaterialTheme.colorScheme.primary, null,
-            )
-
-            val hr = r.hr.map { if (it in 30..230) it.toFloat() else 0f }
-            if (r.avgHr != null && hr.count { it > 0 } >= 2) {
-                ChartCard(stringResource(R.string.hr_chart_title),
-                    stringResource(R.string.hr_chart_detail, r.minHr ?: 0, r.avgHr, r.maxHr ?: 0),
-                    hr, MetricColors.heart, r.hrMax?.let { it * 0.64f })
-                r.zones?.let { ZonesCard(it, r.hrMax ?: 0, r.hr.filter { v -> v in 30..230 }) }
-            }
-
-            if (r.avgCadence != null) ChartCard(stringResource(R.string.cadence_title),
-                stringResource(R.string.cadence_detail, r.avgCadence, r.maxCadence ?: 0),
-                r.cadence.map { it.toFloat() }, MetricColors.steps, WalkAnalysis.BRISK_CADENCE.toFloat())
-
             if (act.route != null && act.route.times == null && act.workout == null)
                 Text(stringResource(R.string.no_timing), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -400,6 +438,31 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
                 act.route != null -> R.string.source_phone
                 else -> R.string.source_watch
             }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          }
+
+          if (part == Part.PACE) {
+            Tiles()
+            if (r.splits.isNotEmpty()) SplitsCard(r.splits)
+
+            if (r.speed.size >= 2) ChartCard(
+                stringResource(R.string.speed_title),
+                stringResource(R.string.speed_detail, "%.1f".format(r.distanceM / 1000.0 / maxOf(r.movingSeconds ?: r.seconds, 1) * 3600)),
+                r.speed, MaterialTheme.colorScheme.primary, null,
+            )
+
+            if (r.avgCadence != null) ChartCard(stringResource(R.string.cadence_title),
+                stringResource(R.string.cadence_detail, r.avgCadence, r.maxCadence ?: 0),
+                r.cadence.map { it.toFloat() }, MetricColors.steps, WalkAnalysis.BRISK_CADENCE.toFloat())
+          }
+
+          if (part == Part.HEART && r.avgHr != null) {
+                Tiles()
+                ChartCard(stringResource(R.string.hr_chart_title),
+                    stringResource(R.string.hr_chart_detail, r.minHr ?: 0, r.avgHr, r.maxHr ?: 0),
+                    hr, MetricColors.heart, r.hrMax?.let { it * 0.64f })
+                r.zones?.let { ZonesCard(it, r.hrMax ?: 0, r.hr.filter { v -> v in 30..230 }) }
+          }
+        }
         }
     }
 }
@@ -466,20 +529,24 @@ private fun InsightCard(lines: List<String>) {
 
 private fun clock(sec: Int) = if (sec >= 3600) "%d:%02d:%02d".format(sec / 3600, sec / 60 % 60, sec % 60) else "%d:%02d".format(sec / 60, sec % 60)
 
-/** Value and caption for each tile (and the shared picture); only the numbers that exist. */
-private fun statTiles(ctx: Context, r: WalkAnalysis.Result): List<Pair<String, String>> = listOfNotNull(
-    r.distanceM.takeIf { it > 0 }?.let { km(it) to ctx.getString(R.string.stat_distance) },
-    clock(r.seconds) to ctx.getString(R.string.stat_duration),
-    r.movingSeconds?.let { clock(it) to ctx.getString(R.string.stat_moving) },
-    r.avgPace?.let { ctx.getString(R.string.pace_value, it / 60, it % 60) to
-        ctx.getString(if (r.movingSeconds != null) R.string.stat_pace_moving else R.string.stat_pace) },
-    r.steps?.let { "%,d".format(it) to ctx.getString(R.string.stat_steps) },
-    r.strideCm?.let { ctx.getString(R.string.stride_value, it) to ctx.getString(R.string.stat_stride) },
-    r.avgHr?.let { ctx.getString(R.string.hr_value, it, r.maxHr ?: it) to ctx.getString(R.string.stat_hr) },
-    r.kcal?.let { "$it kcal" to ctx.getString(if (r.kcalHow == WalkAnalysis.Kcal.FROM_HR) R.string.stat_kcal_hr else R.string.stat_kcal_speed) },
-    "${r.intensityMin}" to ctx.getString(R.string.stat_intensity),
-    r.cardioLoad?.let { l -> "${l.roundToInt()} · " + ctx.resources.getStringArray(R.array.load_levels)[Cardio.loadLevel(l)] to ctx.getString(R.string.stat_load) },
-    r.fitness?.let { "${it.roundToInt()}" to ctx.getString(R.string.stat_fitness) },
+private enum class Part(val title: Int) { OVERVIEW(R.string.part_overview), PACE(R.string.part_pace), HEART(R.string.hr_chart_title) }
+
+private class Tile(val part: Part, val value: String, val label: String)
+
+/** Every number that exists, and the part of the page it belongs to (the shared picture takes them all). */
+private fun statTiles(ctx: Context, r: WalkAnalysis.Result): List<Tile> = listOfNotNull(
+    r.distanceM.takeIf { it > 0 }?.let { Tile(Part.OVERVIEW, km(it), ctx.getString(R.string.stat_distance)) },
+    Tile(Part.OVERVIEW, clock(r.seconds), ctx.getString(R.string.stat_duration)),
+    r.kcal?.let { Tile(Part.OVERVIEW, "$it kcal", ctx.getString(if (r.kcalHow == WalkAnalysis.Kcal.FROM_HR) R.string.stat_kcal_hr else R.string.stat_kcal_speed)) },
+    Tile(Part.OVERVIEW, "${r.intensityMin}", ctx.getString(R.string.stat_intensity)),
+    r.avgPace?.let { Tile(Part.PACE, ctx.getString(R.string.pace_value, it / 60, it % 60),
+        ctx.getString(if (r.movingSeconds != null) R.string.stat_pace_moving else R.string.stat_pace)) },
+    r.movingSeconds?.let { Tile(Part.PACE, clock(it), ctx.getString(R.string.stat_moving)) },
+    r.steps?.let { Tile(Part.PACE, "%,d".format(it), ctx.getString(R.string.stat_steps)) },
+    r.strideCm?.let { Tile(Part.PACE, ctx.getString(R.string.stride_value, it), ctx.getString(R.string.stat_stride)) },
+    r.avgHr?.let { Tile(Part.HEART, ctx.getString(R.string.hr_value, it, r.maxHr ?: it), ctx.getString(R.string.stat_hr)) },
+    r.cardioLoad?.let { l -> Tile(Part.HEART, "${l.roundToInt()} · " + ctx.resources.getStringArray(R.array.load_levels)[Cardio.loadLevel(l)], ctx.getString(R.string.stat_load)) },
+    r.fitness?.let { Tile(Part.HEART, "${it.roundToInt()}", ctx.getString(R.string.stat_fitness)) },
 )
 
 @Composable

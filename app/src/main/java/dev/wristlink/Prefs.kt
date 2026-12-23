@@ -147,7 +147,7 @@ object Prefs {
     /** Automatic health sync interval in minutes while connected; 0 = manual only. */
     fun syncInterval(c: Context) = sp(c).getInt("syncInterval", 30)
     fun setSyncInterval(c: Context, minutes: Int) = sp(c).edit().putInt("syncInterval", minutes).apply()
-    val SYNC_CHOICES = listOf(15, 30, 60, 120, 0)
+    val SYNC_CHOICES = listOf(15, 30, 60, 120, 180, 0)
 
     // ---- the watch's own button shortcut (03 13), as last confirmed by the watch; -1 = not set yet ----
     val SHORTCUT_CHOICES = listOf(0, 2, 1, 3) // off, workouts, camera, do not disturb

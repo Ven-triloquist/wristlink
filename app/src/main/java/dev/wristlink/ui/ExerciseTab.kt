@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -74,6 +75,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
@@ -87,6 +89,8 @@ import java.time.temporal.TemporalAdjusters
 class ExerciseWeek(
     val weekMin: Int, val todayMin: Int, val weekSessions: Int, val breathingMin: Int,
     val load: Int?, val usualLoad: Int?,
+    /** Minutes per day, Monday first, and what each of this week's activities (by start time) added. */
+    val days: List<Int>, val counted: Map<Long, Int>,
 )
 
 fun loadExerciseWeek(ctx: Context): ExerciseWeek {
@@ -115,6 +119,11 @@ fun loadExerciseWeek(ctx: Context): ExerciseWeek {
         all.filter { it.breathing && it.start >= from }.sumOf { it.seconds } / 60,
         loadOf(thisWeek),
         earlier.takeIf { it.isNotEmpty() }?.average()?.roundToInt(),
+        (0L..6L).map { d ->
+            val day = monday.plusDays(d)
+            thisWeek.filter { Instant.ofEpochSecond(it.first.start).atZone(z).toLocalDate() == day }.sumOf { minutes(it) }
+        },
+        thisWeek.associate { it.first.start to minutes(it) },
     )
 }
 
@@ -209,19 +218,13 @@ fun categoryName(ctx: Context, cat: String) = ctx.getString(
     }
 )
 
-/** Library of exercises, guided workouts and breathing sessions. */
+/** Things to do: breathing, guided workouts, the exercise library. What was done is behind the week card (ActivitiesScreen). */
 @Composable
 fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     Library.init(ctx)
     var week by remember { mutableStateOf<ExerciseWeek?>(null) }
-    var cardio by remember { mutableStateOf<CardioSummary?>(null) }
-    var done by remember { mutableStateOf<List<Activity>?>(null) }
-    LaunchedEffect(refresh) {
-        week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) }
-        cardio = withContext(Dispatchers.IO) { loadCardio(ctx) }
-        done = withContext(Dispatchers.IO) { loadActivities(ctx) }
-    }
+    LaunchedEffect(refresh) { week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) } }
     var filter by rememberSaveable { mutableStateOf("all") }
 
     LazyColumn(
@@ -233,10 +236,7 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
             Text(stringResource(R.string.exercise_title), style = MaterialTheme.typography.displaySmall,
                 modifier = Modifier.padding(start = 4.dp))
         }
-        item { WeekCard(week, Prefs.exerciseGoal(ctx)) }
-        item(key = "cardio") { CardioCard(cardio, week, onOpen) }
-
-        done?.let { list -> item(key = "done") { DoneCard(list, onOpen) } }
+        item { WeekCard(week, Prefs.exerciseGoal(ctx)) { onOpen("activities") } }
 
         item { WatchWorkoutCard() }
 
@@ -349,6 +349,10 @@ fun WeekCard(week: ExerciseWeek?, goal: Int, onClick: (() -> Unit)? = null) {
                     stringResource(R.string.week_detail, week?.todayMin ?: 0, week?.weekSessions ?: 0, week?.breathingMin ?: 0),
                     style = MaterialTheme.typography.bodySmall, color = OnGradient.text,
                 )
+                if (onClick != null) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.see_done), style = MaterialTheme.typography.labelLarge, color = Color.White)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = Color.White)
+                }
             }
         }
     }

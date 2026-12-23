@@ -115,7 +115,7 @@
     <string name="every_hour">Every hour</string>
     <string name="every_hours">Every %1$d hours</string>
     <string name="manual_only">Manual only</string>
-    <string name="auto_sync_note">Also syncs when you open WristLink. More often uses a little more watch battery.</string>
+    <string name="auto_sync_note">Runs in the background. Opening WristLink only syncs if the last one is longer ago than this. Health alerts arrive with a sync, so less often also means later alerts.</string>
     <string name="connect_first">Connect the watch first</string>
     <string name="section_reminders">Reminders</string>
     <string name="move_reminder">Move reminder</string>
@@ -548,11 +548,9 @@
     <string name="setup_clock">Clock</string>
     <string name="setup_wrist">Worn on</string>
     <string name="setup_tap_to_switch">Tap a line to switch it.</string>
-    <string name="done_title">Done recently</string>
     <string name="done_empty">Nothing yet. Workouts and breathing sessions you finish show up here, and so do workouts your watch records.</string>
     <string name="done_on_watch">on the watch</string>
-    <string name="see_all">See all (%1$d)</string>
-    <string name="activities_title">All activities</string>
+    <string name="activities_title">What you did</string>
     <string name="month_summary">Activities: %1$d · %2$s km</string>
     <string name="route_picture">Route of the walk</string>
     <string name="map_switch">Show streets</string>
@@ -690,4 +688,13 @@
     <string name="ins_energy_mid">You have some energy left. A walk is fine, but save the hard workout for a day you’re fresher.</string>
     <string name="ins_energy_high">You’re well charged: a good moment for a brisk walk or a workout.</string>
     <string name="ins_energy_how">WristLink estimates this from your heart rate and stress. Calm sleep charges it, and being up, effort and stress use it. Wear the watch at night for the best estimate.</string>
+    <!-- 0.24.0: what you did on its own page, walk page in parts -->
+    <string name="see_done">See what you did</string>
+    <string name="done_empty_week">Nothing yet this week. Your earlier workouts are below.</string>
+    <string name="earlier_title">Earlier</string>
+    <string name="days_title">Minutes per day</string>
+    <string name="days_detail">Brisk minutes count once, hard ones twice, easy strolling doesn’t count</string>
+    <string name="counted">Counts for %1$d min this week</string>
+    <string name="part_overview">Overview</string>
+    <string name="part_pace">Pace</string>
 </resources>

@@ -132,7 +132,7 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
             val m = Modifier.padding(pad)
             when (tab) {
                 Tab.TODAY -> TodayTab(refresh, m, onOpenMetric = { open("metric/" + it.name) }, onOpenWatch = { tab = Tab.WATCH },
-                    onOpenExercise = { tab = Tab.EXERCISE }, onOpenSettings = { tab = Tab.SETTINGS })
+                    onOpenExercise = { open("activities") }, onOpenSettings = { tab = Tab.SETTINGS })
                 Tab.EXERCISE -> ExerciseTab(refresh, m, onOpen = ::open)
                 Tab.WATCH -> WatchTab(refresh, changed, m, onOpenApps = { open("apps") }, onOpen = { open(it) })
                 Tab.SETTINGS -> SettingsTab(refresh, changed, m, onOpenAdvanced = { open("advanced") }, onOpenProfile = { open("profile") },

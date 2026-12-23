@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.24.0
+- **Faster sync**: WristLink waited almost a second after each of the 12 kinds of data for answers that never came. That wait is gone, which was most of the 15 seconds a sync took
+- **Real background sync**: it now also runs while your phone is asleep, at the interval you choose in Settings (every 3 hours is a new choice). Opening the app only syncs when the last sync is older than that
+- **Exercise page split in two**: the Exercise page is now only for things to do. Tap the minutes card at the top to see what you did: minutes per day, the workouts behind them and what each one counted for, your cardio fitness, and earlier months
+- **Calmer walk page**: each walk is split into Overview, Pace and Heart rate instead of one long page
+- During quiet hours, heart-rate and blood-oxygen alerts stay on the phone and don’t buzz the watch
+
 ## 0.23.0
 - **The right icon on the watch**: WristLink now knows which app every picture on your watch belongs to. Messages, Gmail, Calendar, Instagram, Telegram, Discord, YouTube, TikTok, Netflix and more show their own icon, and every other app shows the Messages speech bubble instead of WhatsApp’s
 - **Heart-rate breakdown like on the watch**: the walk page shows the share of the workout in each zone in the watch’s colours and names (warm-up, fat burning, aerobic, anaerobic, extreme), and below that how long you spent at every 5 beats

@@ -78,7 +78,8 @@ object HealthAlerts {
             }
             WatchLink.log("Health alert: $title, $text")
             PhoneNotify.show(ctx, PhoneNotify.CHANNEL_ALERTS, kind.notificationId, title, text, kind.route)
-            main.postDelayed({
+            // Syncs now also run at night: during quiet hours the watch stays still, the phone keeps the message.
+            if (!Prefs.isQuietNow(ctx)) main.postDelayed({
                 WatchLink.forward(ctx.getString(R.string.app_name), title, text, Prefs.defaultIcon(ctx))
             }, WATCH_DELAY_MS * ++sent)
         }

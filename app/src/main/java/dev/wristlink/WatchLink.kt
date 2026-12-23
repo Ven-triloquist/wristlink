@@ -2,8 +2,12 @@ package dev.wristlink
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.bluetooth.BluetoothManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
@@ -239,17 +243,33 @@ object WatchLink {
     }
 
     /** Health data sync shortly after connecting, then at the interval chosen in Settings. */
-    private val healthTimer = object : Runnable {
-        override fun run() {
-            if (Prefs.syncInterval(app) > 0) HealthSync.start(app) // "manual only" skips automatic syncs
-            scheduleNextSync()
-        }
+    private val healthTimer = Runnable { scheduledSync(null) }
+
+    private fun scheduledSync(onEnd: (() -> Unit)?) {
+        if (Prefs.syncInterval(app) > 0) HealthSync.start(app, onEnd) else onEnd?.invoke() // "manual only" skips automatic syncs
+        scheduleNextSync()
     }
 
+    /** An alarm, not a Handler: a Handler stands still while the phone sleeps, so nights had no syncs for hours. */
     private fun scheduleNextSync() {
-        main.removeCallbacks(healthTimer)
+        val am = app.getSystemService(AlarmManager::class.java) ?: return
+        val pi = PendingIntent.getBroadcast(app, 0, Intent(app, SyncReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        am.cancel(pi)
         val minutes = Prefs.syncInterval(app)
-        if (minutes > 0 && state == State.CONNECTED) main.postDelayed(healthTimer, minutes * 60_000L)
+        if (minutes > 0 && state == State.CONNECTED)
+            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + minutes * 60_000L, pi)
+    }
+
+    class SyncReceiver : BroadcastReceiver() {
+        /** goAsync keeps the phone awake for the sync and the alerts sent just after it; Android allows about a minute. */
+        override fun onReceive(ctx: Context, intent: Intent) {
+            val pending = goAsync()
+            var open = true
+            fun close() { if (open) { open = false; pending.finish() } }
+            main.postDelayed({ close() }, 45_000)
+            main.post { init(ctx); scheduledSync { main.postDelayed({ close() }, 12_000) } }
+        }
     }
 
     /** Call after the interval setting changed. */
@@ -257,8 +277,8 @@ object WatchLink {
 
     fun syncHealthNow() = main.post { HealthSync.start(app) }
 
-    /** Sync when the app opens, unless the last sync is very recent. */
-    fun syncIfStale(ctx: Context, maxAgeMs: Long = 2 * 60_000L) = main.post {
+    /** When the app opens: only sync if the background sync has fallen behind. */
+    fun syncIfStale(ctx: Context, maxAgeMs: Long = Prefs.syncInterval(ctx) * 60_000L) = main.post {
         init(ctx)
         if (state == State.CONNECTED && !HealthSync.running && Prefs.syncInterval(app) > 0 &&
             System.currentTimeMillis() - HealthSync.lastSync(app) > maxAgeMs
@@ -272,7 +292,7 @@ object WatchLink {
         main.removeCallbacks(poll)
         stopIconTour()
         MusicBridge.detach()
-        main.removeCallbacks(healthTimer)
+        main.removeCallbacks(healthTimer) // the alarm may still fire; it skips itself while disconnected
         HealthSync.cancel()
         raiseWake = null
         autoSport = null
