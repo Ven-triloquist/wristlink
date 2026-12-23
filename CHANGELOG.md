@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.1
+- **Fixed: no notification for a new version**. The background check stopped with an error every time, because WristLink was missing a permission to see whether there is internet
+- New in 0.25: what to do now on Today, a plan to improve your cardio fitness, advice on every measurement page, and a setting for update notifications
+
 ## 0.25.0
 - **What to do now**: Today starts with at most three things worth doing, based on your readings: how much exercise is left this week, when to take it easy, when your stress usually peaks
 - **Cardio fitness with a plan**: tap “How to improve it” to see what’s average for your age, how far you are from it, your next step with the heart rate to aim for, and what your walks, tennis or other workouts of the last 4 weeks did for it
