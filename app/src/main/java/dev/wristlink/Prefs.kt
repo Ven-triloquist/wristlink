@@ -225,6 +225,10 @@ object Prefs {
     /** Weekly exercise goal in minutes (WHO: 150 minutes of moderate activity). */
     fun exerciseGoal(c: Context) = sp(c).getInt("exerciseGoal", 150)
 
+    /** Android notification for a new version; off = only the pop-up and banner inside the app. */
+    fun updateNotify(c: Context) = sp(c).getBoolean("updateNotify", true)
+    fun setUpdateNotify(c: Context, on: Boolean) = sp(c).edit().putBoolean("updateNotify", on).apply()
+
     /** Update version a notification (or the in-app pop-up) was already shown for; one prompt per version. */
     fun updateNotified(c: Context): String = sp(c).getString("updateNotified", "") ?: ""
     fun setUpdateNotified(c: Context, v: String) = sp(c).edit().putString("updateNotified", v).apply()

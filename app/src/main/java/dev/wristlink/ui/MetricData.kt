@@ -278,16 +278,9 @@ private fun samples(ctx: Context, db: HealthDb, metric: Metric, period: Period, 
                     insights += Insight(g(R.string.ins_stress_days, shortDay(calm.date), shortDay(busy.date)), Tone.INFO)
                 }
             }
-            if ((avg ?: 0) >= 60 || shares[3] >= 20) insights += Insight(g(R.string.ins_stress_high), Tone.WARN, "breathe/box", g(R.string.action_box))
-            else insights += Insight(g(R.string.ins_stress_tip), Tone.INFO, "breathe/sigh", g(R.string.action_sigh))
         }
         Metric.ENERGY -> {
             stats += Stat(g(R.string.average), "$avg"); stats += Stat(g(R.string.lowest), "${values.min()}"); stats += Stat(g(R.string.highest), "${values.max()}")
-            if (period == Period.DAY) insights += when {
-                last!!.value < 30 -> Insight(g(R.string.ins_energy_low), Tone.WARN, "breathe/sigh", g(R.string.action_sigh))
-                last.value < 60 -> Insight(g(R.string.ins_energy_mid), Tone.INFO)
-                else -> Insight(g(R.string.ins_energy_high), Tone.GOOD)
-            }
             insights += Insight(g(R.string.ins_energy_how), Tone.INFO)
         }
         Metric.HRV -> {
@@ -297,11 +290,11 @@ private fun samples(ctx: Context, db: HealthDb, metric: Metric, period: Period, 
                 val b = base.average().roundToInt()
                 insights += when {
                     avg > b * 1.05 -> Insight(g(R.string.ins_hrv_above, b), Tone.GOOD)
-                    avg < b * 0.95 -> Insight(g(R.string.ins_hrv_below, b), Tone.WARN, "breathe/coherent", g(R.string.action_coherent))
+                    avg < b * 0.95 -> Insight(g(R.string.ins_hrv_below, b), Tone.WARN)
                     else -> Insight(g(R.string.ins_hrv_usual, b), Tone.INFO)
                 }
             }
-            insights += Insight(g(R.string.ins_hrv_personal), Tone.INFO, "breathe/coherent", g(R.string.action_coherent))
+            insights += Insight(g(R.string.ins_hrv_personal), Tone.INFO)
         }
         Metric.BREATHING -> {
             stats += Stat(g(R.string.average), "$avg"); stats += Stat(g(R.string.lowest), "${values.min()}"); stats += Stat(g(R.string.highest), "${values.max()}")

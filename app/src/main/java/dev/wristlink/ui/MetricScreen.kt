@@ -80,6 +80,8 @@ fun MetricScreen(metric: Metric, refresh: Int, onBack: () -> Unit, onOpen: (Stri
     var end by rememberSaveable { mutableStateOf(LocalDate.now()) }
     var selected by remember { mutableStateOf<Int?>(null) }
     var data by remember { mutableStateOf<MetricData?>(null) }
+    var todo by remember { mutableStateOf<Insight?>(null) }
+    LaunchedEffect(metric, refresh) { todo = withContext(Dispatchers.IO) { Coach.forMetric(ctx, metric) } }
     LaunchedEffect(metric, period, end, refresh) {
         selected = null
         data = withContext(Dispatchers.IO) { loadMetric(ctx, metric, period, end) }
@@ -137,6 +139,8 @@ fun MetricScreen(metric: Metric, refresh: Int, onBack: () -> Unit, onOpen: (Stri
                 if (metric == Metric.SLEEP) item { SleepMissingCard() }
                 return@LazyColumn
             }
+            // Advice is about now, so not while looking back.
+            if (end == LocalDate.now()) todo?.let { t -> item { SectionCard(stringResource(R.string.do_title)) { InsightRow(t, onOpen) } } }
             item { ChartCard(metric, period, d, selected) { selected = if (selected == it) null else it } }
             d.stressShares?.let { shares -> item { StressShareCard(shares) } }
             if (d.insights.isNotEmpty()) item { InsightsCard(d.insights, onOpen) }
@@ -196,7 +200,7 @@ private fun Hero(metric: Metric, d: MetricData) {
 }
 
 @Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) {
+internal fun SectionCard(title: String, content: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -383,18 +387,24 @@ private fun InsightsCard(insights: List<Insight>, onOpen: (String) -> Unit) {
     SectionCard(stringResource(R.string.insights)) {
         insights.forEachIndexed { i, ins ->
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(verticalAlignment = Alignment.Top) {
-                val c = when (ins.tone) { Tone.GOOD -> StatusColors.good; Tone.WARN -> StatusColors.warn; Tone.INFO -> MaterialTheme.colorScheme.primary }
-                Box(Modifier.padding(top = 2.dp).size(26.dp).background(c.copy(alpha = 0.15f), CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_bulb), null, Modifier.size(15.dp), tint = c)
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(ins.text, style = MaterialTheme.typography.bodyMedium)
-                    if (ins.action != null && ins.actionLabel != null) {
-                        TextButton(onClick = { onOpen(ins.action) }, contentPadding = PaddingValues(horizontal = 0.dp)) { Text(ins.actionLabel) }
-                    }
-                }
+            InsightRow(ins, onOpen)
+        }
+    }
+}
+
+/** One finding or piece of advice, with a button when there is something to start or open. */
+@Composable
+internal fun InsightRow(ins: Insight, onOpen: (String) -> Unit) {
+    Row(verticalAlignment = Alignment.Top) {
+        val c = when (ins.tone) { Tone.GOOD -> StatusColors.good; Tone.WARN -> StatusColors.warn; Tone.INFO -> MaterialTheme.colorScheme.primary }
+        Box(Modifier.padding(top = 2.dp).size(26.dp).background(c.copy(alpha = 0.15f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.ic_bulb), null, Modifier.size(15.dp), tint = c)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(ins.text, style = MaterialTheme.typography.bodyMedium)
+            if (ins.action != null && ins.actionLabel != null) {
+                TextButton(onClick = { onOpen(ins.action) }, contentPadding = PaddingValues(horizontal = 0.dp)) { Text(ins.actionLabel) }
             }
         }
     }
@@ -403,7 +413,12 @@ private fun InsightsCard(insights: List<Insight>, onOpen: (String) -> Unit) {
 @Composable
 private fun BreakdownCard(metric: Metric, period: Period, d: MetricData) {
     val ctx = LocalContext.current
+    var open by rememberSaveable { mutableStateOf(false) }
     SectionCard(stringResource(R.string.breakdown)) {
+        TextButton(onClick = { open = !open }, contentPadding = PaddingValues(horizontal = 0.dp)) {
+            Text(stringResource(if (open) R.string.numbers_hide else R.string.numbers_show))
+        }
+        if (!open) return@SectionCard
         if (period == Period.DAY && metric == Metric.SLEEP) {
             val s = d.sleep ?: return@SectionCard
             val t = s.totalMin.coerceAtLeast(1)

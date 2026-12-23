@@ -24,9 +24,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WatchLink.init(this)
-        // Delete a leftover update APK (unless one is being installed right now), and check GitHub at most every 12 h.
+        // Delete a leftover update APK (unless one is being installed right now).
         if (Updater.state.value !is Updater.State.Downloading && Updater.state.value != Updater.State.Installing) Updater.cleanup(this)
-        Updater.checkNowAndThen(this)
         Updater.schedule(this)
         if (savedInstanceState == null) handleOpen(intent)
         enableEdgeToEdge()
@@ -56,6 +55,7 @@ class MainActivity : ComponentActivity() {
         // The app is in the foreground here, so Android allows (re)starting the background link.
         WatchService.ensureRunning(this)
         WatchLink.syncIfStale(this)
+        Updater.checkNowAndThen(this)
         resumeTick.intValue++
     }
 

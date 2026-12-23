@@ -6,7 +6,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.HorizontalDivider
 import android.content.Context
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,10 +53,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -128,7 +123,12 @@ fun loadExerciseWeek(ctx: Context): ExerciseWeek {
 }
 
 /** Cardio fitness (VO2 max) now and its trend: from brisk walks when there are two, else from resting heart rate. */
-class CardioSummary(val fitness: Int?, val walks: Int, val level: Cardio.Level?, val trend: List<Float>, val rest: Int?, val needsDetails: Boolean)
+class CardioSummary(val fitness: Int?, val walks: Int, val level: Cardio.Level?, val trend: List<Float>, val rest: Int?, val needsDetails: Boolean,
+    /** Where each level starts for your age and sex (Cardio.bounds); null without your details. */
+    val bounds: IntArray?) {
+    /** The range that is normal for your age. */
+    val typical get() = bounds?.let { it[2]..it[3] - 1 }
+}
 
 fun loadCardio(ctx: Context): CardioSummary {
     val p = Cardio.profile(ctx)
@@ -144,50 +144,26 @@ fun loadCardio(ctx: Context): CardioSummary {
         value = last[last.size / 2]
         trend = walks.map { it.second.toFloat() }
     } else if (hrMax != null && p.restHr != null) {
-        value = Cardio.fromResting(hrMax, p.restHr)
-        trend = (11 downTo 0).mapNotNull { k -> Cardio.restingHr(ctx, now - k * 7 * 86_400L, 7)?.let { Cardio.fromResting(hrMax, it).toFloat() } }
+        value = Cardio.fromResting(hrMax, p.restHr, p.female == true)
+        trend = (11 downTo 0).mapNotNull { k -> Cardio.restingHr(ctx, now - k * 7 * 86_400L, 7)?.let { Cardio.fromResting(hrMax, it, p.female == true).toFloat() } }
     } else { value = null; trend = emptyList() }
     return CardioSummary(
         value?.roundToInt(), if (walks.size >= 2) walks.size else 0,
-        if (value != null && p.age != null && p.female != null) Cardio.level(value, p.age, p.female) else null,
+        if (value != null && p.age != null && p.female != null) Cardio.level(value.roundToInt(), p.age, p.female) else null,
         trend, p.restHr, p.age == null || p.female == null,
+        if (p.age != null && p.female != null) Cardio.bounds(p.age, p.female) else null,
     )
 }
 
-/** Cardio fitness and this week's cardio load, in plain words. */
+/** Cardio fitness against what is normal for your age, and this week's cardio load; a tap opens what to do about it. */
 @Composable
 fun CardioCard(c: CardioSummary?, week: ExerciseWeek?, onOpen: (String) -> Unit) {
-    val ctx = LocalContext.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.cardio_title), style = MaterialTheme.typography.titleMedium)
             if (c?.fitness != null) {
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("${c.fitness}", style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.primary)
-                    Column(Modifier.padding(bottom = 6.dp)) {
-                        Text(stringResource(R.string.cardio_fitness), style = MaterialTheme.typography.titleSmall)
-                        Text(c.level?.let { ctx.resources.getStringArray(R.array.fitness_levels)[it.ordinal] + " " + stringResource(R.string.cardio_for_you) }
-                            ?: stringResource(R.string.cardio_unit), style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                Text(if (c.walks > 0) stringResource(R.string.cardio_from_walks, c.walks) else stringResource(R.string.cardio_from_rest, c.rest ?: 0),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (c.trend.size >= 2) {
-                    val color = MaterialTheme.colorScheme.primary
-                    Canvas(Modifier.fillMaxWidth().height(56.dp).padding(vertical = 4.dp)) {
-                        val lo = c.trend.min() - 1; val hi = c.trend.max() + 1
-                        val path = Path()
-                        c.trend.forEachIndexed { i, v ->
-                            val x = size.width * i / (c.trend.size - 1); val y = size.height * (1 - (v - lo) / (hi - lo))
-                            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                        }
-                        drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    }
-                    Text(stringResource(if (c.walks > 0) R.string.cardio_trend_walks else R.string.cardio_trend_weeks),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                FitnessNumber(c)
+                Button(onClick = { onOpen("fitness") }) { Text(stringResource(R.string.fit_open)) }
             } else if (c != null) {
                 Text(stringResource(R.string.cardio_none), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)

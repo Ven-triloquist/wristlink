@@ -83,10 +83,11 @@ object Updater {
             val result = runCatching { withContext(Dispatchers.IO) { fetchLatest() } }
             val rel = result.getOrNull()
             if (rel != null) saveLatest(app, rel)
+            if (quiet && (state.value is State.Downloading || state.value is State.Installing)) return@launch // started meanwhile
             state.value = when {
                 rel == null -> {
                     log("update check failed: ${result.exceptionOrNull()?.message}")
-                    if (quiet) State.Idle else State.Failed(result.exceptionOrNull()?.message ?: "?")
+                    if (quiet) state.value else State.Failed(result.exceptionOrNull()?.message ?: "?")
                 }
                 newer(rel.version, installed(app)) -> {
                     lastRelease = rel
@@ -98,11 +99,11 @@ object Updater {
         }
     }
 
-    /** At most every 12 hours when the app is opened, so the home screen can say an update is waiting. */
+    /** At most once an hour when the app is opened, so the pop-up and the home screen can say an update is waiting. */
     fun checkNowAndThen(ctx: Context) {
         restore(ctx)
         val at = prefs(ctx).getLong("updateCheckedAt", 0)
-        if (System.currentTimeMillis() - at > 12 * 3600_000L) check(ctx, quiet = true)
+        if (System.currentTimeMillis() - at > 3600_000L) check(ctx, quiet = true)
     }
 
     private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences("app", Context.MODE_PRIVATE)
@@ -133,12 +134,10 @@ object Updater {
     const val EXTRA_OPEN = "dev.wristlink.OPEN"
     const val OPEN_UPDATES = "updates"
 
-    /** Inexact alarm every 3 hours; [backgroundCheck] only asks GitHub when the last answer is over 11 hours old. */
+    /** Inexact alarm every 3 hours, first 15 minutes from now. Always set again: that also repairs an alarm that got lost. */
     fun schedule(ctx: Context) {
         val app = ctx.applicationContext
         val intent = Intent(app, UpdateCheckReceiver::class.java)
-        val existing = PendingIntent.getBroadcast(app, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
-        if (existing != null) return
         val pi = PendingIntent.getBroadcast(app, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         app.getSystemService(AlarmManager::class.java)?.setInexactRepeating(
             AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 15 * 60_000L, 3 * AlarmManager.INTERVAL_HOUR, pi,
@@ -154,7 +153,7 @@ object Updater {
     /** Runs from [UpdateCheckReceiver]: asks GitHub, updates the state and notifies once per new version. */
     suspend fun backgroundCheck(ctx: Context) {
         val app = ctx.applicationContext
-        if (System.currentTimeMillis() - prefs(app).getLong("updateCheckedAt", 0) < 11 * 3600_000L) return
+        if (System.currentTimeMillis() - prefs(app).getLong("updateCheckedAt", 0) < 2 * 3600_000L) return
         if (!online(app)) { log("background update check skipped: no internet"); return }
         val rel = try {
             withContext(Dispatchers.IO) { fetchLatest() }
@@ -174,6 +173,7 @@ object Updater {
 
     private fun notifyOnce(ctx: Context, rel: Release) {
         when {
+            !Prefs.updateNotify(ctx) -> log("update ${rel.version}: notifications for updates are off, only shown in the app")
             Prefs.updateNotified(ctx) == rel.version -> log("update ${rel.version}: already notified, no notification")
             Prefs.updateDismissed(ctx) == rel.version -> log("update ${rel.version}: Later was chosen in the app, no notification")
             !Setup.hasPostNotifications(ctx) -> log("update ${rel.version}: notifications not allowed, no notification")

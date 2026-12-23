@@ -93,6 +93,7 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
         route == "activities" -> ActivitiesScreen(refresh, onBack = ::back, onOpen = ::open)
         route?.startsWith("activity/") == true -> arg.toLongOrNull()?.let { ActivityScreen(it, onBack = ::back, onOpen = ::open) } ?: back()
         route == "profile" -> ProfileScreen(onBack = ::back)
+        route == "fitness" -> FitnessScreen(refresh, onBack = ::back, onOpen = ::open)
         route?.startsWith("metric/") == true ->
             MetricScreen(Metric.valueOf(arg), refresh, onBack = ::back, onOpen = ::open)
         route?.startsWith("exercise/") == true -> Library.exercise(arg)?.let { e ->
@@ -132,7 +133,7 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
             val m = Modifier.padding(pad)
             when (tab) {
                 Tab.TODAY -> TodayTab(refresh, m, onOpenMetric = { open("metric/" + it.name) }, onOpenWatch = { tab = Tab.WATCH },
-                    onOpenExercise = { open("activities") }, onOpenSettings = { tab = Tab.SETTINGS })
+                    onOpenExercise = { open("activities") }, onOpenSettings = { tab = Tab.SETTINGS }, onOpen = ::open)
                 Tab.EXERCISE -> ExerciseTab(refresh, m, onOpen = ::open)
                 Tab.WATCH -> WatchTab(refresh, changed, m, onOpenApps = { open("apps") }, onOpen = { open(it) })
                 Tab.SETTINGS -> SettingsTab(refresh, changed, m, onOpenAdvanced = { open("advanced") }, onOpenProfile = { open("profile") },

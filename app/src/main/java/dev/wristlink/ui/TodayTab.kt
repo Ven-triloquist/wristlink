@@ -117,15 +117,17 @@ private fun rows(slots: List<CardSlot>): List<List<CardSlot>> {
 @Composable
 fun TodayTab(
     refresh: Int, modifier: Modifier, onOpenMetric: (Metric) -> Unit, onOpenWatch: () -> Unit, onOpenExercise: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenSettings: () -> Unit, onOpen: (String) -> Unit,
 ) {
     val ctx = LocalContext.current
     var d by remember { mutableStateOf<DayHealth?>(null) }
     var week by remember { mutableStateOf<ExerciseWeek?>(null) }
+    var advice by remember { mutableStateOf<List<Insight>>(emptyList()) }
     var editing by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(refresh) {
         d = withContext(Dispatchers.IO) { loadDay(ctx, LocalDate.now()) }
         week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) }
+        advice = withContext(Dispatchers.IO) { Coach.now(ctx, d!!, week!!) }
     }
     val connected = WatchLink.state == WatchLink.State.CONNECTED
     val update = Updater.state.value
@@ -219,6 +221,10 @@ fun TodayTab(
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
+        }
+
+        if (advice.isNotEmpty() && !editing) item(key = "advice") {
+            SectionCard(stringResource(R.string.now_title)) { advice.forEach { InsightRow(it, onOpen) } }
         }
 
         val day = d ?: return@LazyColumn

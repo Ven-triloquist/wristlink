@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.25.0
+- **What to do now**: Today starts with at most three things worth doing, based on your readings: how much exercise is left this week, when to take it easy, when your stress usually peaks
+- **Cardio fitness with a plan**: tap “How to improve it” to see what’s average for your age, how far you are from it, your next step with the heart rate to aim for, and what your walks, tennis or other workouts of the last 4 weeks did for it
+- **What to do with this**: every measurement page now starts with advice. The long list of numbers is folded away until you want it
+- **Fitness levels corrected**: the names sat one step too high compared with the study they come from. The number itself stays the same for men; for women the first rough estimate uses its own formula and comes out a little lower
+- **You hear about updates sooner**: WristLink checks for a new version every few hours instead of twice a day. Settings → Updates lets you choose between an Android notification and only a message in the app
+
 ## 0.24.0
 - **Faster sync**: WristLink waited almost a second after each of the 12 kinds of data for answers that never came. That wait is gone, which was most of the 15 seconds a sync took
 - **Real background sync**: it now also runs while your phone is asleep, at the interval you choose in Settings (every 3 hours is a new choice). Opening the app only syncs when the last sync is older than that

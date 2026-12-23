@@ -273,8 +273,6 @@
     <string name="ins_stress_relaxed_share">Je was ontspannen tijdens %1$d%% van de metingen.</string>
     <string name="ins_stress_peak_hour">De stress was het hoogst rond %1$s.</string>
     <string name="ins_stress_days">Rustigste dag: %1$s. Drukste dag: %2$s.</string>
-    <string name="ins_stress_high">Je stress was vaak hoog. Een paar minuten rustig ademen kalmeert je zenuwstelsel.</string>
-    <string name="ins_stress_tip">Gespannen? Een kalmerende zucht geeft binnen een minuut verlichting.</string>
     <string name="ins_hrv_above">Je HRV ligt boven je 30-daags gemiddelde (%1$d ms): je lijkt goed hersteld.</string>
     <string name="ins_hrv_below">Je HRV ligt onder je 30-daags gemiddelde (%1$d ms). Slaap, rust en rustig ademen helpen bij herstel.</string>
     <string name="ins_hrv_usual">Je HRV ligt dicht bij je 30-daags gemiddelde (%1$d ms).</string>
@@ -295,7 +293,6 @@
     <string name="ins_bedtime_regular">Vaste bedtijd, rond %1$s. Ga zo door!</string>
     <string name="ins_sleep_more_prev">%1$s meer slaap per nacht dan de vorige periode.</string>
     <string name="ins_sleep_less_prev">%1$s minder slaap per nacht dan de vorige periode.</string>
-    <string name="action_box">Start box-ademhaling</string>
     <string name="action_sigh">Probeer de kalmerende zucht</string>
     <string name="action_coherent">Start coherente ademhaling</string>
     <string name="action_relax">Probeer 4-7-8 ademhaling voor het slapen</string>
@@ -645,8 +642,6 @@
     <string name="cardio_fitness">Cardioconditie (VO2 max)</string>
     <string name="cardio_for_you">voor je leeftijd en geslacht</string>
     <string name="cardio_unit">ml zuurstof per kg per minuut</string>
-    <string name="cardio_from_walks">Geschat uit %1$d stevige wandelingen met hartslag en gps. Hoe hoger, hoe fitter.</string>
-    <string name="cardio_from_rest">Een ruwe schatting uit je rusthartslag (%1$d) en leeftijd. Stevige wandelingen met je horloge en telefoon-gps maken hem preciezer.</string>
     <string name="cardio_trend_walks">Je wandelingen, oudste eerst</string>
     <string name="cardio_trend_weeks">Afgelopen 12 weken</string>
     <string name="cardio_none">Vul je geboortejaar in om je cardioconditie te zien. Er zijn ook een paar dagen hartslagmetingen van het horloge nodig.</string>
@@ -663,8 +658,9 @@
         <item>Heel zwaar</item>
     </string-array>
     <string-array name="fitness_levels">
-        <item>Zwak</item>
-        <item>Redelijk</item>
+        <item>Heel laag</item>
+        <item>Laag</item>
+        <item>Onder gemiddeld</item>
         <item>Gemiddeld</item>
         <item>Goed</item>
         <item>Heel goed</item>
@@ -696,4 +692,82 @@
     <string name="counted">Telt voor %1$d min deze week</string>
     <string name="part_overview">Overzicht</string>
     <string name="part_pace">Tempo</string>
+    <!-- 0.25.0: what to do with it -->
+    <string name="fit_title">Cardioconditie</string>
+    <string name="fit_open">Zo verbeter je het</string>
+    <string name="fit_now">Waar je nu staat</string>
+    <string name="fit_what">VO2 max is hoeveel zuurstof je lichaam kan gebruiken als je alles geeft. Hoe hoger, hoe makkelijker trappen, wandelen en sporten voelen, en het hoort bij een gezonder hart.</string>
+    <string name="fit_typical_below">Gemiddeld voor jouw leeftijd en geslacht is %1$d tot %2$d: je zit er %3$d onder.</string>
+    <string name="fit_typical_in">Gemiddeld voor jouw leeftijd en geslacht is %1$d tot %2$d, en daar zit je in.</string>
+    <string name="fit_typical_above">Gemiddeld voor jouw leeftijd en geslacht is %1$d tot %2$d: je zit erboven.</string>
+    <string name="fit_next">Volgende niveau: %1$s, vanaf %2$d.</string>
+    <string name="fit_step_title">Je volgende stap</string>
+    <string name="fit_week">De laatste tijd train je je hart ongeveer %1$d minuten per week (zware minuten tellen dubbel).</string>
+    <string name="fit_week_none">Nog geen trainingen in de laatste 4 weken, dus begin klein.</string>
+    <string name="fit_effort_hr">je hartslag op %1$d tot %2$d</string>
+    <string name="fit_effort_talk">een tempo waarbij je nog kunt praten maar niet zingen</string>
+    <string name="fit_hard_hr">je hartslag op %1$d tot %2$d</string>
+    <string name="fit_hard_talk">een inspanning waarbij je maar een paar woorden kunt zeggen</string>
+    <string name="fit_step_start">Wandel drie keer per week 20 tot 25 minuten stevig door, met %1$s. Een wandeling ruilen voor tennis, fietsen of een begeleide cardiotraining mag ook.</string>
+    <string name="fit_step_build">Je bent goed op weg. Bouw op naar 150 minuten per week: bijvoorbeeld vijf keer een half uur stevig wandelen, of drie wandelingen en een uur tennis, met %1$s. Doe er elke week ongeveer 10 minuten bij.</string>
+    <string name="fit_step_hard">Je hebt een goede basis. Maak nu één training per week zwaarder: 4 keer 3 minuten snel of heuvelop, met %1$s, en steeds 3 minuten rustig ertussen. Een fel potje tennis kan hetzelfde doen.</string>
+    <string name="fit_step_keep">Je doet al wat werkt: genoeg minuten, en een deel daarvan zwaar. Houd één of twee zware trainingen per week, met %1$s, en neem daarna steeds een rustdag.</string>
+    <string name="fit_gain_walk">In onderzoeken wonnen mensen die weinig bewogen en regelmatig gingen wandelen gemiddeld zo’n 3 punten.</string>
+    <string name="fit_gain_you">Voor jou zou dat van %1$d naar ongeveer %2$d zijn. Dat duurt weken tot maanden, en iedereen reageert anders.</string>
+    <string name="fit_gain_you_level">Voor jou zou dat van %1$d naar ongeveer %2$d zijn (%3$s). Dat duurt weken tot maanden, en iedereen reageert anders.</string>
+    <string name="fit_gain_hard">In onderzoeken gaf intervaltraining gemiddeld zo’n 1 punt meer dan rustig doortrainen, en meer bij mensen die minder fit begonnen.</string>
+    <string name="fit_gain_keep">Hoe fitter je wordt, hoe kleiner de stappen. Je niveau vasthouden is ook winst: gemiddeld daalt het zo’n 10 procent per tien jaar.</string>
+    <string name="fit_action_cardio">Open de cardiotraining</string>
+    <string name="fit_safety">Ben je zware inspanning niet gewend, heb je een hartaandoening of slik je hartmedicijnen? Overleg met je arts voor je aan de zware trainingen begint. Stop bij pijn op de borst of duizeligheid.</string>
+    <string name="fit_recent_title">Wat je de laatste 4 weken deed</string>
+    <string name="fit_recent_row">%1$d× · %2$d min</string>
+    <string name="fit_did_hard">%1$d minuten op een zware inspanning: dit verhoogt je VO2 max het meest. Houd dit vol.</string>
+    <string name="fit_did_moderate">%1$d matige en %2$d zware minuten: dit bouwt je conditie op. Houd dit vol, en ga iets sneller of langer als het makkelijk gaat voelen.</string>
+    <string name="fit_did_easy">Vooral rustig: maar %1$d minuten waren stevig genoeg om je hart te trainen. Goed voor je, maar ga een deel sneller om je VO2 max te verhogen.</string>
+    <string name="fit_did_unmeasured">Geen hartslag gemeten, dus WristLink telt het als matig. Start de training op je horloge om te zien hoe zwaar het echt was.</string>
+    <string name="fit_bands_title">Niveaus voor jouw leeftijd en geslacht</string>
+    <string name="fit_you">jij</string>
+    <string name="fit_under">onder %1$d</string>
+    <string name="fit_from">%1$d en hoger</string>
+    <string name="fit_sure_title">Hoe zeker is dit getal?</string>
+    <string name="fit_sure_rest">Niet zo zeker: het is een ruwe schatting uit je rusthartslag (%1$d) en leeftijd, en kan makkelijk 6 punten hoger of lager zijn. Twee stevige wandelingen van minstens 15 minuten, met je horloge en de gps van je telefoon, geven een betere. Je horloge ’s nachts dragen helpt ook.</string>
+    <string name="fit_sure_walks">Redelijk zeker: het komt uit %1$d stevige wandelingen met hartslag en gps, en kan er nog zo’n 4 punten naast zitten. Alleen een test in een lab is precies.</string>
+    <string name="fit_trend_hint">vergelijk per maand, niet per dag</string>
+    <string name="now_title">Wat je nu kunt doen</string>
+    <string name="now_look">Bekijk</string>
+    <string name="now_plan">Bekijk je plan</string>
+    <string name="now_spo2">Je zuurstof was de laatste dag meer dan eens onder de 90. Doe het horloge strakker om, zit een paar minuten stil en meet opnieuw. Benauwd? Zoek meteen medische hulp.</string>
+    <string name="now_energy_low">Je energie is laag (%1$d van 100). Doe vandaag rustig aan en ga op tijd naar bed. Sla de zware training over.</string>
+    <string name="now_rest_high">Je rusthartslag is %1$d, hoger dan je gebruikelijke %2$d. Dat kan betekenen dat je moe bent of ziek wordt, dus neem een rustige dag.</string>
+    <string name="now_stress">Je stress is meestal het hoogst rond %1$s. Neem een minuut om rustig te ademen voor het oploopt.</string>
+    <string name="now_evening">Tijd om af te bouwen. Een paar minuten rustig ademen helpt je in slaap te vallen.</string>
+    <string name="now_week">Nog %1$d minuten te gaan deze week, met nog %2$d dagen. Met elke dag %3$d minuten stevig wandelen haal je het.</string>
+    <string name="now_week_last">Laatste dag van de week: nog %1$d stevige minuten vandaag en je haalt je doel.</string>
+    <string name="now_week_behind">Je komt deze week %1$d minuten tekort. Haal dat niet in één keer in: 20 tot 30 minuten stevig wandelen vandaag is een goed begin.</string>
+    <string name="now_week_done">Weekdoel gehaald met %1$d minuten. Rust uit, of doe iets rustigs dat je leuk vindt.</string>
+    <string name="now_steps">Nog %1$s stappen voor vandaag: een wandeling van ongeveer %2$d minuten.</string>
+    <string name="do_title">Wat je hiermee kunt</string>
+    <string name="numbers_show">Toon alle getallen</string>
+    <string name="numbers_hide">Verberg de getallen</string>
+    <string name="do_steps_goal">Je zet gemiddeld %1$s stappen, meer dan je doel. Nog meer stappen voegen weinig toe. Zet er liever een paar stevig door: dat traint je hart.</string>
+    <string name="do_steps_more">Je zet gemiddeld %1$s stappen per dag. Mik volgende week op %2$s, ongeveer %3$d minuten extra wandelen per dag. Kleine stappen houd je beter vol dan een grote sprong.</string>
+    <string name="do_hr_high">Je rusthartslag is ongeveer %1$d, aan de hoge kant. Regelmatig cardio, genoeg slaap en minder alcohol en cafeïne brengen hem omlaag. Blijft hij in rust boven de 100, ga dan naar je huisarts.</string>
+    <string name="do_hr_normal">Je rusthartslag is ongeveer %1$d, dat is normaal. Hij daalt als je fitter wordt, dus zo zie je goed of je training werkt. Kijk er één keer per maand naar.</string>
+    <string name="do_hr_low">Je rusthartslag is ongeveer %1$d, dat is laag en komt vaak voor bij fitte mensen. Je hoeft niets te doen, tenzij je vaak duizelig bent of bijna flauwvalt: ga dan naar je huisarts.</string>
+    <string name="do_spo2_low">Meer dan één meting onder de 90 deze week. Dat komt vaak door een los of koud horloge: doe het strakker om, zit stil en meet opnieuw. Nog steeds laag, of vaak laag? Ga naar je huisarts. Benauwd? Zoek meteen hulp.</string>
+    <string name="do_spo2_ok">Je hoeft niets te doen. Dit getal is pas belangrijk als het steeds weer laag is.</string>
+    <string name="do_stress_peak">Je stress is meestal het hoogst rond %1$s. Plan vlak daarvoor een pauze: een minuut rustig ademen of een korte wandeling verlaagt hem.</string>
+    <string name="do_stress">Geen enkel uur springt eruit. Voel je je gespannen, dan helpt een minuut rustig ademen meteen. Regelmatig bewegen en slapen helpen op de lange duur.</string>
+    <string name="do_hrv_low">Lager dan normaal voor jou: je lichaam herstelt nog. Houd het vandaag licht, ga op tijd naar bed en sla alcohol over.</string>
+    <string name="do_hrv_high">Hoger dan normaal voor jou: je bent goed hersteld. Een mooie dag voor een zwaardere training.</string>
+    <string name="do_hrv_usual">Ongeveer normaal voor jou, dus volg gewoon je plan. Regelmatig cardio en goed slapen verhogen dit in de loop van maanden.</string>
+    <string name="do_breathing_ok">Je hoeft niets te doen: je ademhaling tijdens het slapen is normaal.</string>
+    <string name="do_breathing_out">Buiten de gebruikelijke 12 tot 20. Eén vreemde nacht zegt niets. Blijft het weken zo, noem het dan bij je huisarts.</string>
+    <string name="do_noise_loud">Je was deze week ergens waar het hard was. Neem oordoppen mee naar concerten en feesten, ga verder van de boxen staan en geef je oren daarna een rustige dag.</string>
+    <string name="do_noise_ok">Je hoeft niets te doen: geen schadelijk geluid deze week.</string>
+    <string name="do_sleep">Ga elke dag rond dezelfde tijd naar bed en sta rond dezelfde tijd op, ook in het weekend. Dat helpt het meest. Leg je telefoon een uur van tevoren weg en dim het licht.</string>
+    <string name="update_notify">Melding bij een nieuwe versie</string>
+    <string name="update_notify_on">Je krijgt een Android-melding, en een bericht als je de app opent</string>
+    <string name="update_notify_off">Alleen een bericht in de app</string>
+    <string name="update_notify_blocked">Android blokkeert meldingen van WristLink, dus je ziet alleen een bericht in de app</string>
 </resources>

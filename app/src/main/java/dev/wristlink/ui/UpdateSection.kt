@@ -33,6 +33,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.wristlink.R
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import dev.wristlink.Prefs
+import dev.wristlink.Setup
 import dev.wristlink.Updater
 
 /**
@@ -98,6 +106,17 @@ fun UpdateSection(version: String, refresh: Int) {
                 OutlinedButton(onClick = { Updater.check(ctx) }, modifier = Modifier.padding(top = 6.dp)) { Text(stringResource(R.string.check_updates)) }
             }
             Updater.State.Idle -> Button(onClick = { Updater.check(ctx) }) { Text(stringResource(R.string.check_updates)) }
+        }
+        var notify by remember { mutableStateOf(Prefs.updateNotify(ctx)) }
+        val blocked = remember(refresh) { !Setup.hasPostNotifications(ctx) }
+        fun set(on: Boolean) { notify = on; Prefs.setUpdateNotify(ctx, on) }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp).toggleable(notify, role = Role.Switch, onValueChange = ::set), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(stringResource(R.string.update_notify), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(when { !notify -> R.string.update_notify_off; blocked -> R.string.update_notify_blocked; else -> R.string.update_notify_on }),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(notify, onCheckedChange = null)
         }
         TextButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.RELEASES))) }) {
             Text(stringResource(R.string.open_github))
