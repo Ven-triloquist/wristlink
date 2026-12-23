@@ -389,7 +389,7 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
                 s.format(DateTimeFormatter.ofPattern("HH:mm")) + "–" + e.format(DateTimeFormatter.ofPattern("HH:mm")),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-            if (summary.isNotEmpty()) InsightCard(summary)
+            if (summary.isNotEmpty()) InsightCard(summary, nextTime(ctx, r))
 
             if (act.route != null && act.route.points.size >= 2) {
                 Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.large)
@@ -441,6 +441,7 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
           }
 
           if (part == Part.PACE) {
+            MeaningCard(R.string.pace_means)
             Tiles()
             if (r.splits.isNotEmpty()) SplitsCard(r.splits)
 
@@ -456,6 +457,7 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
           }
 
           if (part == Part.HEART && r.avgHr != null) {
+                MeaningCard(R.string.effort_means)
                 Tiles()
                 ChartCard(stringResource(R.string.hr_chart_title),
                     stringResource(R.string.hr_chart_detail, r.minHr ?: 0, r.avgHr, r.maxHr ?: 0),
@@ -504,7 +506,9 @@ private fun insights(ctx: Context, r: WalkAnalysis.Result, prev: Pair<Activity, 
         val a1 = r.avgHr; val a0 = pr.avgHr
         if (a1 != null && a0 != null && kotlin.math.abs(a1 - a0) >= 3)
             parts += ctx.getString(if (a1 < a0) R.string.in_cmp_hr_lower else R.string.in_cmp_hr_higher, kotlin.math.abs(a1 - a0))
+        val sameSpeed = kotlin.math.abs(dv) < 0.3 && a1 != null && a0 != null && kotlin.math.abs(a1 - a0) >= 5
         out += ctx.getString(R.string.in_compare, zoned(pa.start).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)), parts.joinToString(", "))
+        if (sameSpeed) out += ctx.getString(if (a1!! < a0!!) R.string.in_cmp_why_lower else R.string.in_cmp_why_higher)
     }
     r.cardioLoad?.let { l ->
         out += ctx.getString(R.string.in_load, l.roundToInt(), ctx.resources.getStringArray(R.array.load_levels)[Cardio.loadLevel(l)])
@@ -517,12 +521,31 @@ private fun insights(ctx: Context, r: WalkAnalysis.Result, prev: Pair<Activity, 
 
 /** "In short": the plain-language summary at the top of a walk. */
 @Composable
-private fun InsightCard(lines: List<String>) {
+private fun InsightCard(lines: List<String>, next: String?) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.in_title), style = MaterialTheme.typography.titleMedium)
             lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            if (next != null) {
+                Text(stringResource(R.string.in_next_title), style = MaterialTheme.typography.titleSmall)
+                Text(next, style = MaterialTheme.typography.bodyMedium)
+            }
         }
+    }
+}
+
+/** The one change that would help most next time; null when nothing measured how hard it was. */
+private fun nextTime(ctx: Context, r: WalkAnalysis.Result): String? {
+    val hrMax = r.hrMax
+    val moderate = r.hrModerateShare
+    if (moderate == null && r.briskShare == null) return null
+    return when {
+        (r.cardioLoad?.let { Cardio.loadLevel(it) } ?: 0) >= 2 -> ctx.getString(R.string.in_next_rest)
+        hrMax != null && moderate != null && moderate < 0.5 -> ctx.getString(R.string.in_next_harder, WalkAnalysis.moderateFrom(hrMax))
+        moderate == null && (r.briskShare ?: 1.0) < 0.6 -> ctx.getString(R.string.in_next_brisk)
+        r.seconds < 30 * 60 -> ctx.getString(R.string.in_next_longer, r.seconds / 60 + 5)
+        hrMax != null && r.vigorousMin < 5 -> ctx.getString(R.string.in_next_fast, (hrMax * 0.77).roundToInt())
+        else -> ctx.getString(R.string.in_next_keep)
     }
 }
 
@@ -555,6 +578,17 @@ private fun StatTile(label: String, value: String, modifier: Modifier) {
         Column(Modifier.padding(14.dp)) {
             Text(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), maxLines = 1)
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        }
+    }
+}
+
+/** What the numbers on this part of the page mean and how to use them. */
+@Composable
+private fun MeaningCard(text: Int) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.mean_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -627,6 +661,7 @@ private fun ZonesCard(zones: List<Int>, hrMax: Int, hr: List<Int>) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.zones_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.zones_means), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.zones_detail, hrMax), style = MaterialTheme.typography.bodySmall, color = muted)
             @Composable
             fun line(name: String, range: String, sec: Int, color: Color) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

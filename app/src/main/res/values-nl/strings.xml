@@ -263,8 +263,6 @@
     <string name="ins_hr_rest_low">Je rusthartslag is ongeveer %1$d bpm: laag, wat vaak voorkomt bij fitte mensen.</string>
     <string name="ins_hr_rest_normal">Je rusthartslag is ongeveer %1$d bpm, binnen het normale bereik (60–80).</string>
     <string name="ins_hr_rest_high">Je rusthartslag is ongeveer %1$d bpm, aan de hoge kant. Stress, cafeïne, ziekte of te weinig slaap kunnen hem verhogen.</string>
-    <string name="ins_hr_peak_time">Hoogste hartslag: %1$d bpm om %2$s.</string>
-    <string name="ins_hr_peak_day">Hoogste hartslag: %1$d bpm op %2$s.</string>
     <string name="ins_hr_rest_down">Je rusthartslag is %1$d bpm lager dan de vorige periode: een teken van goed herstel.</string>
     <string name="ins_hr_rest_up">Je rusthartslag is %1$d bpm hoger dan de vorige periode. Doe rustig aan als je je moe voelt.</string>
     <string name="ins_spo2_normal">Alle metingen waren 95%% of hoger: normaal.</string>
@@ -276,7 +274,6 @@
     <string name="ins_hrv_above">Je HRV ligt boven je 30-daags gemiddelde (%1$d ms): je lijkt goed hersteld.</string>
     <string name="ins_hrv_below">Je HRV ligt onder je 30-daags gemiddelde (%1$d ms). Slaap, rust en rustig ademen helpen bij herstel.</string>
     <string name="ins_hrv_usual">Je HRV ligt dicht bij je 30-daags gemiddelde (%1$d ms).</string>
-    <string name="ins_hrv_personal">HRV is heel persoonlijk: vergelijk hem met je eigen waarden, niet met anderen. Regelmatig rustig ademen kan hem verhogen.</string>
     <string name="ins_breathing_normal">Gemiddeld %1$d ademhalingen per minuut tijdens de slaap, binnen het gebruikelijke bereik (12–20).</string>
     <string name="ins_breathing_outside">Gemiddeld %1$d ademhalingen per minuut tijdens de slaap, buiten het gebruikelijke bereik (12–20). Bespreek het met een arts als het zo blijft.</string>
     <string name="ins_sleep_ok">Je sliep %1$s: binnen de aanbevolen 7–9 uur.</string>
@@ -379,8 +376,6 @@
     <string name="loudest_db">Hardst %1$d dB</string>
     <string name="ins_noise_loud">Ongeveer %1$s in een lawaaiige omgeving (85 dB of meer). Lang of vaak blootstaan kan je gehoor beschadigen; oordopjes helpen bij concerten en feesten.</string>
     <string name="ins_noise_ok">Geen lawaaiige omgeving gemeten (85 dB of meer).</string>
-    <string name="ins_noise_peak_time">Hardst: %1$d dB om %2$s.</string>
-    <string name="ins_noise_peak_day">Hardst: %1$d dB op %2$s.</string>
     <string name="ins_noise_night_quiet">Rustige nacht: rond %1$d dB tussen middernacht en 6:00.</string>
     <string name="ins_noise_night_loud">Rond %1$d dB tussen middernacht en 6:00. Onder de 40 dB slaap je het best.</string>
     <string name="alarms">Wekkers</string>
@@ -682,7 +677,6 @@
     <string name="ins_energy_low">Je hebt de meeste energie van vandaag verbruikt. Rust of een korte ademoefening past nu beter dan een zware training.</string>
     <string name="ins_energy_mid">Je hebt nog wat energie over. Een wandeling kan prima, maar bewaar de zware training voor een dag dat je fitter bent.</string>
     <string name="ins_energy_high">Je bent goed opgeladen: een mooi moment voor een stevige wandeling of een training.</string>
-    <string name="ins_energy_how">WristLink schat dit uit je hartslag en stress. Rustige slaap laadt op; wakker zijn, inspanning en stress kosten energie. Draag je horloge ’s nachts voor de beste schatting.</string>
     <!-- 0.24.0: what you did on its own page, walk page in parts -->
     <string name="see_done">Bekijk wat je deed</string>
     <string name="done_empty_week">Deze week nog niets. Je eerdere trainingen staan hieronder.</string>
@@ -770,4 +764,53 @@
     <string name="update_notify_on">Je krijgt een Android-melding, en een bericht als je de app opent</string>
     <string name="update_notify_off">Alleen een bericht in de app</string>
     <string name="update_notify_blocked">Android blokkeert meldingen van WristLink, dus je ziet alleen een bericht in de app</string>
+    <!-- 0.26.0: what it means and why -->
+    <string name="mean_title">Wat dit betekent</string>
+    <string name="why_title">Waarom het er zo uitziet</string>
+    <string name="mean_steps">Je stappen laten zien hoeveel je beweegt buiten je trainingen. De grootste gezondheidswinst zit in de stap van weinig naar ongeveer 8.000 per dag.</string>
+    <string name="mean_heart">Hoe vaak je hart per minuut slaat. In rust is 60 tot 80 gebruikelijk, en lager als je fitter wordt. Het stijgt als je beweegt, gespannen bent, het warm hebt of ziek wordt, dus kijk bij een hoog getal altijd wat je deed.</string>
+    <string name="mean_sleep">De meeste volwassenen hebben 7 tot 9 uur nodig. Tijdens je slaap herstelt je lichaam en laadt je energie op.</string>
+    <string name="mean_spo2">Hoeveel zuurstof je bloed vervoert. 95 tot 100 is normaal. Een horloge is minder precies dan een vingerklem, dus let op het patroon en niet op één meting.</string>
+    <string name="mean_stress">Hoe gespannen je lichaam is, uit de kleine verschillen tussen je hartslagen. Onder 30 is ontspannen, vanaf 60 is hoog. Het meet je lichaam en niet je humeur, dus sport en koffie tellen ook mee.</string>
+    <string name="mean_hrv">De variatie tussen je hartslagen. Hoger dan normaal voor jou betekent uitgerust, lager betekent dat je lichaam nog herstelt. Vergelijk het alleen met jezelf.</string>
+    <string name="mean_breathing">Hoe vaak je per minuut ademt terwijl je slaapt. 12 tot 20 is gebruikelijk, en het is normaal elke nacht ongeveer gelijk.</string>
+    <string name="mean_noise">Hoe hard het om je heen is. Een gesprek is ongeveer 60 dB, druk verkeer ongeveer 80. Vanaf 85 dB kan lang luisteren je gehoor beschadigen.</string>
+    <string name="mean_energy">Een schatting van hoeveel je vandaag nog over hebt, uit je hartslag en stress. Rustige slaap laadt op; wakker zijn, inspanning en stress kosten energie. Draag het horloge ’s nachts voor de beste schatting.</string>
+    <string name="why_steps_weekday">Je loopt het minst op %1$s: ongeveer %2$s stappen, tegen %3$s op een gemiddelde dag. Een vaste wandeling op die dag helpt het meest.</string>
+    <string name="why_hr_exercise">Je hoogste, %1$d om %2$s, was tijdens of net na %3$s. Zo hoort het: je hart gaat sneller om zuurstof naar je spieren te brengen.</string>
+    <string name="why_hr_moving">Je hoogste, %1$d om %2$s, kwam terwijl je bewoog. Wandelen, traplopen en tillen verhogen je hartslag, en die daalt weer binnen een paar minuten.</string>
+    <string name="why_hr_calm">Je hoogste was %1$d om %2$s, met bijna geen stappen eromheen. Dat is niets bijzonders.</string>
+    <string name="why_hr_still">Je hartslag kwam op %1$d om %2$s terwijl je bijna niet bewoog. Vaak komt dat door spanning of opwinding, cafeïne, alcohol, een zware maaltijd, warmte, te weinig water, of omdat je ziek wordt. Herken je er één?</string>
+    <string name="why_hr_stress">Je stress was op dat moment ook hoog (%1$d), dus spanning is een waarschijnlijke oorzaak.</string>
+    <string name="why_rest_up">Je rusthartslag is %1$d, hoger dan je gebruikelijke %2$d. Dat komt vaak na slecht slapen, alcohol, warmte of zwaar trainen, of vlak voor een verkoudheid.</string>
+    <string name="why_trained">Je hebt pas getraind (%1$s). Je lichaam heeft een dag of twee nodig om daarvan te herstellen, dus dit is normaal.</string>
+    <string name="why_spo2_night">%1$d van je %2$d lagere metingen waren ’s nachts. Dat komt vaak doordat je op je arm ligt of door een los bandje. Is het veel nachten laag, of snurk je hard en ben je overdag moe, vertel het je huisarts.</string>
+    <string name="why_spo2_day">%1$d metingen waren lager dan 95. Een los bandje, bewegen tijdens het meten of koude handen zijn de gebruikelijke oorzaken.</string>
+    <string name="why_stress_calm">Je hoogste was %1$d om %2$s, dus geen echte pieken.</string>
+    <string name="why_stress_still">Je hoogste, %1$d om %2$s, kwam terwijl je bijna niet bewoog, dus het was waarschijnlijk spanning. Wat deed je toen: werk, verkeer, een lastig gesprek, koffie?</string>
+    <string name="why_stress_moving">Je hoogste, %1$d om %2$s, kwam terwijl je actief was. Het horloge ziet geen verschil tussen inspanning en spanning, dus dit is waarschijnlijk gewoon beweging.</string>
+    <string name="why_stress_up">Je stress is hoger dan anders: gemiddeld %1$d, tegen normaal %2$d.</string>
+    <string name="why_hrv_low">Het is lager dan normaal voor jou, en je trainingen en stress verklaren dat niet. Kort slapen, alcohol, laat eten of ziek worden zijn vaak de oorzaak.</string>
+    <string name="why_hrv_also">Kort slapen, alcohol of ziek worden verlagen het ook.</string>
+    <string name="why_breathing_high">Het is hoger dan gebruikelijk. Dat kan komen door koorts, een verkoudheid, alcohol, stress of een verstopte neus.</string>
+    <string name="why_breathing_low">Het is lager dan gebruikelijk. Dat kan gewoon diepe, rustige slaap zijn, en komt vaak voor bij fitte mensen.</string>
+    <string name="why_noise_loud">Het hardste was %1$d dB om %2$s. Dat kunnen je oren ongeveer %3$s per dag aan.</string>
+    <string name="why_noise_ok">Het hardste was %1$d dB om %2$s. Dat is niet schadelijk voor je oren.</string>
+    <string name="why_energy_night">Je begon de dag op %1$d, dus de nacht laadde je niet helemaal op. Dat kan komen door een onrustige nacht, alcohol, laat eten of stress, of doordat je het horloge niet droeg.</string>
+    <string name="why_energy_exercise">Je hebt %1$d minuten bewogen, en dat kost een flink deel. Goed besteed.</string>
+    <string name="why_energy_normal">Er valt niets op: het daalt vanzelf terwijl je wakker bent.</string>
+    <string name="do_hr_still">Je hartslag kwam de laatste dag in rust boven de 100. Merk je dat: ga zitten, adem een minuut rustig, drink wat water en kijk na 10 minuten opnieuw. Sla koffie en alcohol de rest van de dag over. Gebeurt het vaak, of voel je je hart overslaan of ben je duizelig? Ga naar je huisarts. Pijn op de borst, flauwvallen of benauwd? Zoek meteen hulp.</string>
+    <string name="now_hr_still">Je hartslag was %1$d om %2$s terwijl je bijna niet bewoog. Ga zitten, adem rustig, drink wat water en kijk over 10 minuten opnieuw. Pijn op de borst, flauwvallen of benauwd? Zoek meteen medische hulp.</string>
+    <string name="in_next_title">De volgende keer</string>
+    <string name="in_next_rest">Dit was zwaar voor je hart, en zo word je fitter. Doe het de dag erna rustig aan, en daarna weer een zware.</string>
+    <string name="in_next_harder">Ga iets harder, bijvoorbeeld sneller of heuvelop, tot je hartslag op %1$d zit, en houd dat 10 minuten vol. Vanaf daar train je je hart.</string>
+    <string name="in_next_brisk">Houd 10 minuten achter elkaar een stevig ritme aan (100 stappen per minuut, bijna 2 per seconde). Vanaf daar telt het als training.</string>
+    <string name="in_next_longer">Goed tempo. Maak er %1$d minuten van: elke keer iets langer is de makkelijkste manier om fitter te worden.</string>
+    <string name="in_next_fast">Goede lengte en inspanning. Voeg 3 snelle stukken van 2 minuten toe met je hartslag op %1$d of hoger, met rustige minuten ertussen.</string>
+    <string name="in_next_keep">Lang genoeg en zwaar genoeg. Houd dit twee of drie keer per week vol.</string>
+    <string name="in_cmp_why_lower">Zelfde snelheid met een lagere hartslag: het kostte je hart minder moeite. Blijft dat zo, dan word je fitter.</string>
+    <string name="in_cmp_why_higher">Zelfde snelheid met een hogere hartslag: vaak door warmte, heuvels, vermoeidheid, te weinig water of cafeïne. Eén keer zegt weinig; blijft het zo, neem dan een paar rustige dagen.</string>
+    <string name="pace_means">Tempo is je tijd per kilometer, dus lager is sneller. Stevig wandelen is ongeveer 12 minuten per kilometer, of 100 stappen per minuut. Wil je sneller, zet dan snellere stappen in plaats van grotere.</string>
+    <string name="effort_means">Hoe hoger je hartslag, hoe zwaarder je hart traint; de stippellijn is waar training begint. Cardiobelasting telt op hoe lang en hoe zwaar je bezig was. Laat die per week langzaam groeien, en rust na een zware dag.</string>
+    <string name="zones_means">Breng de meeste tijd door in vetverbranding en aeroob: dat bouwt uithoudingsvermogen op. Anaeroob en extreem maken je het snelst fitter, maar alleen in korte stukken.</string>
 </resources>

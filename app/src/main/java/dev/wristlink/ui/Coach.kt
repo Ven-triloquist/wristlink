@@ -10,6 +10,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.pow
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -48,6 +51,13 @@ object Coach {
         if (values(db, HealthParser.SPO2, 1).count { it.value < 90 } >= 2)
             out += Insight(ctx.getString(R.string.now_spo2), Tone.WARN, "metric/SPO2", ctx.getString(R.string.now_look))
 
+        // A fast heart without a reason in the last two hours: say it while it matters.
+        val sessions = loadActivities(ctx).filter { !it.breathing }.map { it.start..it.end }
+        day.heartRate.filter { it.time > now() - 2 * 3600 && it.value >= 100 && around(it.time, sessions, day.steps) == Around.STILL }
+            .maxByOrNull { it.value }?.let {
+                out += Insight(ctx.getString(R.string.now_hr_still, it.value, clock(it.time)), Tone.WARN, "breathe/sigh", ctx.getString(R.string.action_sigh))
+            }
+
         val energy = day.energy.lastOrNull()?.takeIf { it.time > now() - 3 * 3600 }?.value
         val restNow = Cardio.restingHr(ctx, days = 2)
         val restUsual = Cardio.restingHr(ctx)
@@ -83,6 +93,138 @@ object Coach {
         return out.take(3)
     }
 
+    /** What was going on around a reading. */
+    enum class Around { EXERCISE, MOVING, STILL }
+
+    /** A session counts until 20 minutes after it, while the heart is still settling. Steps come per 15 minutes. */
+    fun around(t: Long, sessions: List<LongRange>, steps: List<HealthParser.StepSlot>): Around = when {
+        sessions.any { t >= it.first - 300 && t <= it.last + 1200 } -> Around.EXERCISE
+        steps.filter { it.time > t - 1800 && it.time <= t + 300 }.sumOf { it.steps } >= 150 -> Around.MOVING
+        else -> Around.STILL
+    }
+
+    /** A heart rate of 100 or more in the last day without a workout or walking around it. */
+    private fun highWhileStill(ctx: Context, db: HealthDb): Boolean {
+        val high = values(db, HealthParser.HEART_RATE, 1).filter { it.value >= 100 }
+        if (high.isEmpty()) return false
+        val sessions = loadActivities(ctx).filter { !it.breathing }.map { it.start..it.end }
+        val steps = db.stepsBetween(now() - DAY - 1800, now() + 1)
+        return high.any { around(it.time, sessions, steps) == Around.STILL }
+    }
+
+    /** How many minutes a day ears can take at this level: 8 hours at 85 dB, half as long for every 3 dB more (NIOSH). */
+    fun safeNoiseMinutes(db: Int): Int = (480 / 2.0.pow((db - 85) / 3.0)).roundToInt().coerceAtLeast(1)
+
+    /** What the number is and what is normal. */
+    fun meaning(metric: Metric): Int = when (metric) {
+        Metric.STEPS -> R.string.mean_steps
+        Metric.HEART -> R.string.mean_heart
+        Metric.SLEEP -> R.string.mean_sleep
+        Metric.SPO2 -> R.string.mean_spo2
+        Metric.STRESS -> R.string.mean_stress
+        Metric.HRV -> R.string.mean_hrv
+        Metric.BREATHING -> R.string.mean_breathing
+        Metric.NOISE -> R.string.mean_noise
+        Metric.ENERGY -> R.string.mean_energy
+    }
+
+    /** Why the number looks the way it does in this period, from what else was measured then. */
+    fun why(ctx: Context, metric: Metric, period: Period, end: LocalDate): List<String> {
+        val db = HealthDb.get(ctx)
+        val z = ZoneId.systemDefault()
+        val from = end.minusDays(period.days - 1L).atStartOfDay(z).toEpochSecond()
+        val to = end.plusDays(1).atStartOfDay(z).toEpochSecond()
+        val s = if (metric.sampleType != 0) db.samplesBetween(metric.sampleType, from, to) else emptyList()
+        if (metric.sampleType != 0 && s.isEmpty()) return emptyList()
+        val steps = db.stepsBetween(from - 1800, to)
+        val done = loadActivities(ctx).filter { !it.breathing }
+        val sessions = done.map { it.start..it.end }
+        val out = ArrayList<String>()
+        fun g(id: Int, vararg args: Any) = ctx.getString(id, *args)
+        fun at(t: Long) = if (period == Period.DAY) clock(t)
+            else shortDay(Instant.ofEpochSecond(t).atZone(z).toLocalDate()) + " " + clock(t)
+        fun titleAt(t: Long) = done.first { t >= it.start - 300 && t <= it.end + 1200 }.title
+        fun average(type: Int, a: Long, b: Long) = db.samplesBetween(type, a, b).takeIf { it.size >= 5 }?.map { it.value }?.average()
+        /** This period's stress against the four weeks before it, only when clearly higher. */
+        fun stressUp(): String? {
+            val here = average(HealthParser.STRESS, from, to) ?: return null
+            val usual = average(HealthParser.STRESS, from - 28 * DAY, from) ?: return null
+            return if (here >= usual + 6) g(R.string.why_stress_up, here.roundToInt(), usual.roundToInt()) else null
+        }
+
+        when (metric) {
+            Metric.STEPS -> {
+                val month = db.stepsBetween(to - 28 * DAY, minOf(to, LocalDate.now().atStartOfDay(z).toEpochSecond()))
+                    .groupBy { Instant.ofEpochSecond(it.time).atZone(z).toLocalDate() }.mapValues { d -> d.value.sumOf { it.steps } }
+                val perWeekday = month.entries.groupBy { it.key.dayOfWeek }.filter { it.value.size >= 2 }.mapValues { d -> d.value.map { it.value }.average() }
+                val low = perWeekday.minByOrNull { it.value }
+                if (perWeekday.size >= 5 && low != null && low.value < month.values.average() * 0.8)
+                    out += g(R.string.why_steps_weekday, low.key.getDisplayName(TextStyle.FULL, Locale.getDefault()), "%,d".format(low.value.roundToInt()),
+                        "%,d".format(month.values.average().roundToInt()))
+            }
+            Metric.HEART -> {
+                val peak = s.maxBy { it.value }
+                val where = around(peak.time, sessions, steps)
+                when (where) {
+                    Around.EXERCISE -> out += g(R.string.why_hr_exercise, peak.value, at(peak.time), titleAt(peak.time))
+                    Around.MOVING -> out += g(R.string.why_hr_moving, peak.value, at(peak.time))
+                    Around.STILL -> if (peak.value < 100) out += g(R.string.why_hr_calm, peak.value, at(peak.time))
+                }
+                s.filter { it.value >= 100 && around(it.time, sessions, steps) == Around.STILL }.maxByOrNull { it.value }?.let { high ->
+                    out += g(R.string.why_hr_still, high.value, at(high.time))
+                    db.samplesBetween(HealthParser.STRESS, high.time - 900, high.time + 900).maxOfOrNull { it.value }?.takeIf { it >= 60 }
+                        ?.let { out += g(R.string.why_hr_stress, it) }
+                }
+                val until = minOf(to, now())
+                val rest = Cardio.restingHr(ctx, until, 2)
+                val usual = Cardio.restingHr(ctx, until - 2 * DAY)
+                if (rest != null && usual != null && rest >= usual + 4) {
+                    out += g(R.string.why_rest_up, rest, usual)
+                    done.filter { it.end in until - 2 * DAY..until && it.seconds >= 20 * 60 }.maxByOrNull { it.end }?.let { out += g(R.string.why_trained, it.title) }
+                }
+            }
+            Metric.SPO2 -> {
+                val low = s.filter { it.value < 95 }
+                val night = low.count { hour(it.time) < 7 || hour(it.time) >= 23 }
+                if (low.isNotEmpty()) out += if (night * 2 > low.size) g(R.string.why_spo2_night, night, low.size) else g(R.string.why_spo2_day, low.size)
+            }
+            Metric.STRESS -> {
+                val peak = s.maxBy { it.value }
+                out += if (peak.value < 60) g(R.string.why_stress_calm, peak.value, at(peak.time))
+                    else if (around(peak.time, sessions, steps) == Around.STILL) g(R.string.why_stress_still, peak.value, at(peak.time))
+                    else g(R.string.why_stress_moving, peak.value, at(peak.time))
+                stressUp()?.let { out += it }
+            }
+            Metric.HRV -> {
+                val here = s.map { it.value }.average()
+                val usual = average(HealthParser.HRV, from - 30 * DAY, from)
+                if (usual != null && here < usual * 0.9) {
+                    done.filter { it.end in from - DAY..to && it.seconds >= 20 * 60 }.maxByOrNull { it.end }?.let { out += g(R.string.why_trained, it.title) }
+                    stressUp()?.let { out += it }
+                    out += g(if (out.isEmpty()) R.string.why_hrv_low else R.string.why_hrv_also)
+                }
+            }
+            Metric.BREATHING -> {
+                val a = s.map { it.value }.average().roundToInt()
+                if (a > 20) out += g(R.string.why_breathing_high) else if (a < 12) out += g(R.string.why_breathing_low)
+            }
+            Metric.NOISE -> {
+                val loudest = s.maxBy { it.value }
+                out += if (loudest.value >= 85) g(R.string.why_noise_loud, loudest.value, at(loudest.time), duration(safeNoiseMinutes(loudest.value)))
+                    else g(R.string.why_noise_ok, loudest.value, at(loudest.time))
+            }
+            Metric.ENERGY -> if (period == Period.DAY) {
+                s.firstOrNull { hour(it.time) >= 6 }?.takeIf { hour(it.time) < 10 && it.value < 60 }?.let { out += g(R.string.why_energy_night, it.value) }
+                val min = done.filter { it.start in from until to }.sumOf { it.seconds } / 60
+                if (min >= 20) out += g(R.string.why_energy_exercise, min)
+                stressUp()?.let { out += it }
+                if (out.isEmpty()) out += g(R.string.why_energy_normal)
+            }
+            Metric.SLEEP -> Unit
+        }
+        return out
+    }
+
     /** What to do with this measurement, from your recent readings. Null when there is nothing to go on. */
     fun forMetric(ctx: Context, metric: Metric): Insight? {
         val db = HealthDb.get(ctx)
@@ -97,7 +239,8 @@ object Coach {
                     say(R.string.do_steps_more, Tone.INFO, "%,d".format(avg), "%,d".format(next), ceil((next - avg) / 100.0).toInt())
                 }
             }
-            Metric.HEART -> Cardio.restingHr(ctx)?.let { r ->
+            Metric.HEART -> if (highWhileStill(ctx, db)) act(R.string.do_hr_still, Tone.WARN, "breathe/sigh", R.string.action_sigh)
+            else Cardio.restingHr(ctx)?.let { r ->
                 act(when { r > 80 -> R.string.do_hr_high; r >= 60 -> R.string.do_hr_normal; else -> R.string.do_hr_low },
                     if (r > 80) Tone.WARN else Tone.GOOD, "fitness", R.string.now_plan, r)
             }

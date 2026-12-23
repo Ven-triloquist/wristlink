@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.0
+- **Every measurement explains itself**: what the number means and what’s normal, why it looks like this, and what you can do. This goes for heart rate, stress, blood oxygen, HRV, breathing, energy, noise and steps
+- **Why was my heart rate high?** WristLink looks at what was going on at that moment: a workout, walking around, stress, or no clear reason, and then names the usual causes. You can look back at earlier days too
+- **Today warns you** when your heart rate was 100 or higher in the last two hours while you were hardly moving, with what to do
+- **Workouts end with “Next time”**: the one change that helps you most. Pace, heart rate, cardio load and zones now say what they mean and how to use them
+
 ## 0.25.1
 - **Fixed: no notification for a new version**. The background check stopped with an error every time, because WristLink was missing a permission to see whether there is internet
 - New in 0.25: what to do now on Today, a plan to improve your cardio fitness, advice on every measurement page, and a setting for update notifications

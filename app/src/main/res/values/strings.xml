@@ -264,8 +264,6 @@
     <string name="ins_hr_rest_low">Your resting heart rate is about %1$d bpm: low, which is common in fit people.</string>
     <string name="ins_hr_rest_normal">Your resting heart rate is about %1$d bpm, within the normal range (60–80).</string>
     <string name="ins_hr_rest_high">Your resting heart rate is about %1$d bpm, on the high side. Stress, caffeine, illness or too little sleep can raise it.</string>
-    <string name="ins_hr_peak_time">Highest heart rate: %1$d bpm at %2$s.</string>
-    <string name="ins_hr_peak_day">Highest heart rate: %1$d bpm on %2$s.</string>
     <string name="ins_hr_rest_down">Your resting heart rate is %1$d bpm lower than the previous period: a sign of good recovery.</string>
     <string name="ins_hr_rest_up">Your resting heart rate is %1$d bpm higher than the previous period. Take it easy if you feel tired.</string>
     <string name="ins_spo2_normal">All readings were 95%% or higher: normal.</string>
@@ -277,7 +275,6 @@
     <string name="ins_hrv_above">Your HRV is above your 30-day average (%1$d ms): you seem well recovered.</string>
     <string name="ins_hrv_below">Your HRV is below your 30-day average (%1$d ms). Sleep, rest and slow breathing help you recover.</string>
     <string name="ins_hrv_usual">Your HRV is close to your 30-day average (%1$d ms).</string>
-    <string name="ins_hrv_personal">HRV is very personal: compare it with your own values, not with others. Regular slow breathing can raise it.</string>
     <string name="ins_breathing_normal">On average %1$d breaths per minute during sleep, within the typical range (12–20).</string>
     <string name="ins_breathing_outside">On average %1$d breaths per minute during sleep, outside the typical range (12–20). Mention it to a doctor if it stays that way.</string>
     <string name="ins_sleep_ok">You slept %1$s: within the recommended 7–9 hours.</string>
@@ -380,8 +377,6 @@
     <string name="loudest_db">Loudest %1$d dB</string>
     <string name="ins_noise_loud">About %1$s in loud surroundings (85 dB or more). Long or repeated exposure can damage your hearing; ear plugs help at concerts and parties.</string>
     <string name="ins_noise_ok">No loud surroundings measured (85 dB or more).</string>
-    <string name="ins_noise_peak_time">Loudest: %1$d dB at %2$s.</string>
-    <string name="ins_noise_peak_day">Loudest: %1$d dB on %2$s.</string>
     <string name="ins_noise_night_quiet">Quiet night: around %1$d dB between midnight and 6:00.</string>
     <string name="ins_noise_night_loud">Around %1$d dB between midnight and 6:00. Below 40 dB is best for sleep.</string>
     <string name="alarms">Alarms</string>
@@ -683,7 +678,6 @@
     <string name="ins_energy_low">You’ve used up most of today’s energy. Rest, or a short breathing exercise, suits you better now than a hard workout.</string>
     <string name="ins_energy_mid">You have some energy left. A walk is fine, but save the hard workout for a day you’re fresher.</string>
     <string name="ins_energy_high">You’re well charged: a good moment for a brisk walk or a workout.</string>
-    <string name="ins_energy_how">WristLink estimates this from your heart rate and stress. Calm sleep charges it, and being up, effort and stress use it. Wear the watch at night for the best estimate.</string>
     <!-- 0.24.0: what you did on its own page, walk page in parts -->
     <string name="see_done">See what you did</string>
     <string name="done_empty_week">Nothing yet this week. Your earlier workouts are below.</string>
@@ -771,4 +765,53 @@
     <string name="update_notify_on">You get an Android notification, and a message when you open the app</string>
     <string name="update_notify_off">Only a message inside the app</string>
     <string name="update_notify_blocked">Android blocks notifications from WristLink, so you only see a message inside the app</string>
+    <!-- 0.26.0: what it means and why -->
+    <string name="mean_title">What this means</string>
+    <string name="why_title">Why it looks like this</string>
+    <string name="mean_steps">Your steps show how much you move outside workouts. The biggest health gain is in going from few steps to about 8,000 a day.</string>
+    <string name="mean_heart">How often your heart beats per minute. At rest 60 to 80 is usual, and lower as you get fitter. It rises when you move, are tense, feel warm or get ill, so a high number needs its context.</string>
+    <string name="mean_sleep">Most adults need 7 to 9 hours. Sleep is when your body recovers and your energy recharges.</string>
+    <string name="mean_spo2">How much oxygen your blood carries. 95 to 100 is normal. A watch is less exact than a finger clip, so look at the pattern, not at one reading.</string>
+    <string name="mean_stress">How tense your body is, from the small differences between heartbeats. Under 30 is relaxed, 60 and up is high. It measures your body, not your mood, so sport and coffee count too.</string>
+    <string name="mean_hrv">The variation between your heartbeats. Higher than your own normal means rested, lower means your body is still busy recovering. Compare it only with yourself.</string>
+    <string name="mean_breathing">How many breaths you take per minute while asleep. 12 to 20 is usual, and it’s normally steady from night to night.</string>
+    <string name="mean_noise">How loud it is around you. A conversation is about 60 dB, busy traffic about 80. From 85 dB, long exposure can damage your hearing.</string>
+    <string name="mean_energy">An estimate of how much you have left today, from your heart rate and stress. Calm sleep charges it; being up, effort and stress use it. Wear the watch at night for the best estimate.</string>
+    <string name="why_steps_weekday">You walk least on %1$s: about %2$s steps, against %3$s on an average day. A fixed walk on that day helps most.</string>
+    <string name="why_hr_exercise">Your highest, %1$d at %2$s, was during or just after %3$s. That’s how it should be: your heart speeds up to bring oxygen to your muscles.</string>
+    <string name="why_hr_moving">Your highest, %1$d at %2$s, came while you were moving. Walking, stairs and carrying things raise it, and it drops again within minutes.</string>
+    <string name="why_hr_calm">Your highest was %1$d at %2$s, with hardly any steps around it. That’s nothing unusual.</string>
+    <string name="why_hr_still">It reached %1$d at %2$s while you were hardly moving. Common causes are tension or excitement, caffeine, alcohol, a big meal, heat, too little water, or getting ill. Do you recognise one?</string>
+    <string name="why_hr_stress">Your stress was high at that moment too (%1$d), so tension is a likely cause.</string>
+    <string name="why_rest_up">Your resting heart rate is %1$d, higher than your usual %2$d. That often follows bad sleep, alcohol, heat or hard training, or comes before a cold.</string>
+    <string name="why_trained">You trained recently (%1$s). Your body needs a day or two to recover from that, so this is normal.</string>
+    <string name="why_spo2_night">%1$d of your %2$d lower readings were at night. Lying on your arm or a loose strap often causes that. If it’s low on many nights, or you snore loudly and are tired by day, tell your doctor.</string>
+    <string name="why_spo2_day">%1$d readings were below 95. A loose strap, moving during the measurement or cold hands are the usual causes.</string>
+    <string name="why_stress_calm">Your highest was %1$d at %2$s, so no real peaks.</string>
+    <string name="why_stress_still">Your highest, %1$d at %2$s, came while you were hardly moving, so it was probably tension. What were you doing then: work, traffic, a difficult talk, coffee?</string>
+    <string name="why_stress_moving">Your highest, %1$d at %2$s, came while you were active. The watch can’t tell effort from tension, so this is probably just movement.</string>
+    <string name="why_stress_up">Your stress is higher than usual: %1$d on average, against %2$d normally.</string>
+    <string name="why_hrv_low">It’s lower than your usual, and your workouts and stress don’t explain it. Short sleep, alcohol, a late meal or getting ill are common causes.</string>
+    <string name="why_hrv_also">Short sleep, alcohol or getting ill lower it too.</string>
+    <string name="why_breathing_high">It’s above the usual range. Fever, a cold, alcohol, stress or a stuffy nose can cause that.</string>
+    <string name="why_breathing_low">It’s below the usual range. That can simply be deep, calm sleep, and is common in fit people.</string>
+    <string name="why_noise_loud">The loudest was %1$d dB at %2$s. At that level your ears can take about %3$s a day.</string>
+    <string name="why_noise_ok">The loudest was %1$d dB at %2$s. That doesn’t harm your ears.</string>
+    <string name="why_energy_night">You started the day at %1$d, so the night didn’t charge you fully. A restless night, alcohol, a late meal or stress can cause that, or not wearing the watch.</string>
+    <string name="why_energy_exercise">You exercised for %1$d minutes, which uses a good part. That’s energy well spent.</string>
+    <string name="why_energy_normal">Nothing stands out: it goes down by itself while you’re up.</string>
+    <string name="do_hr_still">It went over 100 at rest in the last day. When you notice it: sit down, breathe slowly for a minute, drink some water and check again after 10 minutes. Skip coffee and alcohol for the rest of the day. Does it happen often, or do you feel your heart skip or get dizzy? See your doctor. Chest pain, fainting or short of breath? Get help right away.</string>
+    <string name="now_hr_still">Your heart rate was %1$d at %2$s while you were hardly moving. Sit down, breathe slowly, drink some water and check again in 10 minutes. Chest pain, fainting or short of breath? Get medical help right away.</string>
+    <string name="in_next_title">Next time</string>
+    <string name="in_next_rest">This was hard on your heart, which is how you get fitter. Take it easy the day after, then do a hard one again.</string>
+    <string name="in_next_harder">Work a bit harder, for example faster or uphill, until your heart rate reaches %1$d, and hold that for 10 minutes. From there it trains your heart.</string>
+    <string name="in_next_brisk">Hold a brisk rhythm (100 steps a minute, almost 2 a second) for 10 minutes in a row. From there it counts as exercise.</string>
+    <string name="in_next_longer">Good effort. Make it %1$d minutes: a little longer each time is the easiest way to get fitter.</string>
+    <string name="in_next_fast">Good length and effort. Add 3 fast stretches of 2 minutes with your heart rate at %1$d or higher, with easy minutes in between.</string>
+    <string name="in_next_keep">Long enough and hard enough. Keep this up two or three times a week.</string>
+    <string name="in_cmp_why_lower">Same speed with a lower heart rate: it cost your heart less effort. If that continues, you’re getting fitter.</string>
+    <string name="in_cmp_why_higher">Same speed with a higher heart rate: often heat, hills, tiredness, too little water or caffeine. One time says little; if it stays that way, take a few easy days.</string>
+    <string name="pace_means">Pace is your time per kilometre, so lower is faster. Brisk walking is about 12 minutes per kilometre, or 100 steps a minute. To go faster, take quicker steps instead of longer ones.</string>
+    <string name="effort_means">The higher your heart rate, the harder your heart trains; the dashed line is where training starts. Cardio load adds up how long and how hard you worked. Let it grow slowly from week to week, and rest after a hard day.</string>
+    <string name="zones_means">Spend most of your time in fat burning and aerobic: that builds endurance. Anaerobic and extreme make you fitter fastest, but only in short stretches.</string>
 </resources>

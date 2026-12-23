@@ -81,10 +81,13 @@ fun MetricScreen(metric: Metric, refresh: Int, onBack: () -> Unit, onOpen: (Stri
     var selected by remember { mutableStateOf<Int?>(null) }
     var data by remember { mutableStateOf<MetricData?>(null) }
     var todo by remember { mutableStateOf<Insight?>(null) }
+    var why by remember { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(metric, refresh) { todo = withContext(Dispatchers.IO) { Coach.forMetric(ctx, metric) } }
     LaunchedEffect(metric, period, end, refresh) {
         selected = null
+        why = emptyList()
         data = withContext(Dispatchers.IO) { loadMetric(ctx, metric, period, end) }
+        why = withContext(Dispatchers.IO) { Coach.why(ctx, metric, period, end) }
     }
 
     Scaffold(
@@ -140,7 +143,7 @@ fun MetricScreen(metric: Metric, refresh: Int, onBack: () -> Unit, onOpen: (Stri
                 return@LazyColumn
             }
             // Advice is about now, so not while looking back.
-            if (end == LocalDate.now()) todo?.let { t -> item { SectionCard(stringResource(R.string.do_title)) { InsightRow(t, onOpen) } } }
+            item { ExplainCard(metric, why, todo.takeIf { end == LocalDate.now() }, onOpen) }
             item { ChartCard(metric, period, d, selected) { selected = if (selected == it) null else it } }
             d.stressShares?.let { shares -> item { StressShareCard(shares) } }
             if (d.insights.isNotEmpty()) item { InsightsCard(d.insights, onOpen) }
@@ -388,6 +391,22 @@ private fun InsightsCard(insights: List<Insight>, onOpen: (String) -> Unit) {
         insights.forEachIndexed { i, ins ->
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             InsightRow(ins, onOpen)
+        }
+    }
+}
+
+/** What the number means, why it looks like this, and what to do about it. */
+@Composable
+private fun ExplainCard(metric: Metric, why: List<String>, todo: Insight?, onOpen: (String) -> Unit) {
+    SectionCard(stringResource(R.string.mean_title)) {
+        Text(stringResource(Coach.meaning(metric)), style = MaterialTheme.typography.bodyMedium)
+        if (why.isNotEmpty()) {
+            Text(stringResource(R.string.why_title), style = MaterialTheme.typography.titleSmall)
+            why.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        }
+        if (todo != null) {
+            Text(stringResource(R.string.do_title), style = MaterialTheme.typography.titleSmall)
+            InsightRow(todo, onOpen)
         }
     }
 }

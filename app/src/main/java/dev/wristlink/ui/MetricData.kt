@@ -236,11 +236,6 @@ private fun samples(ctx: Context, db: HealthDb, metric: Metric, period: Period, 
                 g(when { rest < 60 -> R.string.ins_hr_rest_low; rest <= 80 -> R.string.ins_hr_rest_normal; else -> R.string.ins_hr_rest_high }, rest),
                 if (rest <= 80) Tone.GOOD else Tone.WARN,
             )
-            val peak = s.maxBy { it.value }
-            insights += Insight(
-                if (period == Period.DAY) g(R.string.ins_hr_peak_time, peak.value, clock(peak.time))
-                else g(R.string.ins_hr_peak_day, peak.value, shortDay(dateOf(peak.time))), Tone.INFO,
-            )
             restingEstimate(prev.map { it.value })?.let { before ->
                 val d = rest - before
                 if (abs(d) >= 2) insights += Insight(
@@ -281,7 +276,6 @@ private fun samples(ctx: Context, db: HealthDb, metric: Metric, period: Period, 
         }
         Metric.ENERGY -> {
             stats += Stat(g(R.string.average), "$avg"); stats += Stat(g(R.string.lowest), "${values.min()}"); stats += Stat(g(R.string.highest), "${values.max()}")
-            insights += Insight(g(R.string.ins_energy_how), Tone.INFO)
         }
         Metric.HRV -> {
             stats += Stat(g(R.string.average), "$avg ms"); stats += Stat(g(R.string.lowest), "${values.min()} ms"); stats += Stat(g(R.string.highest), "${values.max()} ms")
@@ -294,7 +288,6 @@ private fun samples(ctx: Context, db: HealthDb, metric: Metric, period: Period, 
                     else -> Insight(g(R.string.ins_hrv_usual, b), Tone.INFO)
                 }
             }
-            insights += Insight(g(R.string.ins_hrv_personal), Tone.INFO)
         }
         Metric.BREATHING -> {
             stats += Stat(g(R.string.average), "$avg"); stats += Stat(g(R.string.lowest), "${values.min()}"); stats += Stat(g(R.string.highest), "${values.max()}")
@@ -310,10 +303,6 @@ private fun samples(ctx: Context, db: HealthDb, metric: Metric, period: Period, 
             stats += Stat(g(R.string.loud_time), duration(loudQuarters * 15))
             insights += if (loudQuarters > 0) Insight(g(R.string.ins_noise_loud, duration(loudQuarters * 15)), Tone.WARN)
             else Insight(g(R.string.ins_noise_ok), Tone.GOOD)
-            insights += Insight(
-                if (period == Period.DAY) g(R.string.ins_noise_peak_time, loudest.value, clock(loudest.time))
-                else g(R.string.ins_noise_peak_day, loudest.value, shortDay(dateOf(loudest.time))), Tone.INFO,
-            )
             val night = s.filter { hourOf(it.time) < 6 }.map { it.value }
             if (period == Period.DAY && night.size >= 4) {
                 val n = night.average().roundToInt()
