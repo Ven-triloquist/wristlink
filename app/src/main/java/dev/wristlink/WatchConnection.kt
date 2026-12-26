@@ -34,13 +34,16 @@ class WatchConnection(
     private var opGeneration = 0
     private var closed = false
 
+    /** Connected, but the watch never got as far as "ready": without this the link would hang on "connecting". */
+    private val setupTimeout = Runnable { log("The watch didn't finish connecting, starting over"); shutdown() }
+
     fun connect(device: BluetoothDevice, autoConnect: Boolean) {
         val bond = when (device.bondState) {
             BluetoothDevice.BOND_BONDED -> "paired"
             BluetoothDevice.BOND_BONDING -> "pairing in progress"
             else -> "NOT paired with this phone"
         }
-        log(if (autoConnect) "Waiting for the watch (${device.address})…" else "Connecting to ${device.address} ($bond)…")
+        log(if (autoConnect) "Waiting for the watch…" else "Connecting to the watch ($bond)…")
         gatt = device.connectGatt(context, autoConnect, callback, BluetoothDevice.TRANSPORT_LE)
     }
 
@@ -50,19 +53,24 @@ class WatchConnection(
     private fun shutdown() {
         if (closed) return
         closed = true
+        main.removeCallbacks(setupTimeout)
         ops.clear(); busy = false
         gatt?.let { it.disconnect(); it.close() }
         gatt = null
         onClosed()
     }
 
-    /** [quiet]: don't write it to the log (routine repeats that would push everything else out). */
-    fun send(data: ByteArray, label: String = "", quiet: Boolean = false) {
-        enqueue("write ${data.hex()}") {
+    /**
+     * [quiet]: don't write it to the log (routine repeats that would push everything else out).
+     * [secret]: log only what it is and how long, as the bytes hold readable private text.
+     */
+    fun send(data: ByteArray, label: String = "", quiet: Boolean = false, secret: Boolean = false) {
+        val shown = if (secret) "(${data.size} bytes, not shown)" else data.hex()
+        enqueue(if (secret) "write $label" else "write $shown") {
             val g = gatt ?: return@enqueue false
             val ch = g.getService(Ido.SERVICE)?.getCharacteristic(Ido.WRITE)
                 ?: run { log("Command channel 0AF6 not found"); return@enqueue false }
-            if (!quiet) log("→ ${data.hex()}" + if (label.isNotEmpty()) "   ($label)" else "")
+            if (!quiet) log("→ $shown" + if (label.isNotEmpty()) "   ($label)" else "")
             g.writeCharacteristic(ch, data, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) ==
                 BluetoothStatusCodes.SUCCESS
         }
@@ -73,13 +81,23 @@ class WatchConnection(
         if (command == MUSIC_INFO) quietMusicReply = quiet
         val packets = IdoV3.packets(command, payload)
         packets.forEachIndexed { i, p ->
-            send(p, if (packets.size > 1) "$label ${i + 1}/${packets.size}" else label, quiet)
+            send(p, if (packets.size > 1) "$label ${i + 1}/${packets.size}" else label, quiet, secret = command in SECRET)
         }
     }
 
     /** The watch's plain "OK" to a now-playing update that was sent quietly isn't logged either. */
     private var quietMusicReply = false
     private val MUSIC_INFO = 0x000a
+    /** V3 commands that carry texts of yours: messages, reminders, quick replies and what you listen to. */
+    private val SECRET = setOf(IdoV3.CMD_NOTIFICATION, IdoV3.CMD_QUICK_REPLIES, EventReminders.CMD, MUSIC_INFO)
+    /** The V3 reply coming in belongs to one of [SECRET]; its next packets carry no command number of their own. */
+    private var secretReply = false
+    private fun isSecret(v: ByteArray): Boolean {
+        if (v.isEmpty() || v[0] != 0x33.toByte()) return false
+        if (v.size >= 10 && v[1] == 0xDA.toByte() && v[2] == 0xAD.toByte())
+            secretReply = ((v[8].toInt() and 0xFF) or ((v[9].toInt() and 0xFF) shl 8)) in SECRET
+        return secretReply
+    }
     private fun isQuietReply(v: ByteArray) = quietMusicReply && v.size == 14 && v[0] == 0x33.toByte() &&
         v[1] == 0xDA.toByte() && v[5] == 0x01.toByte() && v[8] == 0x0A.toByte() && v[9] == 0x00.toByte()
 
@@ -121,7 +139,11 @@ class WatchConnection(
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED) {
                 log("Connected (status $status). Discovering services…")
-                main.post { g.discoverServices() }
+                main.post {
+                    if (closed) return@post
+                    main.postDelayed(setupTimeout, 40_000) // five steps of at most 6 s each, and some room
+                    if (!g.discoverServices()) shutdown()
+                }
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 log("Link closed (status $status)")
                 main.post { shutdown() }
@@ -131,10 +153,10 @@ class WatchConnection(
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
             val svc = g.getService(Ido.SERVICE)
             log("Services: ${g.services.size} found; IDO service ${if (svc != null) "present" else "MISSING"}")
-            if (svc == null) return
+            if (svc == null) { main.post { shutdown() }; return }
             enqueue("request MTU") { g.requestMtu(247) }
             Ido.NOTIFY_CHANNELS.forEach { enableNotify(it) }
-            enqueue("ready") { main.post { onReady() }; false }
+            enqueue("ready") { main.removeCallbacks(setupTimeout); main.post { if (!closed) onReady() }; false }
         }
 
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
@@ -156,7 +178,8 @@ class WatchConnection(
 
         override fun onCharacteristicChanged(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) {
             val note = Ido.describe(value)
-            if (!isQuietReply(value)) log("← [${short(ch.uuid)}] ${value.hex()}" + if (note != null) "\n     = $note" else "")
+            val shown = if (isSecret(value)) "(${value.size} bytes, not shown)" else value.hex()
+            if (!isQuietReply(value)) log("← [${short(ch.uuid)}] $shown" + if (note != null) "\n     = $note" else "")
             if (ch.uuid == Ido.NOTIFY && Ido.isEvent(value)) send(Ido.ackEvent(value), "ack")
             if (ch.uuid == Ido.NOTIFY) main.post { onValue(value) }
         }

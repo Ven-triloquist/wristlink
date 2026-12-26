@@ -42,6 +42,10 @@ object Coach {
             .takeIf { it.isNotEmpty() }?.average()?.roundToInt()
     }
 
+    /** HRV below or above your own average by this much means something; in between is normal variation. */
+    const val HRV_LOW = 0.9
+    const val HRV_HIGH = 1.05
+
     /** At most three things worth doing now, the most important first. */
     fun now(ctx: Context, day: DayHealth, week: ExerciseWeek): List<Insight> {
         val db = HealthDb.get(ctx)
@@ -198,7 +202,7 @@ object Coach {
             Metric.HRV -> {
                 val here = s.map { it.value }.average()
                 val usual = average(HealthParser.HRV, from - 30 * DAY, from)
-                if (usual != null && here < usual * 0.9) {
+                if (usual != null && here < usual * HRV_LOW) {
                     done.filter { it.end in from - DAY..to && it.seconds >= 20 * 60 }.maxByOrNull { it.end }?.let { out += g(R.string.why_trained, it.title) }
                     stressUp()?.let { out += it }
                     out += g(if (out.isEmpty()) R.string.why_hrv_low else R.string.why_hrv_also)
@@ -255,8 +259,8 @@ object Coach {
                 val recent = values(db, HealthParser.HRV, 2).map { it.value }
                 if (usual.size < 5 || recent.isEmpty()) null
                 else when {
-                    recent.average() < usual.average() * 0.9 -> act(R.string.do_hrv_low, Tone.WARN, "breathe/coherent", R.string.action_coherent)
-                    recent.average() > usual.average() * 1.05 -> act(R.string.do_hrv_high, Tone.GOOD, "fitness", R.string.now_plan)
+                    recent.average() < usual.average() * HRV_LOW -> act(R.string.do_hrv_low, Tone.WARN, "breathe/coherent", R.string.action_coherent)
+                    recent.average() > usual.average() * HRV_HIGH -> act(R.string.do_hrv_high, Tone.GOOD, "fitness", R.string.now_plan)
                     else -> say(R.string.do_hrv_usual, Tone.GOOD)
                 }
             }

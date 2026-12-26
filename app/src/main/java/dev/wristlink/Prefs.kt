@@ -209,7 +209,7 @@ object Prefs {
 
     // ---- walks ----
 
-    /** Street map under a walk's route (fetches OpenStreetMap tiles); off until Ven turns it on. */
+    /** Street map under a walk's route (fetches OpenStreetMap tiles); off until you turn it on. */
     fun mapOn(c: Context) = sp(c).getBoolean("mapOn", false)
     fun setMapOn(c: Context, on: Boolean) = sp(c).edit().putBoolean("mapOn", on).apply()
 

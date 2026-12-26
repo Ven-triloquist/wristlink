@@ -95,7 +95,10 @@ fun UpdateSection(version: String, refresh: Int) {
                 Text(stringResource(R.string.downloading_update, st.release.version, st.percent), style = MaterialTheme.typography.bodyMedium)
                 LinearProgressIndicator(progress = { st.percent / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
             }
-            Updater.State.Installing -> Busy(stringResource(R.string.installing_update))
+            Updater.State.Installing -> Column {
+                Busy(stringResource(R.string.installing_update))
+                TextButton(onClick = { Updater.installAgain() }) { Text(stringResource(R.string.installing_stuck)) }
+            }
             Updater.State.Checking -> Busy(stringResource(R.string.checking_updates))
             Updater.State.UpToDate -> {
                 Text(stringResource(R.string.up_to_date), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)

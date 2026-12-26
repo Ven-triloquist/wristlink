@@ -20,8 +20,9 @@ object WalkAnalysis {
     const val BRISK_CADENCE = 100
     /** Brisk walking speed when there is no step rhythm: 4.8 km/h. */
     private const val BRISK_MS = 1.33
-    /** Moderate intensity starts at 64% of your highest heart rate (ACSM). */
-    private const val BRISK_HR = 0.64
+    /** Without a resting heart rate: moderate from 64% and hard from 77% of your highest heart rate (ACSM). */
+    private const val MODERATE_HR = 0.64
+    private const val HARD_HR = 0.77
     /** A gap between GPS points longer than this means you stood still (seconds). */
     private const val STILL_GAP_S = 20
     private const val SPEED_BIN_S = 30
@@ -38,6 +39,16 @@ object WalkAnalysis {
 
     /** Out of 100: length (40, full at 30 min), brisk (40, share of moving time), kept moving (20). */
     class Score(val total: Int, val length: Int, val brisk: Int, val steady: Int)
+
+    /** Walking sums only hold for walking: a run costs about twice as much per metre, a ride far less. */
+    enum class Kind { WALK, RUN, RIDE, OTHER }
+    /** From the watch's sport number (WatchSetup.sportName); a route without a watch workout counts as a walk. */
+    fun kindOf(sport: Int?) = when (sport) {
+        null, 1, 4, 52, 53 -> Kind.WALK
+        2, 48, 49 -> Kind.RUN
+        3, 50, 51 -> Kind.RIDE
+        else -> Kind.OTHER
+    }
 
     enum class Kcal { FROM_SPEED, FROM_HR, NEED_WEIGHT, NEED_DETAILS, NONE }
 
@@ -59,8 +70,11 @@ object WalkAnalysis {
         val briskSeconds: Int?, val score: Score?,
         /** Share of the walk at a brisk rhythm or heart rate (0..1); from the watch's readings, else the GPS speed. */
         val briskShare: Double?,
-        /** Share of the heart-rate readings at moderate effort or more (64% of hrMax and up). */
+        /** Share of the heart-rate readings at moderate effort or more ([moderateAt] and up). */
         val hrModerateShare: Double?,
+        val kind: Kind,
+        /** Heart rates where moderate and hard effort start (effortFrom); null without a birth year. */
+        val moderateAt: Int?, val hardAt: Int?,
         /** Minutes at moderate and at vigorous effort (heart-rate reserve 40% / 60%, or brisk steps or speed). */
         val moderateMin: Double, val vigorousMin: Double,
         /** Banister's training impulse over the heart-rate readings; null without a birth year or readings. */
@@ -75,8 +89,10 @@ object WalkAnalysis {
         val kmh get() = if (distanceM > 0) distanceM / maxOf(movingSeconds ?: seconds, 1).toDouble() * 3.6 else 0.0
     }
 
-    /** The heart rate where moderate effort starts for this highest heart rate. */
-    fun moderateFrom(hrMax: Int) = (hrMax * BRISK_HR).roundToInt()
+    /** The heart rates where moderate and hard effort start, from the resting heart rate when it is known. */
+    fun effortFrom(hrMax: Int, rest: Int?): Pair<Int, Int> =
+        if (rest != null && hrMax > rest) Cardio.moderateRange(hrMax, rest).first to Cardio.hardRange(hrMax, rest).first
+        else (hrMax * MODERATE_HR).roundToInt() to (hrMax * HARD_HR).roundToInt()
 
     fun maxHrFor(age: Int) = (208 - 0.7 * age).roundToInt()
 
@@ -91,6 +107,7 @@ object WalkAnalysis {
     fun analyse(route: HealthDb.Route?, w: WatchWorkouts.Workout?, start: Long, end: Long, p: Profile): Result {
         val seconds = w?.seconds?.takeIf { it > 0 } ?: (end - start).toInt().coerceAtLeast(0)
         val distance = route?.distance ?: w?.distanceM ?: 0
+        val kind = kindOf(w?.sport)
 
         // ---- GPS timing: moving time, splits per km, speed ----
         var gpsMoving: Int? = null
@@ -131,6 +148,8 @@ object WalkAnalysis {
         val cadence = w?.cadence.orEmpty()
         val validHr = hr.filter { it in 30..230 }
         val hrMax = p.age?.let { maxHrFor(it) }
+        val rest = p.restHr
+        val (moderateAt: Int?, hardAt: Int?) = hrMax?.let { effortFrom(it, rest) } ?: (null to null)
         val zones = if (hrMax != null && validHr.isNotEmpty()) {
             val z = IntArray(5)
             validHr.forEach { v ->
@@ -139,17 +158,18 @@ object WalkAnalysis {
             }
             z.toList()
         } else null
-        // A step-rhythm reading of 0 is often a missed reading rather than standing still (Ven's
-        // walk of 19 Dec: the readings add up to ~1200 steps, the watch counted 2049), so moving
-        // time comes from the GPS, and the rhythm only says how brisk the steps you took were.
+        // A step-rhythm reading of 0 is often a missed reading rather than standing still (the readings
+        // add up to far fewer steps than the watch counted), so moving time comes from the GPS, and
+        // the rhythm only says how brisk the steps you took were.
         val moves = cadence.filter { it > 0 }
-        val watchBriskShare: Double? = if (moves.isNotEmpty()) cadence.indices.count { i ->
+        val watchBriskShare: Double? = if (kind == Kind.WALK && moves.isNotEmpty()) cadence.indices.count { i ->
             val c = cadence[i]; val h = hr.getOrElse(i) { 0 }
-            c >= BRISK_CADENCE || (c > 0 && hrMax != null && h in 30..230 && h >= hrMax * BRISK_HR)
+            c >= BRISK_CADENCE || (c > 0 && moderateAt != null && h in 30..230 && h >= moderateAt)
         }.toDouble() / moves.size else null
 
         val moving = gpsMoving
         val brisk = when {
+            kind != Kind.WALK -> null
             moving != null && watchBriskShare != null -> (moving * watchBriskShare).roundToInt()
             else -> gpsBrisk
         }
@@ -161,20 +181,21 @@ object WalkAnalysis {
         val how: Kcal
         val kg = p.weightKg
         if (kg == null) how = if (route != null || validHr.isNotEmpty()) Kcal.NEED_WEIGHT else Kcal.NONE
-        else if (route != null && distance > 0 && seconds > 0) {
-            // ACSM walking equation: oxygen use 3.5 + 0.1 × speed (m/min) ml/kg/min, 5 kcal per litre.
+        else if (route != null && distance > 0 && seconds > 0 && (kind == Kind.WALK || kind == Kind.RUN)) {
+            // ACSM equations: oxygen use 3.5 + 0.1 (walking) or 0.2 (running) × speed (m/min) ml/kg/min, 5 kcal per litre.
             val mv = (moving?.takeIf { it > 0 } ?: seconds).toDouble()
-            val mPerMin = (distance / mv * 60).coerceIn(0.0, 120.0)
+            val run = kind == Kind.RUN
+            val mPerMin = (distance / mv * 60).coerceIn(0.0, if (run) 350.0 else 120.0)
             val still = (seconds - mv).coerceAtLeast(0.0)
-            kcal = ((mv / 60 * (3.5 + 0.1 * mPerMin) + still / 60 * 3.5) * kg / 1000 * 5).roundToInt()
+            kcal = ((mv / 60 * (3.5 + (if (run) 0.2 else 0.1) * mPerMin) + still / 60 * 3.5) * kg / 1000 * 5).roundToInt()
             how = Kcal.FROM_SPEED
         } else if (validHr.isNotEmpty() && p.age != null && p.female != null) {
             // Keytel et al. (2005), heart rate based, never below resting use.
-            val a = p.age; val rest = 3.5 * kg / 1000 * 5
+            val a = p.age; val atRest = 3.5 * kg / 1000 * 5
             kcal = validHr.sumOf { h ->
                 val perMin = if (p.female) (-20.4022 + 0.4472 * h - 0.1263 * kg + 0.074 * a) / 4.184
                     else (-55.0969 + 0.6309 * h + 0.1988 * kg + 0.2017 * a) / 4.184
-                maxOf(perMin, rest) * SAMPLE_S / 60
+                maxOf(perMin, atRest) * SAMPLE_S / 60
             }.roundToInt()
             how = Kcal.FROM_HR
         } else how = if (validHr.isNotEmpty()) Kcal.NEED_DETAILS else Kcal.NONE
@@ -188,19 +209,16 @@ object WalkAnalysis {
         } else null
 
         // ---- intensity minutes ----
-        val rest = p.restHr
-        fun reserve(h: Number): Double? =
-            if (hrMax != null && rest != null && hrMax > rest) (h.toDouble() - rest) / (hrMax - rest) else null
         var modS = 0.0; var vigS = 0.0
-        if (hrMax != null && validHr.isNotEmpty()) {
+        if (moderateAt != null && hardAt != null && validHr.isNotEmpty()) {
             for (i in hr.indices) {
                 val h = hr[i]
                 if (h !in 30..230) continue
-                val x = reserve(h)
-                val vig = if (x != null) x >= 0.60 else h >= hrMax * 0.77
-                val mod = (if (x != null) x >= 0.40 else h >= hrMax * BRISK_HR) || cadence.getOrElse(i) { 0 } >= BRISK_CADENCE
-                if (vig) vigS += SAMPLE_S else if (mod) modS += SAMPLE_S
+                val mod = h >= moderateAt || cadence.getOrElse(i) { 0 } >= BRISK_CADENCE
+                if (h >= hardAt) vigS += SAMPLE_S else if (mod) modS += SAMPLE_S
             }
+        } else if (kind == Kind.RIDE) {
+            modS = (moving ?: seconds).toDouble() // speed says little on a bike (wind, hills, motor): count it as moderate
         } else if (moves.isNotEmpty()) {
             modS = (moving ?: seconds).toDouble() * moves.count { it >= BRISK_CADENCE } / moves.size
         } else if (gpsBrisk != null) {
@@ -222,7 +240,7 @@ object WalkAnalysis {
         // scaled up from the share of your heart-rate reserve it took (Swain). Needs steady,
         // brisk walking: at an easy pace heart rate says too little about fitness. ----
         var fitness: Double? = null
-        if (times != null && route != null && w != null && rest != null && hrMax != null && hrMax > rest) {
+        if (kind == Kind.WALK && times != null && route != null && w != null && rest != null && hrMax != null && hrMax > rest) {
             val shift = (route.start - w.start).toInt()
             val est = ArrayList<Double>()
             speed.forEachIndexed { b, kmh ->
@@ -246,8 +264,9 @@ object WalkAnalysis {
             cadence = cadence, avgCadence = moves.takeIf { it.isNotEmpty() }?.average()?.roundToInt(), maxCadence = moves.maxOrNull(),
             hr = hr, avgHr = validHr.takeIf { it.isNotEmpty() }?.average()?.roundToInt(), maxHr = validHr.maxOrNull(), minHr = validHr.minOrNull(),
             hrMax = hrMax, zones = zones, kcal = kcal, kcalHow = how, briskSeconds = brisk, score = score,
-            briskShare = watchBriskShare ?: gpsBrisk?.let { b -> gpsMoving?.takeIf { it > 0 }?.let { b.toDouble() / it } },
-            hrModerateShare = if (hrMax != null && validHr.isNotEmpty()) validHr.count { it >= hrMax * BRISK_HR }.toDouble() / validHr.size else null,
+            briskShare = if (kind != Kind.WALK) null else watchBriskShare ?: gpsBrisk?.let { b -> gpsMoving?.takeIf { it > 0 }?.let { b.toDouble() / it } },
+            hrModerateShare = if (moderateAt != null && validHr.isNotEmpty()) validHr.count { it >= moderateAt }.toDouble() / validHr.size else null,
+            kind = kind, moderateAt = moderateAt, hardAt = hardAt,
             moderateMin = modS / 60, vigorousMin = vigS / 60, cardioLoad = load, fitness = fitness,
         )
     }

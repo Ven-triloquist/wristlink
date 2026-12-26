@@ -52,6 +52,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,8 +68,12 @@ import dev.wristlink.Reminders
 import dev.wristlink.Setup
 import dev.wristlink.WatchLink
 import dev.wristlink.WorkoutGps
+import dev.wristlink.health.Backup
 import dev.wristlink.health.HealthAlerts
 import dev.wristlink.health.HealthSync
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -98,6 +103,31 @@ fun SettingsTab(
         if (r[Manifest.permission.ACCESS_FINE_LOCATION] == true) backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
     }
 
+    // Backup of the health data: the result shows in the row itself.
+    val scope = rememberCoroutineScope()
+    var backupBusy by remember { mutableStateOf(false) }
+    var backupResult by remember { mutableStateOf<String?>(null) }
+    var restoreResult by remember { mutableStateOf<String?>(null) }
+    fun failed(e: Exception) = ctx.getString(R.string.backup_failed, e.message ?: e.javaClass.simpleName)
+    val saveTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) scope.launch {
+            backupBusy = true
+            backupResult = try { withContext(Dispatchers.IO) { Backup.save(ctx, uri) }; ctx.getString(R.string.backup_saved) } catch (e: Exception) { failed(e) }
+            backupBusy = false
+        }
+    }
+    val restoreFrom = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            backupBusy = true
+            restoreResult = try {
+                val n = withContext(Dispatchers.IO) { Backup.restore(ctx, uri) }
+                if (n > 0) ctx.getString(R.string.restore_done, "%,d".format(n)) else ctx.getString(R.string.restore_nothing)
+            } catch (e: Exception) { failed(e) }
+            backupBusy = false
+            changed()
+        }
+    }
+
     val list = rememberLazyListState()
     LaunchedEffect(scrollToUpdates) {
         if (scrollToUpdates) { list.animateScrollToItem(UPDATES_ITEM); onScrolled() }
@@ -125,6 +155,14 @@ fun SettingsTab(
                 SettingRow(Icons.Filled.Refresh, null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.sync_now),
                     if (connected) syncLabel(ctx) else stringResource(R.string.connect_first)) {
                     if (!HealthSync.running) WatchLink.syncHealthNow()
+                }
+                SettingRow(null, R.drawable.ic_heart, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.backup_title),
+                    if (backupBusy) stringResource(R.string.backup_busy) else backupResult ?: stringResource(R.string.backup_detail)) {
+                    if (!backupBusy) { backupResult = null; saveTo.launch("wristlink-health-" + java.time.LocalDate.now() + ".db") }
+                }
+                SettingRow(null, R.drawable.ic_heart, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.restore_title),
+                    if (backupBusy) stringResource(R.string.backup_busy) else restoreResult ?: stringResource(R.string.restore_detail)) {
+                    if (!backupBusy) { restoreResult = null; restoreFrom.launch(arrayOf("*/*")) }
                 }
             }
         }

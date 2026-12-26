@@ -54,9 +54,8 @@ object WatchWorkouts {
     private fun u32(p: ByteArray, i: Int) = u16(p, i) or (u16(p, i + 2) shl 16)
 
     /**
-     * Record version 0x20, as the Fitpolo AR-01 sends it (decoded from Ven's walk of 19 Dec 2026,
-     * which the watch reported as 2049 steps, 1546 s, 85 kcal, 1419 m, HR 104/119). A 112-byte head
-     * of little-endian fields: +12 sport, +13 steps, +17 seconds, +21 kcal, +25 metres (u32),
+     * Record version 0x20, as the Fitpolo AR-01 sends it (decoded from a recorded walk,
+     * checked against the totals the watch showed for it). A 112-byte head of little-endian fields: +12 sport, +13 steps, +17 seconds, +21 kcal, +25 metres (u32),
      * +29 avg / +30 max / +31 min HR, +32 avg / +33 max cadence, +34 stride cm, +40 avg / +42 best
      * pace (s/km), +48..+67 five HR-zone times (u32 s), +84 / +86 / +88 the three list lengths.
      * After the head: 1 byte, the heart rates (u8), cadence (u16), pace (u16); one value per 5 s.

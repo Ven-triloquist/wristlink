@@ -41,12 +41,14 @@ enum class Tab { TODAY, EXERCISE, WATCH, SETTINGS }
 
 @Composable
 fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteOpened: () -> Unit) {
-    // Redraw whenever the watch link reports a change (state, battery, log line) or a sync finishes.
+    // linkTick: the watch link reports a change (state, battery, log line), dozens of times during a sync, so only
+    // for pages that show that. dataTick: new health data is stored, for pages that read the database.
     var linkTick by remember { mutableIntStateOf(0) }
+    var dataTick by remember { mutableIntStateOf(0) }
     DisposableEffect(Unit) {
         val listener: () -> Unit = { linkTick++ }
         WatchLink.addListener(listener)
-        HealthSync.onUpdated = listener
+        HealthSync.onUpdated = { dataTick++ }
         onDispose {
             WatchLink.removeListener(listener)
             HealthSync.onUpdated = null
@@ -54,6 +56,7 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
     }
     var localTick by remember { mutableIntStateOf(0) }
     val refresh = linkTick + resumeTick + localTick
+    val data = dataTick + resumeTick + localTick
     val changed: () -> Unit = { localTick++ }
 
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
@@ -90,12 +93,12 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
         route == "watch-setup" -> WatchSetupScreen(onBack = ::back)
         route == "watch-reminders" -> EventRemindersScreen(onBack = ::back)
         route == "advanced" -> AdvancedScreen(refresh, onBack = ::back)
-        route == "activities" -> ActivitiesScreen(refresh, onBack = ::back, onOpen = ::open)
+        route == "activities" -> ActivitiesScreen(data, onBack = ::back, onOpen = ::open)
         route?.startsWith("activity/") == true -> arg.toLongOrNull()?.let { ActivityScreen(it, onBack = ::back, onOpen = ::open) } ?: back()
         route == "profile" -> ProfileScreen(onBack = ::back)
-        route == "fitness" -> FitnessScreen(refresh, onBack = ::back, onOpen = ::open)
+        route == "fitness" -> FitnessScreen(data, onBack = ::back, onOpen = ::open)
         route?.startsWith("metric/") == true ->
-            MetricScreen(Metric.valueOf(arg), refresh, onBack = ::back, onOpen = ::open)
+            MetricScreen(Metric.valueOf(arg), data, onBack = ::back, onOpen = ::open)
         route?.startsWith("exercise/") == true -> Library.exercise(arg)?.let { e ->
             ExerciseDetailScreen(e, onBack = ::back, onPractice = { open("practice/" + e.id) })
         } ?: back()
@@ -132,9 +135,9 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
         ) { pad ->
             val m = Modifier.padding(pad)
             when (tab) {
-                Tab.TODAY -> TodayTab(refresh, m, onOpenMetric = { open("metric/" + it.name) }, onOpenWatch = { tab = Tab.WATCH },
+                Tab.TODAY -> TodayTab(data, m, onOpenMetric = { open("metric/" + it.name) }, onOpenWatch = { tab = Tab.WATCH },
                     onOpenExercise = { open("activities") }, onOpenSettings = { tab = Tab.SETTINGS }, onOpen = ::open)
-                Tab.EXERCISE -> ExerciseTab(refresh, m, onOpen = ::open)
+                Tab.EXERCISE -> ExerciseTab(data, m, onOpen = ::open)
                 Tab.WATCH -> WatchTab(refresh, changed, m, onOpenApps = { open("apps") }, onOpen = { open(it) })
                 Tab.SETTINGS -> SettingsTab(refresh, changed, m, onOpenAdvanced = { open("advanced") }, onOpenProfile = { open("profile") },
                     scrollToUpdates = scrollToUpdates, onScrolled = { scrollToUpdates = false })

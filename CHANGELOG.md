@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.27.0
+- **Bluetooth off and on**: WristLink connects to your watch again by itself, instead of staying on “connecting” until you restarted the app. It also starts over when a connection gets stuck halfway
+- **Workouts count once**: a guided workout that your watch recorded too is one workout now, with the watch’s heart rate. The minutes used to count double
+- **Runs and bike rides are no longer treated as walks**: a run gets running calories (about double), a ride gets calories from your heart rate, and only walks get a walk score and count for your cardio fitness. Your earlier runs and rides are corrected too
+- **Energy drops more slowly**, so an ordinary day ends around a third to a half. The last week is worked out again at the next sync
+- **Calmer stress message**: only after two high readings in a row (60 or more) while you’re sitting still, not during or just after a workout, and at most every 4 hours
+- **One answer per page**: moderate effort now means the same heart rate everywhere, and the advice for heart rate and HRV no longer contradicts itself
+- **GPS stops by itself** when the watch’s “workout ended” gets lost, instead of running for up to 4 hours. Your route is also saved every 2 minutes along the way
+- **Health data backup**: Settings → Health saves all your data to a file, and puts it back on a new phone. Restoring only adds what’s missing
+- **Private texts stay out of the log**: messages, callers, reminders, quick replies and music titles are no longer in it. It still holds your health readings, so be careful who you share it with. Older saved logs are unchanged
+- Pages no longer reload dozens of times during a sync, and the watch gets the new time when the clocks change or you travel
+- Fixed: possible crashes when Bluetooth permission is taken away or the phone is full, and an update that stayed on “Installing…”
+
 ## 0.26.0
 - **Every measurement explains itself**: what the number means and what’s normal, why it looks like this, and what you can do. This goes for heart rate, stress, blood oxygen, HRV, breathing, energy, noise and steps
 - **Why was my heart rate high?** WristLink looks at what was going on at that moment: a workout, walking around, stress, or no clear reason, and then names the usual causes. You can look back at earlier days too
@@ -51,7 +64,7 @@
 - **More on the walk page**: a walk score out of 100 (length, how brisk, kept moving), time per kilometre, moving time, pace while moving, step length, speed through the walk, heart rate with zones, and your step rhythm
 - **Your details**: Settings → Your details holds your birth year, weight and sex for calories and heart-rate zones. They stay on the phone
 - **Zoom the route**: pinch or double-tap the route to zoom in; with streets on it loads a sharper map as you zoom
-- Walks you record from now on keep the time of each GPS point, which the splits, speed and score need. Tonight’s walk was saved before this, so it only shows distance and time
+- Walks you record from now on keep the time of each GPS point, which the splits, speed and score need. Walks saved before this only show distance and time
 
 ## 0.20.0
 - **Tap a walk to see it**: the route big, with distance, time, average pace, steps, calories and heart rate (with a heart-rate line through the walk) when the watch recorded it too
@@ -61,7 +74,7 @@
 - **Walks count toward your weekly exercise**: walks and workouts on the watch now count toward the weekly minutes (a walk recorded twice counts once)
 
 ## 0.19.2
-- **Watch workouts are read now**: your walk on 19 Dec did come through from the watch, but in a layout WristLink couldn’t read yet, so it was skipped. From your next walk on, steps, time, calories, distance and heart rate show under Exercise → Done recently. The route from the phone’s GPS was saved as before, under Outdoor walks
+- **Watch workouts are read now**: walks did come through from the watch, but in a layout WristLink couldn’t read yet, so they were skipped. From your next walk on, steps, time, calories, distance and heart rate show under Exercise → Done recently. The route from the phone’s GPS was saved as before, under Outdoor walks
 - **GPS stays connected on the watch**: about a minute into a walk the watch said GPS was lost. When the phone found its GPS position, WristLink sent the watch 0 m, so the distance went backwards. The phone’s distance now carries on from where the watch was, and never goes down
 
 ## 0.19.1

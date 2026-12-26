@@ -333,6 +333,9 @@ object Updater {
         }
     }
 
+    /** Android's confirmation screen can disappear without an answer; this gets the button back. */
+    fun installAgain() { if (state.value == State.Installing) state.value = lastRelease?.let { State.Available(it) } ?: State.Idle }
+
     internal fun onResult(ctx: Context, intent: Intent) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         when (status) {

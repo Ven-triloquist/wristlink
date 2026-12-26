@@ -238,7 +238,8 @@ private fun samples(ctx: Context, db: HealthDb, metric: Metric, period: Period, 
             )
             restingEstimate(prev.map { it.value })?.let { before ->
                 val d = rest - before
-                if (abs(d) >= 2) insights += Insight(
+                // A few beats up is normal from day to day; from 4 on it's worth a look (as Coach.why does).
+                if (d <= -2 || d >= 4) insights += Insight(
                     if (d < 0) g(R.string.ins_hr_rest_down, -d) else g(R.string.ins_hr_rest_up, d),
                     if (d < 0) Tone.GOOD else Tone.WARN,
                 )
@@ -283,8 +284,8 @@ private fun samples(ctx: Context, db: HealthDb, metric: Metric, period: Period, 
             if (base.size >= 5 && avg != null) {
                 val b = base.average().roundToInt()
                 insights += when {
-                    avg > b * 1.05 -> Insight(g(R.string.ins_hrv_above, b), Tone.GOOD)
-                    avg < b * 0.95 -> Insight(g(R.string.ins_hrv_below, b), Tone.WARN)
+                    avg > b * Coach.HRV_HIGH -> Insight(g(R.string.ins_hrv_above, b), Tone.GOOD)
+                    avg < b * Coach.HRV_LOW -> Insight(g(R.string.ins_hrv_below, b), Tone.WARN)
                     else -> Insight(g(R.string.ins_hrv_usual, b), Tone.INFO)
                 }
             }

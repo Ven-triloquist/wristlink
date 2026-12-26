@@ -12,9 +12,16 @@ as an alternative to the official VeryFit app.
 - test tools: send known commands or raw hex
 - music control from the watch (play/pause, next, previous, volume) with title and artist on the watch
 - find phone from the watch
-- health data synced from the watch and stored on the phone: steps, distance, calories, heart rate, sleep stages, SpO2, stress, HRV, breathing rate
+- health data synced from the watch and stored on the phone: steps, distance, calories, heart rate, SpO2, stress, HRV, breathing rate, noise,
+  with advice, an energy level and cardio fitness worked out in the app, and a backup file you keep yourself
+- workouts: guided ones in the app, and walks, runs and rides with the phone's GPS
+- weather, alarms, do-not-disturb, camera remote and quick replies
 
-Not yet: weather, alarms, do-not-disturb, camera, quick replies.
+## Privacy
+Your data stays on the phone: no account, no ads, no tracking. WristLink only goes online for:
+- updates: GitHub, to see whether there is a new version
+- weather, only if you switch it on: your approximate location goes to Open-Meteo
+- streets under a route, only if you switch it on: OpenStreetMap then knows the area of the map
 
 Not affiliated with Fitpolo, IDO or VeryFit.
 

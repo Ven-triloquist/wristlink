@@ -24,7 +24,7 @@
       "impact": "high",
       "category": "colour",
       "summary": "White text on light gradient ends fails contrast (stress 1.6:1, breathing/noise 1.7, quick 1.8, stretch 1.9, hrv 2.0, activity/spo2 2.1)",
-      "status": "fixed in 0.17.4; brightened in 0.17.5 to 3:1 minimum on Ven’s request (small text on the light end is below 4.5:1)"
+      "status": "fixed in 0.17.4; brightened in 0.17.5 to 3:1 minimum (small text on the light end is below 4.5:1)"
     },
     {
       "id": "FINDING-002",

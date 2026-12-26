@@ -100,7 +100,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /**
- * One thing Ven did: a workout or breathing session in the app, a workout the watch recorded,
+ * One thing you did: a workout or breathing session in the app, a workout the watch recorded,
  * a walk the phone's GPS recorded, or a watch workout and its GPS route together (same walk).
  */
 class Activity(
@@ -112,6 +112,20 @@ class Activity(
     val distanceM get() = route?.distance ?: workout?.distanceM ?: 0
     /** Only walks and watch workouts have more to show than the list row. */
     val hasDetail get() = route != null || workout != null
+}
+
+/**
+ * A guided workout in the app that the watch recorded as well is one workout: the watch's readings count, and it
+ * keeps the app's name when that covers at least half of it.
+ */
+internal fun mergeSessions(recorded: List<Activity>, sessions: List<Activity>): List<Activity> {
+    fun shared(a: Activity, b: Activity) = minOf(a.end, b.end) - maxOf(a.start, b.start)
+    fun same(r: Activity, s: Activity) = r.workout != null && !s.breathing &&
+        shared(r, s) > 0 && shared(r, s) * 2 >= minOf(r.end - r.start, s.end - s.start)
+    return recorded.map { r ->
+        val s = sessions.firstOrNull { same(r, it) && shared(r, it) * 2 >= r.end - r.start }
+        if (s == null) r else Activity(r.start, r.end, s.title, false, r.route, r.workout)
+    } + sessions.filter { s -> recorded.none { same(it, s) } }
 }
 
 /** Everything done, newest first. A GPS route and a watch workout that overlap are one walk. */
@@ -138,7 +152,7 @@ fun loadActivities(ctx: Context): List<Activity> {
         } ?: s.ref
         Activity(s.time, s.time + s.seconds, name, s.kind == "breathing", null, null)
     }
-    return (walks + watchOnly + phone).sortedByDescending { it.start }
+    return mergeSessions(walks + watchOnly, phone).sortedByDescending { it.start }
 }
 
 private fun km(m: Int) = "%.2f km".format(m / 1000.0)
@@ -308,7 +322,7 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
             val p = Cardio.profile(ctx)
             val r = f?.let { WalkAnalysis.analyse(it.route, it.workout, it.start, it.end, p) }
             val lines = if (f != null && r != null) {
-                val prev = all.filter { it.start < f.start && it.route != null && it.distanceM >= 300 }.maxByOrNull { it.start }
+                val prev = all.filter { it.start < f.start && it.title == f.title && it.route != null && it.distanceM >= 300 }.maxByOrNull { it.start }
                 val week = java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR
                 val wk = zoned(f.start).let { it.get(week) to it.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR) }
                 val weekMin = all.filter { !it.breathing && zoned(it.start).let { z -> z.get(week) to z.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR) } == wk }
@@ -441,7 +455,7 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
           }
 
           if (part == Part.PACE) {
-            MeaningCard(R.string.pace_means)
+            MeaningCard(if (r.kind == WalkAnalysis.Kind.WALK) R.string.pace_means else R.string.pace_means_plain)
             Tiles()
             if (r.splits.isNotEmpty()) SplitsCard(r.splits)
 
@@ -461,7 +475,7 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
                 Tiles()
                 ChartCard(stringResource(R.string.hr_chart_title),
                     stringResource(R.string.hr_chart_detail, r.minHr ?: 0, r.avgHr, r.maxHr ?: 0),
-                    hr, MetricColors.heart, r.hrMax?.let { it * 0.64f })
+                    hr, MetricColors.heart, r.moderateAt?.toFloat())
                 r.zones?.let { ZonesCard(it, r.hrMax ?: 0, r.hr.filter { v -> v in 30..230 }) }
           }
         }
@@ -479,10 +493,9 @@ private fun insights(ctx: Context, r: WalkAnalysis.Result, prev: Pair<Activity, 
     r.briskShare?.let { b ->
         out += ctx.getString(when { b >= 0.6 -> R.string.in_brisk_most; b >= 0.25 -> R.string.in_brisk_part; else -> R.string.in_brisk_low }, pct(b))
     }
-    val hrMax = r.hrMax
+    val from = r.moderateAt
     val mod = r.hrModerateShare
-    if (r.avgHr != null && hrMax != null && mod != null) {
-        val from = WalkAnalysis.moderateFrom(hrMax)
+    if (r.avgHr != null && from != null && mod != null) {
         out += when {
             mod >= 0.5 -> ctx.getString(R.string.in_hr_much, from)
             mod >= 0.1 -> ctx.getString(R.string.in_hr_some, pct(mod), from)
@@ -492,7 +505,7 @@ private fun insights(ctx: Context, r: WalkAnalysis.Result, prev: Pair<Activity, 
     if (r.distanceM >= 300) {
         val v = r.kmh
         val stops = if (r.movingSeconds == null) ctx.getString(R.string.in_with_stops) else ""
-        out += ctx.getString(when { v >= 5.0 -> R.string.in_speed_fast; v >= 4.0 -> R.string.in_speed_mid; else -> R.string.in_speed_slow },
+        out += ctx.getString(when { r.kind != WalkAnalysis.Kind.WALK -> R.string.in_speed_plain; v >= 5.0 -> R.string.in_speed_fast; v >= 4.0 -> R.string.in_speed_mid; else -> R.string.in_speed_slow },
             "%.1f".format(v), stops)
     }
     if (prev != null && r.distanceM >= 300) {
@@ -514,7 +527,7 @@ private fun insights(ctx: Context, r: WalkAnalysis.Result, prev: Pair<Activity, 
         out += ctx.getString(R.string.in_load, l.roundToInt(), ctx.resources.getStringArray(R.array.load_levels)[Cardio.loadLevel(l)])
     }
     out += r.fitness?.let { ctx.getString(R.string.in_fitness, it.roundToInt()) }
-        ?: if (r.hr.any { it in 30..230 } && r.distanceM >= 300) ctx.getString(R.string.in_fitness_none) else null
+        ?: if (r.kind == WalkAnalysis.Kind.WALK && r.hr.any { it in 30..230 } && r.distanceM >= 300) ctx.getString(R.string.in_fitness_none) else null
     out += ctx.getString(if (weekMin >= 150) R.string.in_week_done else R.string.in_week_goal, weekMin)
     return out.filterNotNull()
 }
@@ -536,15 +549,16 @@ private fun InsightCard(lines: List<String>, next: String?) {
 
 /** The one change that would help most next time; null when nothing measured how hard it was. */
 private fun nextTime(ctx: Context, r: WalkAnalysis.Result): String? {
-    val hrMax = r.hrMax
     val moderate = r.hrModerateShare
+    val from = r.moderateAt
+    val hard = r.hardAt
     if (moderate == null && r.briskShare == null) return null
     return when {
         (r.cardioLoad?.let { Cardio.loadLevel(it) } ?: 0) >= 2 -> ctx.getString(R.string.in_next_rest)
-        hrMax != null && moderate != null && moderate < 0.5 -> ctx.getString(R.string.in_next_harder, WalkAnalysis.moderateFrom(hrMax))
+        from != null && moderate != null && moderate < 0.5 -> ctx.getString(R.string.in_next_harder, from)
         moderate == null && (r.briskShare ?: 1.0) < 0.6 -> ctx.getString(R.string.in_next_brisk)
         r.seconds < 30 * 60 -> ctx.getString(R.string.in_next_longer, r.seconds / 60 + 5)
-        hrMax != null && r.vigorousMin < 5 -> ctx.getString(R.string.in_next_fast, (hrMax * 0.77).roundToInt())
+        hard != null && r.vigorousMin < 5 -> ctx.getString(R.string.in_next_fast, hard)
         else -> ctx.getString(R.string.in_next_keep)
     }
 }

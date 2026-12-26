@@ -12,14 +12,19 @@ class EnergyTest {
         (if (i < 28) night else day)?.let { HealthParser.Sample(HealthParser.HEART_RATE, i * 900L, it) }
     }
 
-    private fun run(hr: List<HealthParser.Sample>, stress: List<HealthParser.Sample> = emptyList()) =
-        Energy.simulate(hr, stress, rest = 60, hrMax = 180) { (it / hour % 24).toInt() }
+    private fun run(hr: List<HealthParser.Sample>, stress: List<HealthParser.Sample> = emptyList(), rest: Int = 60) =
+        Energy.simulate(hr, stress, rest = rest, hrMax = 180) { (it / hour % 24).toInt() }
 
     @Test fun sleepChargesAndTheDayDrains() {
         val e = run(hr(62, 80))
         val morning = e.first { it.time == 27 * 900L }.value
         assertTrue("morning $morning", morning > 85)
         assertTrue("evening ${e.last().value}", e.last().value in 5 until morning - 30)
+    }
+
+    @Test fun anOrdinaryDayEndsAboveTheLowEnergyAlert() {
+        assertTrue("${run(hr(62, 80)).last().value}", run(hr(62, 80)).last().value in 38..50)
+        assertTrue("${run(hr(55, 80), rest = 52).last().value}", run(hr(55, 80), rest = 52).last().value in 31..45)
     }
 
     @Test fun effortAndStressDrainFaster() {

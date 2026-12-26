@@ -56,7 +56,7 @@ object Energy {
                 bpm == null -> 0.0
                 else -> {
                     val effort = ((bpm - rest) / (hrMax - rest).coerceAtLeast(1)).coerceIn(0.0, 1.0)
-                    -(0.5 + 10 * effort.pow(1.5) + 0.03 * ((tense[slot] ?: 0.0) - usual).coerceAtLeast(0.0))
+                    -(0.5 + 4 * effort.pow(1.5) + 0.03 * ((tense[slot] ?: 0.0) - usual).coerceAtLeast(0.0))
                 }
             }
             level = level.coerceIn(MIN, 100.0)

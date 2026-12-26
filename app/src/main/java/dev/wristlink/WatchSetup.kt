@@ -23,9 +23,10 @@ object WatchSetup {
 
     // ---- values (with defaults) ----
     fun heightCm(c: Context) = Prefs.wInt(c, "height", 175)
-    fun weightKg10(c: Context) = Prefs.wInt(c, "weight10", 750)
-    fun female(c: Context) = Prefs.wBool(c, "female", false)
-    fun birthYear(c: Context) = Prefs.wInt(c, "birthYear", 1990)
+    // Not set for the watch yet: start from what you filled in under Your details.
+    fun weightKg10(c: Context) = Prefs.wInt(c, "weight10", Prefs.weight10(c).takeIf { it > 0 } ?: 750)
+    fun female(c: Context) = Prefs.wBool(c, "female", Prefs.sex(c) == "f")
+    fun birthYear(c: Context) = Prefs.wInt(c, "birthYear", Prefs.birthYear(c).takeIf { it > 0 } ?: 1990)
     fun birthMonth(c: Context) = Prefs.wInt(c, "birthMonth", 1)
     fun birthDay(c: Context) = Prefs.wInt(c, "birthDay", 1)
 

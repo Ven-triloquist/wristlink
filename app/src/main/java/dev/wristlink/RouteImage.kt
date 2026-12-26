@@ -22,7 +22,7 @@ import kotlin.math.tan
 
 /**
  * Draws a walk's route as a picture, optionally on OpenStreetMap tiles (street names), and shares
- * it. Tiles are only fetched when Ven switched "Show streets" on; they're kept in the cache so a
+ * it. Tiles are only fetched when you switched "Show streets" on; they're kept in the cache so a
  * walk opened again doesn't fetch them twice. Without the map nothing leaves the phone.
  */
 object RouteImage {

@@ -4,10 +4,12 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
@@ -17,6 +19,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import dev.wristlink.health.HealthSync
 import java.time.LocalTime
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 /**
@@ -148,8 +152,39 @@ object WatchLink {
         set(v) { field = v; if (!v) main.removeCallbacks(retry) }
 
     fun init(ctx: Context) {
-        if (!::app.isInitialized) app = ctx.applicationContext
+        if (::app.isInitialized) return
+        app = ctx.applicationContext
+        // Exported because Bluetooth's broadcast doesn't come from the system's own user id; only Android can send these.
+        app.registerReceiver(phoneEvents, IntentFilter().apply {
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+        }, Context.RECEIVER_EXPORTED)
     }
+
+    /**
+     * Bluetooth going off doesn't always end a pending connection with a callback, so the old one is closed here
+     * and a new one made once Bluetooth is back. The watch has no time zone of its own: it gets the new time.
+     */
+    private val phoneEvents = object : BroadcastReceiver() {
+        override fun onReceive(ctx: Context, intent: Intent) {
+            if (intent.action != BluetoothAdapter.ACTION_STATE_CHANGED) { sendClock(); return }
+            when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
+                BluetoothAdapter.STATE_OFF -> conn?.let { log("Bluetooth was switched off"); it.close() }
+                BluetoothAdapter.STATE_ON -> if (keepConnected) { retryMs = RETRY_MIN; ensureConnected() }
+            }
+        }
+    }
+
+    private var clockOffset: ZoneOffset? = null
+    private fun sendClock() {
+        if (state != State.CONNECTED) return
+        clockOffset = ZonedDateTime.now().offset
+        conn?.send(Ido.setTime(), "set time")
+    }
+
+    /** Before a sync: summer time started or ended since the watch last got the time (Android doesn't announce that). */
+    fun checkClock() { if (clockOffset != ZonedDateTime.now().offset) sendClock() }
 
     // ---- observers / log ----
 
@@ -228,7 +263,7 @@ object WatchLink {
         updateState(State.CONNECTED)
         retryMs = RETRY_MIN
         reconnecting = false
-        conn?.send(Ido.setTime(), "set time")
+        sendClock()
         sendStatus()
         conn?.sendV3(IdoV3.CMD_ICON_LIST, IdoV3.ICON_LIST_REQUEST, "icon list")
         readWatchSettings()
@@ -236,6 +271,8 @@ object WatchLink {
         Reminders.pushMoveReminder(app)
         WatchSetup.pushAll(app)
         readLive()
+        // A workout was running when the link dropped: if it still is, the watch says so within 16 s.
+        if (workoutSince != null) expectProgress(60_000)
         main.removeCallbacks(poll)
         main.postDelayed(poll, POLL_MS)
         main.removeCallbacks(healthTimer)
@@ -364,6 +401,25 @@ object WatchLink {
     /** When the watch last started a workout (elapsedRealtime), null when none is running. */
     private var workoutSince: Long? = null
     private var lastGpsAsk = ""
+    private var workoutBegun = ""
+    private var heardAt = 0L
+
+    /** The "ended" message can get lost when the link drops; without it the GPS would go on for hours. */
+    private const val SILENCE_MS = 10 * 60_000L
+    private val workoutSilent = Runnable {
+        if (workoutSince == null || WorkoutGps.isPaused) return@Runnable
+        log("Watch: nothing heard about the workout any more, ending it on the phone")
+        endWorkout()
+    }
+    private fun expectProgress(ms: Long) {
+        main.removeCallbacks(workoutSilent)
+        main.postDelayed(workoutSilent, ms)
+    }
+    private fun endWorkout() {
+        main.removeCallbacks(workoutSilent)
+        workoutSince = null
+        WorkoutGps.stop(app)
+    }
 
     /**
      * The watch started a workout. Always answer "OK" (as IDO's own apps do), so it starts at once.
@@ -371,13 +427,20 @@ object WatchLink {
      */
     private fun onWorkoutStart(w: Ido.WorkoutStart) {
         conn?.send(Ido.workoutStartReply(w.operate), "workout start OK")
+        val key = "%d %d %d %d".format(w.day, w.hour, w.minute, w.operate)
+        val now = SystemClock.elapsedRealtime()
+        // A new workout while the last one never ended: don't add it to that route.
+        val begun = "%d %d %d".format(w.day, w.hour, w.minute)
+        if (workoutSince != null && begun != workoutBegun && now - heardAt > 60_000) endWorkout()
+        workoutBegun = begun
+        heardAt = now
+        expectProgress(SILENCE_MS)
         if (workoutSince == null) {
-            workoutSince = SystemClock.elapsedRealtime()
+            workoutSince = now
             sentM = 0
             phoneBase = null
             log("Watch: workout started (type %d, operate %d)".format(w.sport, w.operate))
         }
-        val key = "%d %d %d %d".format(w.day, w.hour, w.minute, w.operate)
         if (w.operate == 1 && key != lastGpsAsk) {
             lastGpsAsk = key
             WorkoutGps.start(app)
@@ -393,9 +456,11 @@ object WatchLink {
      * Every 16 s during a workout: answer with the phone's GPS distance, or the watch's own until the
      * phone has a fix. The phone's distance continues from what was sent before the fix: dropping
      * back to 0 m (the phone starts counting at its first fix, 40-60 s in) made the watch show
-     * "GPS lost" (Ven, 19 Dec 2026).
+     * "GPS lost".
      */
     private fun onWorkoutProgress(v: ByteArray) {
+        heardAt = SystemClock.elapsedRealtime()
+        expectProgress(SILENCE_MS)
         val watchM = Ido.workoutProgressDistance(v)
         val phoneM = WorkoutGps.distanceIfRecording()
         val m = if (phoneM == null) watchM else {
@@ -412,8 +477,7 @@ object WatchLink {
     private fun onWorkoutEnd() {
         conn?.send(Ido.workoutOk(0x13), "workout end OK")
         log("Watch: workout ended")
-        workoutSince = null
-        WorkoutGps.stop(app)
+        endWorkout()
     }
 
     private fun onValue(v: ByteArray) {
@@ -468,6 +532,7 @@ object WatchLink {
             }
             Ido.isWorkoutResume(v) -> {
                 conn?.send(Ido.workoutOk(0x15), "workout resume OK"); log("Watch: workout resumed"); WorkoutGps.resume()
+                if (workoutSince != null) expectProgress(SILENCE_MS)
             }
             v[0] == 0x10.toByte() && PhoneWorkout.onWatch(v) -> Unit
             Ido.isWorkoutMessage(v) -> log("Watch: workout message (not handled yet)")
@@ -699,7 +764,7 @@ object WatchLink {
         log("Incoming call → watch call screen")
         main.post {
             Ido.callChunks(number, name).forEachIndexed { i, c ->
-                main.postDelayed({ conn?.send(c, "incoming call ${i + 1}") }, i * 150L)
+                main.postDelayed({ conn?.send(c, "incoming call ${i + 1}", secret = true) }, i * 150L)
             }
         }
         return true

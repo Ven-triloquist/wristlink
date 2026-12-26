@@ -1,22 +1,19 @@
 package dev.wristlink
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Bundle
 import android.service.notification.StatusBarNotification
-import android.telecom.TelecomManager
 
 /**
  * Calls on the watch the standard way: the watch's own call screen (05 01), answer / reject from
  * the watch (07 01 0c / 0d), and "stop ringing" (05 02 01) once the call is picked up or ends on the
  * phone. Answer and reject use the dialer notification's own buttons, so no phone permission is
- * needed; when a dialer doesn't offer them, Android's call API is used if WristLink may.
+ * needed. A dialer without those buttons can't be answered from the watch.
  */
 @SuppressLint("StaticFieldLeak")
 object Calls {
@@ -56,24 +53,12 @@ object Calls {
     }
 
     /** The wearer tapped answer or reject on the watch. */
-    @SuppressLint("MissingPermission")
     fun onWatchButton(ctx: Context, answerIt: Boolean) {
         val pi = if (answerIt) answer else decline
         val done = try { pi?.send(); pi != null } catch (e: Exception) { false }
         if (!done) {
-            val tm = ctx.getSystemService(TelecomManager::class.java)
-            if (ctx.checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED && tm != null) {
-                try {
-                    @Suppress("DEPRECATION")
-                    if (answerIt) tm.acceptRingingCall() else tm.endCall()
-                } catch (e: Exception) {
-                    WatchLink.log("Call: Android refused (${e.javaClass.simpleName})"); return
-                }
-            } else {
-                WatchLink.log("Call: the dialer has no ${if (answerIt) "answer" else "reject"} button WristLink can use " +
-                    "(allow “Phone calls” for WristLink in Android settings)")
-                return
-            }
+            WatchLink.log("Call: the dialer has no ${if (answerIt) "answer" else "reject"} button WristLink can use")
+            return
         }
         WatchLink.log(if (answerIt) "Watch: call answered" else "Watch: call rejected")
         stopRinging(if (answerIt) "answered from the watch" else "rejected from the watch")

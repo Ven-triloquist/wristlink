@@ -29,7 +29,7 @@ object HealthSync {
     private val NO_OFFSET = setOf(0x04, 0x06, 0x07, 0x0D)
     /**
      * Workouts (04) and sleep (07) never came back when asked with flag 0 and left out of the
-     * 0x0005 list, though the watch did record walks (Ven, 16 Dec). Now they are listed in 0x0005
+     * 0x0005 list, though the watch did record walks. Now they are listed in 0x0005
      * (offset 0) and asked with flag 1 like the other types; if that gives nothing, once more with
      * flag 0. The log says which way returned records.
      */
@@ -90,6 +90,7 @@ object HealthSync {
         pastDaysTotal = 0
         queue.clear(); queue.addAll(ORDER)
         WatchLink.log("Health sync started")
+        WatchLink.checkClock()
         // 32 slots of (type, offset u32); unused slots stay zero.
         val summary = ByteArray(160)
         SUMMARY.forEachIndexed { i, t ->
@@ -168,12 +169,15 @@ object HealthSync {
         if (current == WatchWorkouts.TYPE) return onWorkout(p)
         val r = HealthParser.parse(p)
         if (r != null && r.type == current) {
-            // Remember how far today's records go, so the next sync only gets new ones.
-            if (!history && current !in NO_OFFSET && r.day == LocalDate.now()) {
-                val newOffset = if (current == HealthParser.STEPS) r.count else requestedOffset + r.count
-                prefs().edit().putInt("off_$current", newOffset).putLong("day_$current", r.day.toEpochDay()).apply()
+            // Remember how far today's records go (once they are stored), so the next sync only gets new ones.
+            val type = current
+            val newOffset = if (!history && type !in NO_OFFSET && r.day == LocalDate.now())
+                (if (type == HealthParser.STEPS) r.count else requestedOffset + r.count) else null
+            storeThenAck {
+                HealthDb.get(app).store(r).also {
+                    if (newOffset != null) prefs().edit().putInt("off_$type", newOffset).putLong("day_$type", r.day!!.toEpochDay()).apply()
+                }
             }
-            storeThenAck { HealthDb.get(app).store(r) }
         } else ack()
     }
 
@@ -198,8 +202,9 @@ object HealthSync {
         val t = current
         armTimeout()
         io.execute {
-            val rows = store()
-            main.post { stored += rows; if (running && current == t) ack() }
+            // Not stored (phone full): no "done", so the watch keeps its copy for the next sync.
+            val rows = try { store() } catch (e: Exception) { WatchLink.log("Health sync: couldn't store type %02x: ${e.message}".format(t)); null }
+            main.post { stored += rows ?: 0; if (running && current == t) { if (rows != null) ack() else next() } }
         }
     }
 

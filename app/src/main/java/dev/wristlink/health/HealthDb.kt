@@ -8,13 +8,15 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** Local store for synced health data. Everything stays on the phone. */
-class HealthDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "health.db", null, 5) {
+class HealthDb private constructor(ctx: Context, name: String = "health.db") : SQLiteOpenHelper(ctx, name, null, 5) {
 
     companion object {
         @Volatile private var instance: HealthDb? = null
         fun get(ctx: Context) = instance ?: synchronized(this) {
             instance ?: HealthDb(ctx.applicationContext).also { instance = it }
         }
+        /** A backup copied next to the real one; opening it brings an older backup up to date. */
+        fun openCopy(ctx: Context, name: String) = HealthDb(ctx.applicationContext, name)
     }
 
     override fun onCreate(db: SQLiteDatabase) {

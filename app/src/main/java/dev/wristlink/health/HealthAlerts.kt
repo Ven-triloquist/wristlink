@@ -7,6 +7,8 @@ import dev.wristlink.PhoneNotify
 import dev.wristlink.Prefs
 import dev.wristlink.R
 import dev.wristlink.WatchLink
+import dev.wristlink.ui.Coach
+import dev.wristlink.ui.loadActivities
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -17,8 +19,8 @@ import java.time.format.DateTimeFormatter
  * Readings only arrive at a sync, so alerts can be up to one sync interval late.
  * Each kind waits [Kind.pauseH] hours before it alerts again. Not a medical device.
  *
- * STRESS_HIGH has no fixed limit: what counts as high differs per person, and a limit of 80 may never be
- * reached. It compares with your own last 14 days instead, see [stressLimit].
+ * STRESS_HIGH compares with your own last 14 days, see [stressLimit], and needs two high readings in a row:
+ * one in twenty readings is above that limit by definition.
  */
 object HealthAlerts {
     enum class Kind(
@@ -28,7 +30,7 @@ object HealthAlerts {
         HR_HIGH("hr_high", 120, HealthParser.HEART_RATE, 10),
         HR_LOW("hr_low", 45, HealthParser.HEART_RATE, 11),
         SPO2_LOW("spo2_low", 90, HealthParser.SPO2, 12),
-        STRESS_HIGH("stress_calm", 60, HealthParser.STRESS, 13, defaultOn = true, pauseH = 2, route = "breathe/sigh"),
+        STRESS_HIGH("stress_calm", 60, HealthParser.STRESS, 13, defaultOn = true, pauseH = 4, route = "breathe/sigh"),
         ENERGY_LOW("energy_low", 30, HealthParser.ENERGY, 14, defaultOn = true, pauseH = 12, route = "metric/ENERGY"),
     }
 
@@ -44,6 +46,9 @@ object HealthAlerts {
         val now = System.currentTimeMillis() / 1000
         val db = HealthDb.get(ctx)
         val p = prefs(ctx)
+        val sessions = loadActivities(ctx).filter { !it.breathing }.map { it.start..it.end }
+        val steps = db.stepsBetween(now - MAX_AGE_S - 3600, now + 1)
+        val still = { t: Long -> Coach.around(t, sessions, steps) == Coach.Around.STILL }
         val main = Handler(Looper.getMainLooper())
         var sent = 0
         for (kind in Kind.entries) {
@@ -55,10 +60,10 @@ object HealthAlerts {
             p.edit().putLong("checked_${kind.key}", fresh.maxOf { it.time }).apply()
 
             val hits = when (kind) {
-                Kind.HR_HIGH -> fresh.filter { it.value > limit && resting(db, it.time) }
+                Kind.HR_HIGH -> fresh.filter { it.value > limit && still(it.time) }
                 Kind.HR_LOW -> fresh.filter { it.value < limit }
                 Kind.SPO2_LOW -> fresh.filter { it.value < limit }
-                Kind.STRESS_HIGH -> fresh.filter { it.value > limit && resting(db, it.time) }
+                Kind.STRESS_HIGH -> twiceHigh(samplesSince(db, kind.type, since - PAIR_S), limit, still).filter { it.time > since }
                 Kind.ENERGY_LOW -> fresh.takeLast(1).filter { it.value < limit }
             }
             if (hits.isEmpty()) continue
@@ -85,21 +90,26 @@ object HealthAlerts {
         }
     }
 
-    /** Higher than 95 of 100 readings of your last 14 days; 60 until there are enough to tell. */
+    /** Two readings further apart than this don't count as "in a row". */
+    private const val PAIR_S = 2400L
+
+    /** Readings above [limit] while [still], when the one before it was too. */
+    internal fun twiceHigh(s: List<HealthParser.Sample>, limit: Int, still: (Long) -> Boolean): List<HealthParser.Sample> =
+        s.zipWithNext().filter { (a, b) ->
+            a.value > limit && b.value > limit && b.time - a.time <= PAIR_S && still(a.time) && still(b.time)
+        }.map { it.second }
+
+    /**
+     * Higher than 95 of 100 readings of your last 14 days, but never below 60: under that the stress page
+     * calls it calm. 60 too until there are enough readings to tell.
+     */
     private fun stressLimit(db: HealthDb, now: Long): Int {
         val v = db.samplesBetween(HealthParser.STRESS, now - 14 * 86_400L, now).map { it.value }.sorted()
-        return if (v.size < 50) Kind.STRESS_HIGH.defaultLimit else v[v.size * 95 / 100].coerceIn(40, 80)
+        return if (v.size < 50) Kind.STRESS_HIGH.defaultLimit else v[v.size * 95 / 100].coerceIn(60, 80)
     }
 
     private fun samplesSince(db: HealthDb, type: Int, since: Long): List<HealthParser.Sample> {
         val today = LocalDate.now()
         return (db.samples(type, today.minusDays(1)) + db.samples(type, today)).filter { it.time > since }
-    }
-
-    /** "At rest" = fewer than 150 steps in the 15-minute slot of the reading. */
-    private fun resting(db: HealthDb, time: Long): Boolean {
-        val day = Instant.ofEpochSecond(time).atZone(ZoneId.systemDefault()).toLocalDate()
-        val slot = db.steps(day).lastOrNull { it.time <= time && time < it.time + 15 * 60 } ?: return true
-        return slot.steps < 150
     }
 }

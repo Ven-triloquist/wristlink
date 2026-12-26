@@ -83,9 +83,8 @@ fun MetricScreen(metric: Metric, refresh: Int, onBack: () -> Unit, onOpen: (Stri
     var todo by remember { mutableStateOf<Insight?>(null) }
     var why by remember { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(metric, refresh) { todo = withContext(Dispatchers.IO) { Coach.forMetric(ctx, metric) } }
+    LaunchedEffect(metric, period, end) { selected = null; why = emptyList() }
     LaunchedEffect(metric, period, end, refresh) {
-        selected = null
-        why = emptyList()
         data = withContext(Dispatchers.IO) { loadMetric(ctx, metric, period, end) }
         why = withContext(Dispatchers.IO) { Coach.why(ctx, metric, period, end) }
     }

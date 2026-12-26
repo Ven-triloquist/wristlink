@@ -10,6 +10,7 @@ import android.location.LocationManager
 import android.os.Handler
 import android.os.Looper
 import dev.wristlink.health.HealthDb
+import dev.wristlink.health.HealthSync
 import java.util.concurrent.Executors
 
 /**
@@ -25,6 +26,8 @@ object WorkoutGps {
 
     private var recording = false
     private var paused = false
+    val isPaused get() = recording && paused
+    private var savedAt = 0L
     private var startedAt = 0L
     private var startedElapsedNs = 0L
     private var distanceM = 0.0
@@ -70,6 +73,7 @@ object WorkoutGps {
         last = null
         points.setLength(0)
         pointCount = 0
+        savedAt = android.os.SystemClock.elapsedRealtime()
         try {
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2_000L, 0f, listener, Looper.getMainLooper())
             WatchLink.log("Phone GPS: recording the route")
@@ -105,6 +109,22 @@ object WorkoutGps {
         val t = ((loc.elapsedRealtimeNanos - startedElapsedNs) / 1_000_000_000L).coerceAtLeast(0)
         points.append("%.5f,%.5f,%d".format(java.util.Locale.ROOT, loc.latitude, loc.longitude, t))
         pointCount++
+        // Now and then, so a crash or an update halfway doesn't lose the walk. Stopping overwrites it.
+        if (android.os.SystemClock.elapsedRealtime() - savedAt > SAVE_EVERY_MS && pointCount >= 2) save(null)
+    }
+
+    private const val SAVE_EVERY_MS = 2 * 60_000L
+
+    private fun save(done: String?) {
+        savedAt = android.os.SystemClock.elapsedRealtime()
+        val start = startedAt / 1000; val end = System.currentTimeMillis() / 1000
+        val meters = distanceM.toInt(); val route = points.toString()
+        io.execute {
+            try {
+                HealthDb.get(app).addRoute(start, end, meters, route)
+                if (done != null) main.post { WatchLink.log(done); HealthSync.onUpdated?.invoke() }
+            } catch (e: Exception) { WatchLink.log("Phone GPS: couldn’t save the route (${e.message})") }
+        }
     }
 
     /** The phone's distance so far, or null when not recording (or no fix yet). */
@@ -126,18 +146,10 @@ object WorkoutGps {
         recording = false
         main.removeCallbacks(safetyStop)
         try { app.getSystemService(LocationManager::class.java)?.removeUpdates(listener) } catch (e: Exception) { }
-        val start = startedAt
-        val end = System.currentTimeMillis()
-        val meters = distanceM.toInt()
-        val route = points.toString()
-        val count = pointCount
-        if (count < 2) {
+        if (pointCount < 2) {
             WatchLink.log("Phone GPS: stopped, too few points to save a route")
             return
         }
-        io.execute {
-            HealthDb.get(app).addRoute(start / 1000, end / 1000, meters, route)
-            main.post { WatchLink.log("Phone GPS: walk saved, %.2f km, %d points".format(meters / 1000.0, count)) }
-        }
+        save("Phone GPS: route saved, %.2f km, %d points".format(distanceM / 1000.0, pointCount))
     }
 }

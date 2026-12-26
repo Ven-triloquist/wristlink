@@ -120,7 +120,7 @@ val Ink = Color(0xFF1B1F2A)
 
 /**
  * Two- or three-stop gradients for the filled cards, with white text on top.
- * Brighter on Ven’s request (11 Dec 2026): every stop keeps at least 3:1 against white (the large-text minimum),
+ * Brighter since 0.17.5: every stop keeps at least 3:1 against white (the large-text minimum),
  * and the dark end reaches 4.5:1. Don’t add a stop lighter than 3:1.
  */
 object Gradients {

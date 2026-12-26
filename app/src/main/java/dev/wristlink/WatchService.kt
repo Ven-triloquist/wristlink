@@ -36,6 +36,12 @@ class WatchService : Service() {
         }
 
         fun start(ctx: Context) {
+            // Android refuses this service without the permission, and then stops the whole app for not starting it.
+            if (!Setup.hasBluetooth(ctx)) {
+                WatchLink.init(ctx)
+                WatchLink.log("Background link not started: Nearby devices isn't allowed for WristLink")
+                return
+            }
             try {
                 ctx.startForegroundService(Intent(ctx, WatchService::class.java))
             } catch (e: Exception) {
