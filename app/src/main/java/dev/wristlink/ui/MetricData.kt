@@ -53,7 +53,7 @@ class Bucket(
 
 enum class Tone { GOOD, INFO, WARN }
 
-class Insight(val text: String, val tone: Tone, val action: String? = null, val actionLabel: String? = null)
+class Insight(val text: String, val tone: Tone, val action: String? = null, val actionLabel: String? = null, val title: String? = null)
 
 class Stat(val label: String, val value: String)
 

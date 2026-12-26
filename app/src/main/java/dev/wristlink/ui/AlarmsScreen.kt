@@ -98,7 +98,7 @@ fun AlarmsScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(used, key = { it.id }) { a ->
-                    Card(Modifier.fillMaxWidth().clickable { editing = a }) {
+                    PlainCard(Modifier.fillMaxWidth().clickable { editing = a }) {
                         Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("%02d:%02d".format(a.hour, a.minute), fontSize = 40.sp, fontWeight = FontWeight.Light,

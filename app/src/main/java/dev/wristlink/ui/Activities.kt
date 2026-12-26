@@ -60,6 +60,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -215,7 +216,7 @@ fun ActivityRow(a: Activity, counted: Int?, onOpen: (String) -> Unit) {
 /** Rows in one card, with a line between them. */
 @Composable
 private fun ActivityList(items: List<Activity>, counted: Map<Long, Int>, onOpen: (String) -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 4.dp)) {
             items.forEachIndexed { i, a ->
                 if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -230,7 +231,7 @@ private fun ActivityList(items: List<Activity>, counted: Map<Long, Int>, onOpen:
 private fun DaysCard(days: List<Int>) {
     val today = java.time.LocalDate.now().dayOfWeek
     val top = days.max().coerceAtLeast(1)
-    Card(Modifier.fillMaxWidth()) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.days_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.days_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -390,10 +391,9 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
             }
         }
         val scroll = rememberScrollState()
-        LaunchedEffect(part) { scroll.scrollTo(0) }
         Column(Modifier.padding(pad)) {
         if (parts.size > 1) PrimaryTabRow(parts.indexOf(part).coerceAtLeast(0)) {
-            parts.forEach { Tab(part == it, { part = it }, text = { Text(stringResource(it.title), maxLines = 1) }) }
+            parts.forEach { Tab(part == it, { if (part != it) { part = it; scope.launch { scroll.scrollTo(0) } } }, text = { Text(stringResource(it.title), maxLines = 1) }) }
         }
         Column(Modifier.verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -402,8 +402,6 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
             Text(s.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)) + " · " +
                 s.format(DateTimeFormatter.ofPattern("HH:mm")) + "–" + e.format(DateTimeFormatter.ofPattern("HH:mm")),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-            if (summary.isNotEmpty()) InsightCard(summary, nextTime(ctx, r))
 
             if (act.route != null && act.route.points.size >= 2) {
                 Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.large)
@@ -426,6 +424,11 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
                 )
             }
 
+            if (act.route == null && act.workout?.sport in dev.wristlink.PhoneWorkout.OUTDOOR)
+                Text(stringResource(R.string.route_none), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            if (summary.isNotEmpty()) InsightCard(summary, nextTime(ctx, r))
+
             r.score?.let { ScoreCard(it) }
 
             Tiles()
@@ -434,7 +437,7 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
                 WalkAnalysis.Kcal.NEED_WEIGHT, WalkAnalysis.Kcal.NEED_DETAILS -> true
                 else -> r.hr.any { it in 30..230 } && r.hrMax == null
             }
-            if (missing) Card(Modifier.fillMaxWidth().clickable { onOpen("profile") }) {
+            if (missing) PlainCard(Modifier.fillMaxWidth().clickable { onOpen("profile") }) {
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     headlineContent = { Text(stringResource(R.string.details_needed)) },
@@ -490,6 +493,7 @@ fun ActivityScreen(start: Long, onBack: () -> Unit, onOpen: (String) -> Unit) {
 private fun insights(ctx: Context, r: WalkAnalysis.Result, prev: Pair<Activity, WalkAnalysis.Result>?, weekMin: Int): List<String> {
     val out = ArrayList<String?>()
     fun pct(d: Double) = (d * 100).roundToInt()
+    val goal = Prefs.exerciseGoal(ctx)
     r.briskShare?.let { b ->
         out += ctx.getString(when { b >= 0.6 -> R.string.in_brisk_most; b >= 0.25 -> R.string.in_brisk_part; else -> R.string.in_brisk_low }, pct(b))
     }
@@ -528,20 +532,24 @@ private fun insights(ctx: Context, r: WalkAnalysis.Result, prev: Pair<Activity, 
     }
     out += r.fitness?.let { ctx.getString(R.string.in_fitness, it.roundToInt()) }
         ?: if (r.kind == WalkAnalysis.Kind.WALK && r.hr.any { it in 30..230 } && r.distanceM >= 300) ctx.getString(R.string.in_fitness_none) else null
-    out += ctx.getString(if (weekMin >= 150) R.string.in_week_done else R.string.in_week_goal, weekMin)
+    out += ctx.getString(if (weekMin >= goal) R.string.in_week_done else R.string.in_week_goal, weekMin, goal)
     return out.filterNotNull()
 }
 
-/** "In short": the plain-language summary at the top of a walk. */
+/** What to do next time, then "In short": the first two findings, the rest one tap away. */
 @Composable
 private fun InsightCard(lines: List<String>, next: String?) {
-    Card(Modifier.fillMaxWidth()) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.in_title), style = MaterialTheme.typography.titleMedium)
-            lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            var open by rememberSaveable { mutableStateOf(false) }
             if (next != null) {
-                Text(stringResource(R.string.in_next_title), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.in_next_title), style = MaterialTheme.typography.titleMedium)
                 Text(next, style = MaterialTheme.typography.bodyMedium)
+            }
+            Text(stringResource(R.string.in_title), style = if (next != null) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium)
+            (if (open) lines else lines.take(2)).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            if (lines.size > 2) TextButton(onClick = { open = !open }, contentPadding = PaddingValues(0.dp)) {
+                Text(stringResource(if (open) R.string.in_less else R.string.in_more))
             }
         }
     }
@@ -599,7 +607,7 @@ private fun StatTile(label: String, value: String, modifier: Modifier) {
 /** What the numbers on this part of the page mean and how to use them. */
 @Composable
 private fun MeaningCard(text: Int) {
-    Card(Modifier.fillMaxWidth()) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.mean_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
@@ -610,7 +618,7 @@ private fun MeaningCard(text: Int) {
 /** The walk score: how long, how brisk and how steadily, each with its share of the 100. */
 @Composable
 private fun ScoreCard(s: WalkAnalysis.Score) {
-    Card(Modifier.fillMaxWidth()) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("${s.total}", style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"),
@@ -645,7 +653,7 @@ private fun ScorePart(label: String, got: Int, of: Int) {
 private fun SplitsCard(splits: List<WalkAnalysis.Split>) {
     val ctx = LocalContext.current
     val fastest = splits.filter { it.pace > 0 }.minOfOrNull { it.pace } ?: 1
-    Card(Modifier.fillMaxWidth()) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.splits_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.splits_detail), style = MaterialTheme.typography.bodySmall,
@@ -672,7 +680,7 @@ private fun ZonesCard(zones: List<Int>, hrMax: Int, hr: List<Int>) {
     val total = (hr.size * WalkAnalysis.SAMPLE_S).coerceAtLeast(1)
     val below = total - zones.sum()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Card(Modifier.fillMaxWidth()) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.zones_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.zones_means), style = MaterialTheme.typography.bodyMedium)
@@ -730,7 +738,7 @@ private fun ZonesCard(zones: List<Int>, hrMax: Int, hr: List<Int>) {
 @Composable
 private fun ChartCard(title: String, detail: String, values: List<Float>, color: Color, mark: Float?) {
     val outline = MaterialTheme.colorScheme.outline
-    Card(Modifier.fillMaxWidth()) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

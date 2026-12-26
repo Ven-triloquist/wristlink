@@ -66,6 +66,7 @@ object PhoneWorkout {
         override fun run() {
             val s = session ?: return
             if (status.phase == Phase.RUNNING) {
+                if (WorkoutGps.problem != null) WorkoutGps.start(app) // location may be switched on by now
                 val meters = WorkoutGps.distanceIfRecording() ?: 0
                 WatchLink.sendQuiet(Ido.appWorkoutProgress(s, seconds(), 0, meters / 10))
                 update()

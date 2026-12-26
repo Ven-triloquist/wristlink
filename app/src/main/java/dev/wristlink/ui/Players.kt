@@ -358,7 +358,9 @@ fun BreathingPlayer(b: Library.Breathing, onClose: () -> Unit) {
     var paused by rememberSaveable { mutableStateOf(false) }
     var finished by rememberSaveable { mutableStateOf(false) }
     var elapsed by rememberSaveable { mutableLongStateOf(0L) }
-    val startedAt = rememberSaveable { System.currentTimeMillis() / 1000 }
+    var confirmStop by remember { mutableStateOf(false) }
+    var startedAt by rememberSaveable { mutableLongStateOf(0L) }
+    fun save(seconds: Int) = HealthDb.get(ctx).addSession(startedAt, "breathing", b.id, seconds)
     val cycleMs = (b.cycleSeconds * 1000).toLong().coerceAtLeast(1000)
     val gradient = Gradients.breathe
 
@@ -389,8 +391,8 @@ fun BreathingPlayer(b: Library.Breathing, onClose: () -> Unit) {
     val target = endLevel(phase, level0)
     val scale = level0 + (target - level0) * eased
 
-    LaunchedEffect(started, paused, finished) {
-        if (!started || paused || finished) return@LaunchedEffect
+    LaunchedEffect(started, paused, finished, confirmStop) {
+        if (!started || paused || finished || confirmStop) return@LaunchedEffect
         var lastPhase = -1
         var last = withFrameMillis { it }
         while (true) {
@@ -409,7 +411,7 @@ fun BreathingPlayer(b: Library.Breathing, onClose: () -> Unit) {
             }
             if (elapsed >= minutes * 60_000L) {
                 finished = true
-                HealthDb.get(ctx).addSession(startedAt, "breathing", b.id, minutes * 60)
+                save(minutes * 60)
                 coach.beep(long = true)
                 coach.speak(ctx.getString(R.string.cue_breathing_done))
                 break
@@ -417,13 +419,24 @@ fun BreathingPlayer(b: Library.Breathing, onClose: () -> Unit) {
         }
     }
 
-    BackHandler { onClose() }
+    // Nothing to lose before the start or after the end.
+    fun leave() { if (started && !finished) confirmStop = true else onClose() }
+    BackHandler { leave() }
+    if (confirmStop) AlertDialog(
+        onDismissRequest = { confirmStop = false },
+        title = { Text(stringResource(R.string.stop_breathing)) },
+        text = { Text(stringResource(R.string.stop_breathing_detail)) },
+        confirmButton = {
+            TextButton(onClick = { if (elapsed >= 30_000) save((elapsed / 1000).toInt()); onClose() }) { Text(stringResource(R.string.stop)) }
+        },
+        dismissButton = { TextButton(onClick = { confirmStop = false }) { Text(stringResource(R.string.keep_going)) } },
+    )
 
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(gradient))) {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose) { Icon(Icons.Filled.Close, stringResource(R.string.close), tint = Color.White) }
+                IconButton(onClick = ::leave) { Icon(Icons.Filled.Close, stringResource(R.string.close), tint = Color.White) }
                 Text(b.name(ctx), style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.weight(1f), maxLines = 1)
                 CueToggles()
             }
@@ -469,7 +482,7 @@ fun BreathingPlayer(b: Library.Breathing, onClose: () -> Unit) {
                 }
                 Spacer(Modifier.weight(1f))
                 Button(
-                    onClick = { started = true },
+                    onClick = { startedAt = System.currentTimeMillis() / 1000; started = true },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = gradient.last()),
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                 ) { Text(stringResource(R.string.start), style = MaterialTheme.typography.titleMedium) }

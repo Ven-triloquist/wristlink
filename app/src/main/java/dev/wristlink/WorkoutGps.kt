@@ -2,6 +2,7 @@ package dev.wristlink
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
@@ -9,6 +10,9 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.wristlink.health.HealthDb
 import dev.wristlink.health.HealthSync
 import java.util.concurrent.Executors
@@ -27,6 +31,15 @@ object WorkoutGps {
     private var recording = false
     private var paused = false
     val isPaused get() = recording && paused
+
+    /** Metres recorded so far, for the pages; null while no route is being recorded. */
+    var recordedM by mutableStateOf<Int?>(null)
+        private set
+
+    /** Why the workout that runs now gets no route (a text); null when there is nothing wrong. */
+    var problem: Int? = null
+        private set
+
     private var savedAt = 0L
     private var startedAt = 0L
     private var startedElapsedNs = 0L
@@ -39,6 +52,7 @@ object WorkoutGps {
     private const val MAX_ACCURACY_M = 30f
     /** A new point is kept once you moved at least this far (metres). */
     private const val MIN_STEP_M = 5f
+    private const val MISSING_ID = 21
     /** Safety stop in case the watch's "workout ended" never arrives. */
     private const val MAX_DURATION_MS = 4 * 3_600_000L
 
@@ -55,16 +69,10 @@ object WorkoutGps {
     fun start(ctx: Context) {
         app = ctx.applicationContext
         if (recording) return
-        if (!hasPermission(app)) {
-            WatchLink.log("Phone GPS: no location permission, so the watch uses its own distance (Settings → Phone GPS for outdoor workouts)")
-            return
-        }
-        if (!hasBackgroundPermission(app)) WatchLink.log("Phone GPS: location isn't set to “Allow all the time”, recording may stop while WristLink is in the background")
+        if (!hasPermission(app)) return fail(R.string.route_no_permission, "no location permission")
+        if (problem == null && !hasBackgroundPermission(app)) WatchLink.log("Phone GPS: location isn't set to “Allow all the time”, recording may stop while WristLink is in the background")
         val lm = app.getSystemService(LocationManager::class.java) ?: return
-        if (!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            WatchLink.log("Phone GPS: location is switched off on the phone, so the watch uses its own distance")
-            return
-        }
+        if (!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) return fail(R.string.route_location_off, "location is switched off on the phone")
         recording = true
         paused = false
         startedAt = System.currentTimeMillis()
@@ -79,11 +87,27 @@ object WorkoutGps {
             WatchLink.log("Phone GPS: recording the route")
         } catch (e: Exception) {
             recording = false
-            WatchLink.log("Phone GPS: couldn’t start (${e.javaClass.simpleName}: ${e.message})")
-            return
+            return fail(R.string.route_failed, "couldn’t start (${e.javaClass.simpleName}: ${e.message})")
         }
+        if (problem != null) app.getSystemService(NotificationManager::class.java)?.cancel(MISSING_ID) // solved
+        problem = null
+        recordedM = 0
         main.removeCallbacks(safetyStop)
         main.postDelayed(safetyStop, MAX_DURATION_MS)
+    }
+
+    /** Says once per workout, on the phone and the watch, why there is no route. */
+    private fun fail(reason: Int, log: String) {
+        if (problem == reason) return
+        problem = reason
+        WatchLink.log("Phone GPS: $log, so the watch uses its own distance")
+        tellMissing(reason)
+    }
+
+    private fun tellMissing(reason: Int) {
+        val title = app.getString(R.string.route_missing_title); val text = app.getString(reason)
+        PhoneNotify.show(app, PhoneNotify.CHANNEL_WALKS, MISSING_ID, title, text)
+        if (!Prefs.isQuietNow(app)) WatchLink.forward(app.getString(R.string.app_name), title, text, Prefs.defaultIcon(app))
     }
 
     private val safetyStop = Runnable {
@@ -102,6 +126,7 @@ object WorkoutGps {
             val seconds = (loc.time - prev.time) / 1000.0
             if (seconds > 0 && step / seconds > 14) return
             distanceM += step
+            recordedM = distanceM.toInt()
         }
         last = loc
         if (points.isNotEmpty()) points.append(';')
@@ -122,7 +147,12 @@ object WorkoutGps {
         io.execute {
             try {
                 HealthDb.get(app).addRoute(start, end, meters, route)
-                if (done != null) main.post { WatchLink.log(done); HealthSync.onUpdated?.invoke() }
+                if (done != null) main.post {
+                    WatchLink.log(done)
+                    HealthSync.onUpdated?.invoke()
+                    PhoneNotify.show(app, PhoneNotify.CHANNEL_WALKS, 20, app.getString(R.string.route_saved_title),
+                        app.getString(R.string.route_saved_text, "%.2f".format(meters / 1000.0)), "activity/$start")
+                }
             } catch (e: Exception) { WatchLink.log("Phone GPS: couldn’t save the route (${e.message})") }
         }
     }
@@ -142,12 +172,17 @@ object WorkoutGps {
 
     fun stop(ctx: Context) {
         app = ctx.applicationContext
+        problem = null
         if (!recording) return
         recording = false
+        recordedM = null
         main.removeCallbacks(safetyStop)
         try { app.getSystemService(LocationManager::class.java)?.removeUpdates(listener) } catch (e: Exception) { }
         if (pointCount < 2) {
             WatchLink.log("Phone GPS: stopped, too few points to save a route")
+            // Not for a workout started by accident.
+            if (System.currentTimeMillis() - startedAt > 2 * 60_000L)
+                tellMissing(if (hasBackgroundPermission(app)) R.string.route_no_signal else R.string.route_not_always)
             return
         }
         save("Phone GPS: route saved, %.2f km, %d points".format(distanceM / 1000.0, pointCount))

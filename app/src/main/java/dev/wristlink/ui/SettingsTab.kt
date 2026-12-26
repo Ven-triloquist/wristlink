@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.wristlink.Advice
 import dev.wristlink.Prefs
 import dev.wristlink.R
 import dev.wristlink.Reminders
@@ -82,7 +83,7 @@ import kotlin.math.roundToInt
 /** Position of the Updates card in the Settings list, for opening it from the update notification. */
 private const val UPDATES_ITEM = 4
 
-private enum class Dialog { NONE, GOAL, SYNC, MOVE, DRINK, LANGUAGE, HR_HIGH, HR_LOW, SPO2_LOW, ENERGY_LOW, BUTTON }
+private enum class Dialog { NONE, GOAL, WEEK_GOAL, SYNC, MOVE, DRINK, LANGUAGE, HR_HIGH, HR_LOW, SPO2_LOW, ENERGY_LOW, BUTTON }
 
 @Composable
 fun SettingsTab(
@@ -96,12 +97,7 @@ fun SettingsTab(
     }
     val connected = WatchLink.state == WatchLink.State.CONNECTED
     var gpsTick by remember { mutableIntStateOf(0) }
-    val backgroundLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { gpsTick++ }
-    val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        gpsTick++
-        // Android only offers "Allow all the time" on a second, separate request.
-        if (r[Manifest.permission.ACCESS_FINE_LOCATION] == true) backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-    }
+    val askGps = rememberGpsRequest { gpsTick++ }
 
     // Backup of the health data: the result shows in the row itself.
     val scope = rememberCoroutineScope()
@@ -114,6 +110,21 @@ fun SettingsTab(
             backupBusy = true
             backupResult = try { withContext(Dispatchers.IO) { Backup.save(ctx, uri) }; ctx.getString(R.string.backup_saved) } catch (e: Exception) { failed(e) }
             backupBusy = false
+        }
+    }
+    // The weekly backup: a first one right away proves the folder works.
+    var autoResult by remember { mutableStateOf<String?>(null) }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) scope.launch {
+            backupBusy = true
+            autoResult = try {
+                ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                Prefs.setBackupFolder(ctx, uri.toString())
+                withContext(Dispatchers.IO) { Backup.saveToFolder(ctx) }
+                null
+            } catch (e: Exception) { Prefs.setBackupFolder(ctx, null); failed(e) }
+            backupBusy = false
+            changed()
         }
     }
     val restoreFrom = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -146,10 +157,12 @@ fun SettingsTab(
 
         // ---- health ----
         item {
-            Card(Modifier.fillMaxWidth()) {
+            PlainCard(Modifier.fillMaxWidth()) {
                 SectionTitle(stringResource(R.string.section_health))
                 SettingRow(Icons.Filled.Star, null, MetricColors.steps, stringResource(R.string.step_goal),
                     stringResource(R.string.steps_n, "%,d".format(Prefs.stepGoal(ctx)))) { dialog = Dialog.GOAL }
+                SettingRow(null, R.drawable.ic_fitness, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.exercise_goal),
+                    stringResource(R.string.exercise_goal_detail, Prefs.exerciseGoal(ctx))) { dialog = Dialog.WEEK_GOAL }
                 SettingRow(Icons.Filled.Refresh, null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.auto_sync),
                     intervalLabel(Prefs.syncInterval(ctx))) { dialog = Dialog.SYNC }
                 SettingRow(Icons.Filled.Refresh, null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.sync_now),
@@ -160,6 +173,16 @@ fun SettingsTab(
                     if (backupBusy) stringResource(R.string.backup_busy) else backupResult ?: stringResource(R.string.backup_detail)) {
                     if (!backupBusy) { backupResult = null; saveTo.launch("wristlink-health-" + java.time.LocalDate.now() + ".db") }
                 }
+                val folder = Prefs.backupFolder(ctx)
+                ToggleSettingRow(null, R.drawable.ic_heart, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.auto_backup),
+                    when {
+                        backupBusy -> stringResource(R.string.backup_busy)
+                        Prefs.backupFailed(ctx) -> stringResource(R.string.auto_backup_failed)
+                        else -> stringResource(R.string.auto_backup_on, java.time.Instant.ofEpochMilli(Prefs.backupAt(ctx)).atZone(java.time.ZoneId.systemDefault())
+                            .format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)))
+                    }, folder != null, off = autoResult ?: stringResource(R.string.auto_backup_off),
+                    onClick = { if (!backupBusy) { autoResult = null; pickFolder.launch(null) } },
+                ) { on -> if (!backupBusy) { autoResult = null; if (on) pickFolder.launch(null) else { Prefs.setBackupFolder(ctx, null); changed() } } }
                 SettingRow(null, R.drawable.ic_heart, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.restore_title),
                     if (backupBusy) stringResource(R.string.backup_busy) else restoreResult ?: stringResource(R.string.restore_detail)) {
                     if (!backupBusy) { restoreResult = null; restoreFrom.launch(arrayOf("*/*")) }
@@ -169,8 +192,24 @@ fun SettingsTab(
 
         // ---- reminders ----
         item {
-            Card(Modifier.fillMaxWidth()) {
+            PlainCard(Modifier.fillMaxWidth()) {
                 SectionTitle(stringResource(R.string.section_reminders))
+                val morningTitle = stringResource(R.string.morning_advice)
+                val morningAt = Prefs.morningAt(ctx)
+                fun saveMorning(on: Boolean, at: Int) { Prefs.setMorning(ctx, on, at); Advice.schedule(ctx); changed() }
+                ToggleSettingRow(
+                    null, R.drawable.ic_bulb, MaterialTheme.colorScheme.onSurfaceVariant, morningTitle,
+                    stringResource(R.string.morning_advice_detail, Setup.hm(morningAt)), Prefs.morningOn(ctx),
+                    onClick = { pickTime(ctx, morningTitle, morningAt) { saveMorning(true, it) } },
+                ) { saveMorning(it, morningAt) }
+                val reviewTitle = stringResource(R.string.week_review)
+                val weekAt = Prefs.weekAt(ctx)
+                fun saveWeek(on: Boolean, at: Int) { Prefs.setWeek(ctx, on, at); Advice.schedule(ctx); changed() }
+                ToggleSettingRow(
+                    null, R.drawable.ic_bulb, MaterialTheme.colorScheme.onSurfaceVariant, reviewTitle,
+                    stringResource(R.string.week_review_detail, Setup.hm(weekAt)), Prefs.weekOn(ctx),
+                    onClick = { pickTime(ctx, reviewTitle, weekAt) { saveWeek(true, it) } },
+                ) { saveWeek(it, weekAt) }
                 val moveOn = Prefs.moveOn(ctx)
                 ToggleSettingRow(
                     null, R.drawable.ic_steps, MetricColors.steps, stringResource(R.string.move_reminder),
@@ -195,7 +234,7 @@ fun SettingsTab(
 
         // ---- health alerts ----
         item {
-            Card(Modifier.fillMaxWidth()) {
+            PlainCard(Modifier.fillMaxWidth()) {
                 SectionTitle(stringResource(R.string.section_alerts))
                 AlertRow(HealthAlerts.Kind.HR_HIGH, Icons.Filled.Favorite, null, MetricColors.heart,
                     R.string.alert_hr_high, R.string.alert_hr_high_detail, changed) { dialog = Dialog.HR_HIGH }
@@ -217,7 +256,7 @@ fun SettingsTab(
 
         // ---- updates ---- (item UPDATES_ITEM: title, health, reminders, alerts, updates)
         item {
-            Card(Modifier.fillMaxWidth()) {
+            PlainCard(Modifier.fillMaxWidth()) {
                 SectionTitle(stringResource(R.string.updates))
                 UpdateSection(version, refresh)
             }
@@ -225,7 +264,7 @@ fun SettingsTab(
 
         // ---- language & more ----
         item {
-            Card(Modifier.fillMaxWidth()) {
+            PlainCard(Modifier.fillMaxWidth()) {
                 SectionTitle(stringResource(R.string.section_more))
                 @Suppress("UNUSED_VARIABLE") val shortcutSave = WatchLink.lastSave // re-read the label once the watch confirms
                 SettingRow(null, R.drawable.ic_watch, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.watch_shortcut),
@@ -243,14 +282,7 @@ fun SettingsTab(
                     else listOfNotNull(birth.takeIf { it > 0 }?.let { stringResource(R.string.profile_row_year, it) },
                         kg10.takeIf { it > 0 }?.let { "%.1f kg".format(it / 10.0) }).joinToString(" · "), onOpenProfile)
                 SettingRow(Icons.Filled.LocationOn, null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.phone_gps),
-                    stringResource(gpsDetail)) {
-                    when {
-                        WorkoutGps.hasBackgroundPermission(ctx) -> ctx.startActivity(Intent(
-                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)))
-                        WorkoutGps.hasPermission(ctx) -> backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                        else -> locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                    }
-                }
+                    stringResource(gpsDetail), askGps)
                 SettingRow(null, R.drawable.ic_wave, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.section_language),
                     languageLabel(currentLanguage(ctx))) { dialog = Dialog.LANGUAGE }
                 SettingRow(Icons.Filled.Build, null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.advanced),
@@ -275,6 +307,8 @@ fun SettingsTab(
         Dialog.NONE -> Unit
         Dialog.GOAL -> SliderDialog(stringResource(R.string.step_goal), Prefs.stepGoal(ctx), 2000, 20000, 500,
             { stringResource(R.string.steps_n, "%,d".format(it)) }, close) { Prefs.setStepGoal(ctx, it); dev.wristlink.WatchSetup.pushStepGoal(ctx) }
+        Dialog.WEEK_GOAL -> SliderDialog(stringResource(R.string.exercise_goal), Prefs.exerciseGoal(ctx), 30, 450, 15,
+            { stringResource(R.string.minutes_n, it) }, close, stringResource(R.string.exercise_goal_note)) { Prefs.setExerciseGoal(ctx, it) }
         Dialog.SYNC -> ChoiceDialog(stringResource(R.string.auto_sync), Prefs.SYNC_CHOICES, Prefs.syncInterval(ctx),
             { intervalLabel(it) }, stringResource(R.string.auto_sync_note), close) {
             Prefs.setSyncInterval(ctx, it); WatchLink.rescheduleSync()
@@ -305,6 +339,26 @@ fun SettingsTab(
 }
 
 // ---- helpers ----
+
+/** Asks for location, then for "all the time"; opens Android's own page when there is nothing left to ask. */
+@Composable
+internal fun rememberGpsRequest(onAnswer: () -> Unit): () -> Unit {
+    val ctx = LocalContext.current
+    val background = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onAnswer() }
+    val location = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        onAnswer()
+        // Android only offers "Allow all the time" on a second, separate request.
+        if (r[Manifest.permission.ACCESS_FINE_LOCATION] == true) background.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+    }
+    return {
+        when {
+            WorkoutGps.hasBackgroundPermission(ctx) -> ctx.startActivity(Intent(
+                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)))
+            WorkoutGps.hasPermission(ctx) -> background.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+            else -> location.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
+}
 
 @Composable
 private fun intervalLabel(minutes: Int): String = when {
@@ -364,13 +418,13 @@ private fun SettingRow(icon: ImageVector?, @DrawableRes painter: Int?, color: Co
 @Composable
 private fun ToggleSettingRow(
     icon: ImageVector?, @DrawableRes painter: Int?, color: Color, title: String, detail: String,
-    checked: Boolean, onClick: () -> Unit, onToggle: (Boolean) -> Unit,
+    checked: Boolean, onClick: () -> Unit, off: String = stringResource(R.string.off), onToggle: (Boolean) -> Unit,
 ) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { RowIcon(icon, color, painter) },
         headlineContent = { Text(title) },
-        supportingContent = { Text(if (checked) detail else stringResource(R.string.off)) },
+        supportingContent = { Text(if (checked) detail else off) },
         trailingContent = { Switch(checked, onToggle) },
         modifier = Modifier.clickable(onClick = onClick),
     )
@@ -385,7 +439,7 @@ private fun AlertRow(
     val limit = Prefs.alertLimit(ctx, kind.key, kind.defaultLimit)
     val on = Prefs.alertOn(ctx, kind.key, kind.defaultOn)
     fun set(v: Boolean) { Prefs.setAlert(ctx, kind.key, v, limit); changed() }
-    ToggleSettingRow(icon, painter, color, stringResource(title), stringResource(detail, limit), on, onClick ?: { set(!on) }, ::set)
+    ToggleSettingRow(icon, painter, color, stringResource(title), stringResource(detail, limit), on, onClick ?: { set(!on) }, onToggle = ::set)
 }
 
 // ---- dialogs ----
@@ -393,7 +447,7 @@ private fun AlertRow(
 @Composable
 private fun SliderDialog(
     title: String, initial: Int, min: Int, max: Int, step: Int, label: @Composable (Int) -> String,
-    onClose: () -> Unit, onSave: (Int) -> Unit,
+    onClose: () -> Unit, note: String? = null, onSave: (Int) -> Unit,
 ) {
     var value by remember { mutableFloatStateOf(initial.toFloat()) }
     AlertDialog(
@@ -403,6 +457,7 @@ private fun SliderDialog(
             Column {
                 Text(label((value / step).roundToInt() * step), style = MaterialTheme.typography.headlineSmall)
                 Slider(value = value, onValueChange = { value = it }, valueRange = min.toFloat()..max.toFloat())
+                if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         confirmButton = { TextButton(onClick = { onSave((value / step).roundToInt() * step); onClose() }) { Text(stringResource(R.string.save)) } },

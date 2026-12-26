@@ -13,7 +13,7 @@ as an alternative to the official VeryFit app.
 - music control from the watch (play/pause, next, previous, volume) with title and artist on the watch
 - find phone from the watch
 - health data synced from the watch and stored on the phone: steps, distance, calories, heart rate, SpO2, stress, HRV, breathing rate, noise,
-  with advice, an energy level and cardio fitness worked out in the app, and a backup file you keep yourself
+  with advice, an energy level and cardio fitness worked out in the app, morning advice, a weekly review and a backup you keep yourself
 - workouts: guided ones in the app, and walks, runs and rides with the phone's GPS
 - weather, alarms, do-not-disturb, camera remote and quick replies
 

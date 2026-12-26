@@ -90,7 +90,7 @@ internal fun SliderLine(label: String, value: Int, range: IntRange, step: Int, e
 
 @Composable
 internal fun SetupSection(title: String, content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp))
         content()
         Box(Modifier.padding(bottom = 8.dp))
@@ -212,7 +212,7 @@ fun WatchPagesScreen(onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
             }
             itemsIndexed(order, key = { _, id -> id }) { i, id ->
-                Card(Modifier.fillMaxWidth()) {
+                PlainCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 4.dp)) {
                         Checkbox(id in shown, { on -> shown = if (on) shown + id else shown - id })
                         Text(pageName(id), Modifier.weight(1f))

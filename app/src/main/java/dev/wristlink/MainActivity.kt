@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
         // Delete a leftover update APK (unless one is being installed right now).
         if (Updater.state.value !is Updater.State.Downloading && Updater.state.value != Updater.State.Installing) Updater.cleanup(this)
         Updater.schedule(this)
+        Advice.schedule(this)
         if (savedInstanceState == null) handleOpen(intent)
         enableEdgeToEdge()
         setContent {
@@ -59,5 +60,9 @@ class MainActivity : ComponentActivity() {
         resumeTick.intValue++
     }
 
-    companion object { const val EXTRA_ROUTE = "route" }
+    companion object {
+        const val EXTRA_ROUTE = "route"
+        /** The Today tab itself, with no page on top. */
+        const val ROUTE_TODAY = ""
+    }
 }

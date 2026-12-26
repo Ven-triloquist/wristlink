@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -66,8 +67,14 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
     val stack = stackText.split('|').filter { it.isNotEmpty() }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     Library.init(ctx)
-    fun open(route: String) { stackText = (stack + route).joinToString("|") }
-    fun back() { stackText = stack.dropLast(1).joinToString("|"); changed() }
+    // Every tab and page keeps its scroll position and choices while another one is on top; a closed page starts fresh.
+    val places = rememberSaveableStateHolder()
+    fun show(pages: List<String>) {
+        stack.forEachIndexed { i, r -> if (pages.getOrNull(i) != r) places.removeState("$i:$r") }
+        stackText = pages.joinToString("|")
+    }
+    fun open(route: String) = show(stack + route)
+    fun back() { show(stack.dropLast(1)); changed() }
     BackHandler(enabled = stack.isNotEmpty() || tab != Tab.TODAY) {
         if (stack.isNotEmpty()) back() else tab = Tab.TODAY
     }
@@ -75,17 +82,21 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
     // The update notification was tapped: straight to Settings → Updates.
     var scrollToUpdates by remember { mutableStateOf(false) }
     LaunchedEffect(openUpdates) {
-        if (openUpdates > 0) { stackText = ""; tab = Tab.SETTINGS; scrollToUpdates = true }
+        if (openUpdates > 0) { show(emptyList()); tab = Tab.SETTINGS; scrollToUpdates = true }
     }
 
-    // A health alert was tapped: straight to its page.
+    // A message was tapped: straight to its page, or to Today when it has none.
     LaunchedEffect(openRoute) {
-        if (openRoute != null) { stackText = openRoute; onRouteOpened() }
+        if (openRoute != null) {
+            if (openRoute.isEmpty()) { show(emptyList()); tab = Tab.TODAY } else show(listOf(openRoute))
+            onRouteOpened()
+        }
     }
 
     val route = stack.lastOrNull()
     val arg = route?.substringAfter('/', "").orEmpty()
-    when {
+    // The bottom bar stays put; only what is above it belongs to one tab.
+    if (route != null) places.SaveableStateProvider("${stack.lastIndex}:$route") { when {
         route == "apps" -> AppsScreen(onBack = ::back)
         route == "alarms" -> AlarmsScreen(onBack = ::back)
         route == "watch-health" -> WatchHealthScreen(onBack = ::back)
@@ -94,23 +105,24 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
         route == "watch-reminders" -> EventRemindersScreen(onBack = ::back)
         route == "advanced" -> AdvancedScreen(refresh, onBack = ::back)
         route == "activities" -> ActivitiesScreen(data, onBack = ::back, onOpen = ::open)
-        route?.startsWith("activity/") == true -> arg.toLongOrNull()?.let { ActivityScreen(it, onBack = ::back, onOpen = ::open) } ?: back()
+        route.startsWith("activity/") -> arg.toLongOrNull()?.let { ActivityScreen(it, onBack = ::back, onOpen = ::open) } ?: back()
         route == "profile" -> ProfileScreen(onBack = ::back)
         route == "fitness" -> FitnessScreen(data, onBack = ::back, onOpen = ::open)
-        route?.startsWith("metric/") == true ->
+        route.startsWith("metric/") ->
             MetricScreen(Metric.valueOf(arg), data, onBack = ::back, onOpen = ::open)
-        route?.startsWith("exercise/") == true -> Library.exercise(arg)?.let { e ->
+        route.startsWith("exercise/") -> Library.exercise(arg)?.let { e ->
             ExerciseDetailScreen(e, onBack = ::back, onPractice = { open("practice/" + e.id) })
         } ?: back()
-        route?.startsWith("workout/") == true -> Library.workout(arg)?.let { w ->
+        route.startsWith("workout/") -> Library.workout(arg)?.let { w ->
             WorkoutScreen(w, onBack = ::back, onStart = { open("play/" + w.id) }, onOpenExercise = { open("exercise/$it") })
         } ?: back()
-        route?.startsWith("play/") == true -> Library.workout(arg)?.let { w -> WorkoutPlayer(w, onClose = ::back) } ?: back()
-        route?.startsWith("practice/") == true -> Library.exercise(arg)?.let { e ->
+        route.startsWith("play/") -> Library.workout(arg)?.let { w -> WorkoutPlayer(w, onClose = ::back) } ?: back()
+        route.startsWith("practice/") -> Library.exercise(arg)?.let { e ->
             WorkoutPlayer(Library.practice(e), onClose = ::back)
         } ?: back()
-        route?.startsWith("breathe/") == true -> Library.breathingPattern(arg)?.let { b -> BreathingPlayer(b, onClose = ::back) } ?: back()
-        else -> Scaffold(
+        route.startsWith("breathe/") -> Library.breathingPattern(arg)?.let { b -> BreathingPlayer(b, onClose = ::back) } ?: back()
+    } } else {
+        Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
@@ -134,14 +146,14 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
             },
         ) { pad ->
             val m = Modifier.padding(pad)
-            when (tab) {
+            places.SaveableStateProvider(tab.name) { when (tab) {
                 Tab.TODAY -> TodayTab(data, m, onOpenMetric = { open("metric/" + it.name) }, onOpenWatch = { tab = Tab.WATCH },
                     onOpenExercise = { open("activities") }, onOpenSettings = { tab = Tab.SETTINGS }, onOpen = ::open)
                 Tab.EXERCISE -> ExerciseTab(data, m, onOpen = ::open)
                 Tab.WATCH -> WatchTab(refresh, changed, m, onOpenApps = { open("apps") }, onOpen = { open(it) })
                 Tab.SETTINGS -> SettingsTab(refresh, changed, m, onOpenAdvanced = { open("advanced") }, onOpenProfile = { open("profile") },
                     scrollToUpdates = scrollToUpdates, onScrolled = { scrollToUpdates = false })
-            }
+            } }
         }
     }
 

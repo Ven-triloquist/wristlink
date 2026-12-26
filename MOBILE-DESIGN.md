@@ -11,7 +11,7 @@ destinations (4): Today · Exercise · Watch · Settings (NavigationBar).
 Settings as a tab breaks the skill's rule (gear in the top bar instead); keeping it until decided.
 pushes: metric/{kind}, exercise/{id}, workout/{id}, activities, activity/{start}, profile, apps, alarms, watch-health, watch-pages, watch-setup, watch-reminders, advanced.
 full screen: play/{id}, practice/{id}, breathe/{id} (close + back, stop confirm while running).
-back: system back = top-bar back; back on a tab goes to Today first.
+back: system back = top-bar back; back on a tab goes to Today first. Tabs and pages keep their scroll position; a closed page starts fresh.
 
 ## Tokens (ui/Theme.kt)
 - Accent: Brand blue 2F6FED light / 8FB1FF dark. Neutrals: cool blue-greys.

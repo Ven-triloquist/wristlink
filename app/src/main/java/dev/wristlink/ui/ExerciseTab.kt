@@ -27,6 +27,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -44,6 +47,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.wristlink.Prefs
 import dev.wristlink.R
+import dev.wristlink.WorkoutGps
 import dev.wristlink.exercise.ExerciseFigure
 import dev.wristlink.exercise.Library
 import dev.wristlink.health.HealthDb
@@ -88,15 +93,16 @@ class ExerciseWeek(
     val days: List<Int>, val counted: Map<Long, Int>,
 )
 
-fun loadExerciseWeek(ctx: Context): ExerciseWeek {
+/** The week [today] is in. */
+fun loadExerciseWeek(ctx: Context, today: LocalDate = LocalDate.now()): ExerciseWeek {
     val z = ZoneId.systemDefault()
-    val today = LocalDate.now()
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val from = monday.atStartOfDay(z).toEpochSecond()
+    val to = monday.plusDays(7).atStartOfDay(z).toEpochSecond()
     val todayFrom = today.atStartOfDay(z).toEpochSecond()
     val p = Cardio.profile(ctx)
     // loadActivities merges a walk the phone and the watch both recorded, so it counts once.
-    val all = loadActivities(ctx).filter { it.start >= from - 28 * 86_400L }
+    val all = loadActivities(ctx).filter { it.start in from - 28 * 86_400L until to }
     val analysed = all.filter { !it.breathing }.map { a ->
         a to if (a.hasDetail) WalkAnalysis.analyse(a.route, a.workout, a.start, a.end, p) else null
     }
@@ -158,7 +164,7 @@ fun loadCardio(ctx: Context): CardioSummary {
 /** Cardio fitness against what is normal for your age, and this week's cardio load; a tap opens what to do about it. */
 @Composable
 fun CardioCard(c: CardioSummary?, week: ExerciseWeek?, onOpen: (String) -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.cardio_title), style = MaterialTheme.typography.titleMedium)
             if (c?.fitness != null) {
@@ -214,6 +220,9 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
         }
         item { WeekCard(week, Prefs.exerciseGoal(ctx)) { onOpen("activities") } }
 
+        if (WorkoutGps.recordedM != null) item { RecordingRow() }
+        else if (!WorkoutGps.hasBackgroundPermission(ctx)) item { NoRouteRow() }
+
         item { WatchWorkoutCard() }
 
         item { SectionHeader(stringResource(R.string.section_breathing), stringResource(R.string.section_breathing_detail)) }
@@ -261,6 +270,36 @@ private fun SectionHeader(title: String, detail: String) {
     }
 }
 
+/** A route is being recorded right now. */
+@Composable
+internal fun RecordingRow() {
+    val m = WorkoutGps.recordedM ?: return
+    PlainCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.LocationOn, null, Modifier.size(24.dp), tint = StatusColors.good)
+            Spacer(Modifier.width(12.dp))
+            Text(stringResource(R.string.route_recording, "%.2f".format(m / 1000.0)), style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+/** Outdoor walks get no route until location is allowed all the time. */
+@Composable
+private fun NoRouteRow() {
+    val ctx = LocalContext.current
+    var answers by remember { mutableIntStateOf(0) }
+    val ask = rememberGpsRequest { answers++ }
+    @Suppress("UNUSED_VARIABLE") val tick = answers // look again after an answer
+    if (WorkoutGps.hasBackgroundPermission(ctx)) return
+    PlainCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.route_off_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.route_not_always), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = ask, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.route_allow)) }
+        }
+    }
+}
+
 /** Start a workout on the watch from the phone, and follow it here. */
 @Composable
 private fun WatchWorkoutCard() {
@@ -268,7 +307,7 @@ private fun WatchWorkoutCard() {
     val st = dev.wristlink.PhoneWorkout.status
     val connected = dev.wristlink.WatchLink.state == dev.wristlink.WatchLink.State.CONNECTED
     var sport by rememberSaveable { mutableStateOf(dev.wristlink.WatchSetup.sports(ctx).firstOrNull() ?: 52) }
-    Card(Modifier.fillMaxWidth()) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.watch_workout_start_title), style = MaterialTheme.typography.titleMedium)
             if (st.phase == dev.wristlink.PhoneWorkout.Phase.IDLE) {
@@ -397,10 +436,10 @@ fun WorkoutScreen(w: Library.Workout, onBack: () -> Unit, onStart: () -> Unit, o
             )
         },
         bottomBar = {
-            Box(Modifier.fillMaxWidth().padding(16.dp)) {
+            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
                 Button(
                     onClick = onStart, modifier = Modifier.fillMaxWidth().height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.last()),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.last(), contentColor = Color.White),
                 ) {
                     Icon(Icons.Filled.PlayArrow, null)
                     Spacer(Modifier.width(8.dp))
@@ -441,13 +480,17 @@ fun WorkoutScreen(w: Library.Workout, onBack: () -> Unit, onStart: () -> Unit, o
                             Text(e.text(ctx).name, style = MaterialTheme.typography.titleMedium)
                             Text(e.text(ctx).muscles, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text(stringResource(R.string.seconds_n, w.workSec), style = MaterialTheme.typography.labelLarge, color = colors.last())
+                        Text(stringResource(R.string.seconds_n, w.workSec), style = MaterialTheme.typography.labelLarge, color = textOn(colors))
                     }
                 }
             }
         }
     }
 }
+
+/** A category's colour for text on the page: its dark end by day, its light end in dark mode. */
+@Composable
+private fun textOn(colors: List<Color>) = if (isSystemInDarkTheme()) colors.first() else colors.last()
 
 @Composable
 private fun Pill(text: String) {
@@ -475,10 +518,10 @@ fun ExerciseDetailScreen(e: Library.Exercise, onBack: () -> Unit, onPractice: ()
             )
         },
         bottomBar = {
-            Box(Modifier.fillMaxWidth().padding(16.dp)) {
+            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
                 Button(
                     onClick = onPractice, modifier = Modifier.fillMaxWidth().height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.last()),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.last(), contentColor = Color.White),
                 ) {
                     Icon(painterResource(R.drawable.ic_timer), null, Modifier.size(22.dp))
                     Spacer(Modifier.width(8.dp))
@@ -504,7 +547,7 @@ fun ExerciseDetailScreen(e: Library.Exercise, onBack: () -> Unit, onPractice: ()
                 }
             }
             item {
-                Text(stringResource(R.string.works, text.muscles), style = MaterialTheme.typography.titleSmall, color = colors.last())
+                Text(stringResource(R.string.works, text.muscles), style = MaterialTheme.typography.titleSmall, color = textOn(colors))
             }
             item {
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {

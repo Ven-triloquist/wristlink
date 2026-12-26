@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -105,6 +106,8 @@ fun MetricScreen(metric: Metric, refresh: Int, onBack: () -> Unit, onOpen: (Stri
             )
         },
     ) { pad ->
+        // No list before there is something to scroll: it would forget where you were.
+        val d = data ?: return@Scaffold
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -131,7 +134,6 @@ fun MetricScreen(metric: Metric, refresh: Int, onBack: () -> Unit, onOpen: (Stri
                     }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next)) }
                 }
             }
-            val d = data ?: return@LazyColumn
             item { Hero(metric, d) }
             if (d.empty) {
                 item {
@@ -142,10 +144,13 @@ fun MetricScreen(metric: Metric, refresh: Int, onBack: () -> Unit, onOpen: (Stri
                 return@LazyColumn
             }
             // Advice is about now, so not while looking back.
-            item { ExplainCard(metric, why, todo.takeIf { end == LocalDate.now() }, onOpen) }
+            val advice = todo.takeIf { end == LocalDate.now() }
+            item { ExplainCard(metric, why, advice, onOpen) }
             item { ChartCard(metric, period, d, selected) { selected = if (selected == it) null else it } }
             d.stressShares?.let { shares -> item { StressShareCard(shares) } }
-            if (d.insights.isNotEmpty()) item { InsightsCard(d.insights, onOpen) }
+            // For these the only finding of the day is what the advice at the top already says.
+            val repeats = advice != null && period == Period.DAY && metric in setOf(Metric.SPO2, Metric.HRV, Metric.BREATHING)
+            if (d.insights.isNotEmpty() && !repeats) item { InsightsCard(d.insights, onOpen) }
             item { BreakdownCard(metric, period, d) }
         }
     }
@@ -201,9 +206,14 @@ private fun Hero(metric: Metric, d: MetricData) {
     }
 }
 
+/** The card every page uses: white by day, a shade above the background in dark mode. */
+@Composable
+internal fun PlainCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), content = content)
+
 @Composable
 internal fun SectionCard(title: String, content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             content()
@@ -394,19 +404,21 @@ private fun InsightsCard(insights: List<Insight>, onOpen: (String) -> Unit) {
     }
 }
 
-/** What the number means, why it looks like this, and what to do about it. */
+/** What to do about the number and why it looks like this; what it means is one tap away. */
 @Composable
 private fun ExplainCard(metric: Metric, why: List<String>, todo: Insight?, onOpen: (String) -> Unit) {
-    SectionCard(stringResource(R.string.mean_title)) {
-        Text(stringResource(Coach.meaning(metric)), style = MaterialTheme.typography.bodyMedium)
+    val meaningOnly = todo == null && why.isEmpty()
+    var open by rememberSaveable { mutableStateOf(false) }
+    SectionCard(stringResource(if (todo != null) R.string.do_title else if (meaningOnly) R.string.mean_title else R.string.why_title)) {
+        if (todo != null) InsightRow(todo, onOpen)
         if (why.isNotEmpty()) {
-            Text(stringResource(R.string.why_title), style = MaterialTheme.typography.titleSmall)
+            if (todo != null) Text(stringResource(R.string.why_title), style = MaterialTheme.typography.titleSmall)
             why.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
-        if (todo != null) {
-            Text(stringResource(R.string.do_title), style = MaterialTheme.typography.titleSmall)
-            InsightRow(todo, onOpen)
+        if (!meaningOnly) TextButton(onClick = { open = !open }, contentPadding = PaddingValues(horizontal = 0.dp)) {
+            Text(stringResource(if (open) R.string.mean_hide else R.string.mean_title))
         }
+        if (open || meaningOnly) Text(stringResource(Coach.meaning(metric)), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -420,6 +432,7 @@ internal fun InsightRow(ins: Insight, onOpen: (String) -> Unit) {
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
+            if (ins.title != null) Text(ins.title, style = MaterialTheme.typography.titleMedium)
             Text(ins.text, style = MaterialTheme.typography.bodyMedium)
             if (ins.action != null && ins.actionLabel != null) {
                 TextButton(onClick = { onOpen(ins.action) }, contentPadding = PaddingValues(horizontal = 0.dp)) { Text(ins.actionLabel) }
@@ -482,7 +495,7 @@ private fun SleepMissingCard() {
     // Only blame VeryFit when WristLink actually saw it using the watch in the last 3 days.
     val veryFit = dev.wristlink.Setup.veryFitInstalled(ctx) &&
         System.currentTimeMillis() - dev.wristlink.Prefs.veryFitSeenAt(ctx) < 3 * 24 * 3_600_000L
-    androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.sleep_missing_title), style = MaterialTheme.typography.titleMedium)
             Text(

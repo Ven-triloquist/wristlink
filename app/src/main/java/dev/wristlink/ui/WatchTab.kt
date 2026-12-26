@@ -91,7 +91,7 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
         item { WatchHero(forwarding) }
 
         if (!hasBluetooth || !hasAccess || veryFit || (forwarding && !Setup.hasPostNotifications(ctx))) item {
-            Card(Modifier.fillMaxWidth()) {
+            PlainCard(Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.finish_setup), style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
                 SetupStep(hasBluetooth, stringResource(R.string.setup_bt), stringResource(R.string.setup_bt_detail), stringResource(R.string.allow)) {
@@ -108,7 +108,7 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
         }
 
         item {
-            Card(Modifier.fillMaxWidth()) {
+            PlainCard(Modifier.fillMaxWidth()) {
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     leadingContent = { RowIcon(Icons.Filled.Notifications, MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -157,7 +157,7 @@ fun WatchTab(@Suppress("UNUSED_PARAMETER") refresh: Int, changed: () -> Unit, mo
         item { WatchSettingsCard(ctx, onOpen) }
 
         item {
-            Card(Modifier.fillMaxWidth()) {
+            PlainCard(Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.from_watch), style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
                 InfoRow(Icons.Filled.PlayArrow, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.music_control),
@@ -370,7 +370,7 @@ private fun WatchSettingsCard(ctx: Context, onOpen: (String) -> Unit) {
     val connected = WatchLink.state == WatchLink.State.CONNECTED
     val raise = WatchLink.raiseWake
     val sport = WatchLink.autoSport
-    Card(Modifier.fillMaxWidth()) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.on_watch), style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
         val alarms = WatchLink.alarms?.filter { it.used }

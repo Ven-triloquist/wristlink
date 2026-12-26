@@ -206,7 +206,7 @@ fun AdvancedScreen(@Suppress("UNUSED_PARAMETER") refresh: Int, onBack: () -> Uni
 
 @Composable
 private fun ToolCard(title: String, content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    PlainCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             content()

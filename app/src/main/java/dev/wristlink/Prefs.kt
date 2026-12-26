@@ -224,6 +224,33 @@ object Prefs {
 
     /** Weekly exercise goal in minutes (WHO: 150 minutes of moderate activity). */
     fun exerciseGoal(c: Context) = sp(c).getInt("exerciseGoal", 150)
+    fun setExerciseGoal(c: Context, minutes: Int) = sp(c).edit().putInt("exerciseGoal", minutes).apply()
+
+    // ---- advice messages (times in minutes after midnight) ----
+
+    fun morningOn(c: Context) = sp(c).getBoolean("morningOn", true)
+    fun morningAt(c: Context) = sp(c).getInt("morningAt", 8 * 60)
+    fun setMorning(c: Context, on: Boolean, at: Int) = sp(c).edit().putBoolean("morningOn", on).putInt("morningAt", at).apply()
+    /** The day (epoch day) today's advice was sent, or known to be impossible. */
+    fun morningDone(c: Context) = sp(c).getLong("morningDone", 0)
+    fun setMorningDone(c: Context, day: Long) = sp(c).edit().putLong("morningDone", day).apply()
+    fun weekOn(c: Context) = sp(c).getBoolean("weekOn", true)
+    fun weekAt(c: Context) = sp(c).getInt("weekAt", 19 * 60)
+    fun setWeek(c: Context, on: Boolean, at: Int) = sp(c).edit().putBoolean("weekOn", on).putInt("weekAt", at).apply()
+
+    // ---- automatic backup ----
+
+    /** The folder you chose for the weekly backup; null = off. */
+    fun backupFolder(c: Context): String? = sp(c).getString("backupFolder", null)
+    /** A new folder starts a new list, so files in the old one are never touched again. */
+    fun setBackupFolder(c: Context, uri: String?) = sp(c).edit().putString("backupFolder", uri).remove("backupFiles").remove("backupAt").remove("backupFailed").apply()
+    fun backupAt(c: Context) = sp(c).getLong("backupAt", 0)
+    /** The files automatic backup made in that folder, oldest first; only these are ever cleaned up. */
+    fun backupFiles(c: Context) = sp(c).getString("backupFiles", "").orEmpty().split('\n').filter { it.isNotEmpty() }
+    fun backupFailed(c: Context) = sp(c).getBoolean("backupFailed", false)
+    fun setBackupFailed(c: Context) = sp(c).edit().putBoolean("backupFailed", true).apply()
+    fun setBackupDone(c: Context, files: List<String>) = sp(c).edit().putString("backupFiles", files.joinToString("\n"))
+        .putLong("backupAt", System.currentTimeMillis()).remove("backupFailed").apply()
 
     /** Android notification for a new version; off = only the pop-up and banner inside the app. */
     fun updateNotify(c: Context) = sp(c).getBoolean("updateNotify", true)

@@ -93,7 +93,12 @@ fun syncLabel(ctx: Context): String {
 fun clock(epochS: Long): String =
     Instant.ofEpochSecond(epochS).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
 
-fun duration(minutes: Int) = if (minutes >= 60) "%dh %02dm".format(minutes / 60, minutes % 60) else "${minutes}m"
+/** "7h 32m", in Dutch "7u 32m". */
+fun duration(minutes: Int): String {
+    if (minutes < 60) return "${minutes}m"
+    val h = if (java.util.Locale.getDefault().language == "nl") "u" else "h"
+    return "%d%s %02dm".format(minutes / 60, h, minutes % 60)
+}
 
 @Composable
 fun stressLabel(v: Int) = stringResource(

@@ -16,6 +16,7 @@ class BootReceiver : BroadcastReceiver() {
         // Alarms don't survive a reboot or an update; plan the next drink reminder again.
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             Reminders.scheduleDrink(context)
+            Advice.schedule(context)
         }
         if ((intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) &&
             Prefs.forwarding(context)

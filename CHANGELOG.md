@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.28.0
+- **Morning advice**: one clear answer on Today, your phone and your watch: a good day to train hard, a normal day, or take it easy, with the reasons. It compares last night’s resting heart rate, HRV and sleep and yesterday’s training with your own normal. It needs a few nights with the watch on, and says so when it can’t tell. It’s an indication, not medical advice
+- **Weekly review**: on Sunday evening you get your week in a few lines and one tip for the next. You choose the time of both messages, or turn them off, in Settings
+- **Routes keep recording**: while you’re still moving, the phone goes on even when the watch goes quiet. You see “Recording your route” in the app, get a message when it’s saved, and hear why when it isn’t
+- **Sleep**: asked from the watch the way that worked in the first versions
+- **Weekly backup**: choose a folder once and WristLink saves your health data there every week. It keeps the last 4
+- **Weekly exercise goal**: now yours to set, from 30 to 450 minutes
+- **Back where you were**: going back or switching tabs keeps your place on the page
+- **Advice first**: measurement pages start with what to do, and what the number means is one tap away. A walk starts with the map
+- **Looks**: the same cards everywhere, a readable “Start workout” button in dark mode, chart hours in the right place, and Today appears all at once
+- **Breathing exercises** ask before they stop, and keep what you did
+
 ## 0.27.0
 - **Bluetooth off and on**: WristLink connects to your watch again by itself, instead of staying on “connecting” until you restarted the app. It also starts over when a connection gets stuck halfway
 - **Workouts count once**: a guided workout that your watch recorded too is one workout now, with the watch’s heart rate. The minutes used to count double

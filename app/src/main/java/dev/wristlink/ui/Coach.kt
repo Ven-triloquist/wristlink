@@ -6,6 +6,8 @@ import dev.wristlink.R
 import dev.wristlink.health.Cardio
 import dev.wristlink.health.HealthDb
 import dev.wristlink.health.HealthParser
+import dev.wristlink.health.Readiness
+import dev.wristlink.health.WalkAnalysis
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -62,13 +64,19 @@ object Coach {
                 out += Insight(ctx.getString(R.string.now_hr_still, it.value, clock(it.time)), Tone.WARN, "breathe/sigh", ctx.getString(R.string.action_sigh))
             }
 
+        // From breakfast to the evening: the day's answer first, then what's left to do.
+        val ready = if (h in 6..20) readiness(ctx) else null
+        val known = ready?.takeIf { it.level != Readiness.Level.NO_NIGHT && it.level != Readiness.Level.LEARNING }
+        val easy = known?.level == Readiness.Level.EASY
+        known?.let { out += it.insight }
+
         val energy = day.energy.lastOrNull()?.takeIf { it.time > now() - 3 * 3600 }?.value
         val restNow = Cardio.restingHr(ctx, days = 2)
         val restUsual = Cardio.restingHr(ctx)
         val tired = when {
-            energy != null && energy < 30 ->
+            energy != null && energy < 30 && !easy && (known == null || h >= 12) ->
                 Insight(ctx.getString(R.string.now_energy_low, energy), Tone.WARN, "breathe/sigh", ctx.getString(R.string.action_sigh))
-            restNow != null && restUsual != null && restNow >= restUsual + 6 ->
+            known == null && restNow != null && restUsual != null && restNow >= restUsual + 6 ->
                 Insight(ctx.getString(R.string.now_rest_high, restNow, restUsual), Tone.WARN, "metric/HEART", ctx.getString(R.string.now_look))
             else -> null
         }
@@ -79,7 +87,7 @@ object Coach {
             out += Insight(ctx.getString(R.string.now_stress, "%02d:00".format(peak)), Tone.INFO, "breathe/sigh", ctx.getString(R.string.action_sigh))
 
         if (h >= 21 || h < 5) out += Insight(ctx.getString(R.string.now_evening), Tone.INFO, "breathe/relax", ctx.getString(R.string.action_relax))
-        else if (tired == null) {
+        else if (tired == null && !easy) {
             val left = Prefs.exerciseGoal(ctx) - week.weekMin
             val days = 8 - LocalDate.now().dayOfWeek.value
             val perDay = ceil(left / days.toDouble()).toInt()
@@ -94,8 +102,54 @@ object Coach {
             if (h >= 15 && day.totalSteps > 0 && steps in 1..4000)
                 out += Insight(ctx.getString(R.string.now_steps, "%,d".format(steps), ceil(steps / 100.0).toInt()), Tone.INFO)
         }
+        // Why there is no answer today only matters in the morning, and only if there's room.
+        if (known == null && h < 12) ready?.let { out += it.insight }
         return out.take(3)
     }
+
+    /** Today's advice: [text] gives the reasons and what to do, [watchText] only what to do. */
+    class Ready(val level: Readiness.Level, val title: String, val text: String, val watchText: String, val insight: Insight)
+
+    fun readiness(ctx: Context): Ready {
+        val db = HealthDb.get(ctx)
+        val z = ZoneId.systemDefault()
+        val today = LocalDate.now()
+        fun night(d: LocalDate): Readiness.Night? {
+            val a = d.atStartOfDay(z).toEpochSecond(); val b = d.atTime(Readiness.NIGHT_END_H, 0).atZone(z).toEpochSecond()
+            return Readiness.night(db.samplesBetween(HealthParser.HEART_RATE, a, b), db.samplesBetween(HealthParser.HRV, a, b), ::hour)
+        }
+        val profile = Cardio.profile(ctx)
+        val yesterday = today.minusDays(1).atStartOfDay(z).toEpochSecond()..<today.atStartOfDay(z).toEpochSecond()
+        val loads = loadActivities(ctx).filter { it.hasDetail && it.start in yesterday }
+            .mapNotNull { a -> WalkAnalysis.analyse(a.route, a.workout, a.start, a.end, profile).cardioLoad?.let { a.title to it } }
+        val trained = Cardio.loadLevel(loads.sumOf { it.second }) >= 2
+        val sleep = db.sleep(today)?.totalMin?.takeIf { it > 0 }
+        val r = Readiness.judge(night(today), (1L..30L).mapNotNull { night(today.minusDays(it)) }, sleep, trained)
+
+        val why = r.signs.map {
+            when (it) {
+                Readiness.Sign.REST_UP -> ctx.getString(R.string.ready_why_rest, r.rest, r.usualRest)
+                Readiness.Sign.HRV_LOW -> ctx.getString(R.string.ready_why_hrv)
+                Readiness.Sign.SLEEP_SHORT -> ctx.getString(R.string.ready_why_sleep, duration(sleep ?: 0))
+                Readiness.Sign.TRAINED -> ctx.getString(R.string.ready_why_trained, loads.maxBy { l -> l.second }.first)
+            }
+        }
+        fun ready(title: Int, reasons: List<String>, todo: String, tone: Tone, action: String? = null, label: Int = 0): Ready {
+            val t = ctx.getString(title); val text = (reasons + todo).joinToString(" ")
+            return Ready(r.level, t, text, todo, Insight(text, tone, action, if (label != 0) ctx.getString(label) else null, t))
+        }
+        return when (r.level) {
+            Readiness.Level.TRAIN -> ready(R.string.ready_train_title, listOf(ctx.getString(R.string.ready_why_rested, r.rest)), ctx.getString(R.string.ready_train), Tone.GOOD, "fitness", R.string.now_plan)
+            Readiness.Level.NORMAL -> ready(R.string.ready_normal_title, why, ctx.getString(R.string.ready_normal), Tone.INFO)
+            Readiness.Level.EASY -> ready(R.string.ready_easy_title, why, ctx.getString(R.string.ready_easy), Tone.WARN, "breathe/coherent", R.string.action_coherent)
+            Readiness.Level.LEARNING -> ready(R.string.ready_learning_title, emptyList(), ctx.getString(R.string.ready_learning, r.nightsLeft), Tone.INFO)
+            Readiness.Level.NO_NIGHT -> ready(R.string.ready_none_title, emptyList(), ctx.getString(R.string.ready_none), Tone.INFO)
+        }
+    }
+
+    /** Up and about: 200 steps since 4:00. A trip to the bathroom is far less. */
+    fun isUp(ctx: Context) = HealthDb.get(ctx)
+        .stepsBetween(LocalDate.now().atTime(4, 0).atZone(ZoneId.systemDefault()).toEpochSecond(), now() + 1).sumOf { it.steps } >= 200
 
     /** What was going on around a reading. */
     enum class Around { EXERCISE, MOVING, STILL }

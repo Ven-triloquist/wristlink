@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import dev.wristlink.health.HealthParser
 import java.time.Instant
@@ -60,13 +62,16 @@ fun ActivityRing(progress: Float, color: Color, modifier: Modifier, stroke: Dp =
 
 @Composable
 fun AxisHours() {
-    Row(Modifier.fillMaxWidth()) {
-        listOf("0:00", "6:00", "12:00", "18:00", "24:00").forEachIndexed { i, s ->
-            Text(
-                s, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-                textAlign = when (i) { 0 -> TextAlign.Start; 4 -> TextAlign.End; else -> TextAlign.Center },
-            )
+    // Each label is centred under its own hour (equal columns put 6:00 under 7:12).
+    Layout({
+        listOf("0:00", "6:00", "12:00", "18:00", "24:00").forEach {
+            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+    }, Modifier.fillMaxWidth()) { labels, c ->
+        val w = c.maxWidth
+        val placed = labels.map { it.measure(Constraints()) }
+        layout(w, placed.maxOf { it.height }) {
+            placed.forEachIndexed { i, p -> p.place((w * i / 4 - p.width / 2).coerceIn(0, (w - p.width).coerceAtLeast(0)), 0) }
         }
     }
 }

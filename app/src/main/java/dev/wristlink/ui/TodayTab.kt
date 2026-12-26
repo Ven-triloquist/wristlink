@@ -60,7 +60,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.wristlink.Advice
 import dev.wristlink.Prefs
+import dev.wristlink.WorkoutGps
 import dev.wristlink.R
 import dev.wristlink.Updater
 import dev.wristlink.WatchLink
@@ -113,6 +115,10 @@ private fun rows(slots: List<CardSlot>): List<List<CardSlot>> {
     return rows
 }
 
+/** What Today showed last, so it is there at once when you come back (and the list keeps its place). */
+private class TodayData(val date: LocalDate, val day: DayHealth, val week: ExerciseWeek, val advice: List<Insight>, val review: WeekReview?)
+private var lastToday: TodayData? = null
+
 /** Dashboard: cards the user can reorder, resize (half/full width) and hide. */
 @Composable
 fun TodayTab(
@@ -120,15 +126,26 @@ fun TodayTab(
     onOpenSettings: () -> Unit, onOpen: (String) -> Unit,
 ) {
     val ctx = LocalContext.current
-    var d by remember { mutableStateOf<DayHealth?>(null) }
-    var week by remember { mutableStateOf<ExerciseWeek?>(null) }
-    var advice by remember { mutableStateOf<List<Insight>>(emptyList()) }
+    var data by remember { mutableStateOf(lastToday?.takeIf { it.date == LocalDate.now() }) }
     var editing by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(refresh) {
-        d = withContext(Dispatchers.IO) { loadDay(ctx, LocalDate.now()) }
-        week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) }
-        advice = withContext(Dispatchers.IO) { Coach.now(ctx, d!!, week!!) }
+        // All at once, so the page doesn't build up in steps.
+        data = withContext(Dispatchers.IO) {
+            val day = loadDay(ctx, LocalDate.now())
+            val week = loadExerciseWeek(ctx)
+            TodayData(LocalDate.now(), day, week, Coach.now(ctx, day, week), Advice.reviewDay(ctx)?.let { loadWeekReview(ctx, it) })
+        }
+        lastToday = data
     }
+    val shownData = data
+    if (shownData == null) {
+        Box(modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
+    val day = shownData.day
+    val week = shownData.week
+    val advice = shownData.advice
+    val review = shownData.review
     val connected = WatchLink.state == WatchLink.State.CONNECTED
     val update = Updater.state.value
     val goal = Prefs.stepGoal(ctx)
@@ -204,6 +221,8 @@ fun TodayTab(
             }
         }
 
+        if (WorkoutGps.recordedM != null && !editing) item { RecordingRow() }
+
         if (!connected && !editing) item {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
@@ -226,8 +245,13 @@ fun TodayTab(
         if (advice.isNotEmpty() && !editing) item(key = "advice") {
             SectionCard(stringResource(R.string.now_title)) { advice.forEach { InsightRow(it, onOpen) } }
         }
+        if (review != null && !editing) item(key = "review") {
+            SectionCard(stringResource(R.string.review_title)) {
+                review.lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                InsightRow(review.tip, onOpen)
+            }
+        }
 
-        val day = d ?: return@LazyColumn
         val shown = if (editing) layout else layout.filter { it.shown }
         for (row in rows(shown)) {
             item(key = row.joinToString { it.card.key }) {
@@ -321,7 +345,7 @@ private fun CardContent(slot: CardSlot, day: DayHealth, week: ExerciseWeek?, goa
         TodayCard.SLEEP -> {
             val s = day.sleep
             GradientTile(stringResource(R.string.sleep), Gradients.sleep, icon = R.drawable.ic_moon,
-                value = s?.let { "${it.totalMin / 60}h %02d".format(it.totalMin % 60) } ?: "–", unit = if (s != null) "m" else "",
+                value = s?.let { duration(it.totalMin).removeSuffix("m") } ?: "–", unit = if (s != null) "m" else "",
                 caption = s?.let { stringResource(R.string.last_night) },
                 detail = s?.let { "${clock(it.start)} – ${clock(it.end)}" } ?: stringResource(R.string.no_sleep), onClick = onClick) {
                 if (s != null && s.stages.isNotEmpty()) StageBar(s.stages, height = 14.dp, colorFor = ::stageColorOnPurple)

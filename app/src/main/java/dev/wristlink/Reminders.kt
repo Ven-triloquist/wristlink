@@ -85,6 +85,8 @@ object Reminders {
 object PhoneNotify {
     const val CHANNEL_REMINDERS = "reminders"
     const val CHANNEL_ALERTS = "health_alerts"
+    const val CHANNEL_WALKS = "walks"
+    const val CHANNEL_ADVICE = "advice"
 
     fun createChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
@@ -93,6 +95,12 @@ object PhoneNotify {
         )
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ALERTS, ctx.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_HIGH)
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_WALKS, ctx.getString(R.string.channel_walks), NotificationManager.IMPORTANCE_DEFAULT)
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ADVICE, ctx.getString(R.string.channel_advice), NotificationManager.IMPORTANCE_DEFAULT)
         )
     }
 

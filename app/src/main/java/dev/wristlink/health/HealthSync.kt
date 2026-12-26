@@ -28,12 +28,11 @@ object HealthSync {
     private val ORDER = listOf(0x01, 0x02, 0x04, 0x06, 0x07, 0x08, 0x09, 0x0D, 0x0E, 0x0F, 0x10, 0x03)
     private val NO_OFFSET = setOf(0x04, 0x06, 0x07, 0x0D)
     /**
-     * Workouts (04) and sleep (07) never came back when asked with flag 0 and left out of the
-     * 0x0005 list, though the watch did record walks. Now they are listed in 0x0005
-     * (offset 0) and asked with flag 1 like the other types; if that gives nothing, once more with
-     * flag 0. The log says which way returned records.
+     * Workouts (04) never came back when asked with flag 0 and left out of the 0x0005 list, though the
+     * watch did record walks. So they are listed in 0x0005 (offset 0) and asked with flag 1; if that gives
+     * nothing, once more with flag 0. Sleep (07) does come back with flag 0, as in the first versions.
      */
-    private val TRY_BOTH = setOf(0x04, 0x07)
+    private val TRY_BOTH = setOf(0x04)
     private val FLAG0_ONLY = NO_OFFSET - TRY_BOTH
     private val SUMMARY = ORDER.filter { it !in FLAG0_ONLY }
     /** Flag used for the current type's "today" request, items seen for it, and whether flag 0 was tried. */
@@ -158,7 +157,7 @@ object HealthSync {
     }
 
     private fun onData(p: ByteArray) {
-        if (current in TRY_BOTH && p.size >= 7 && p[1].toInt() and 0xFF == current) {
+        if ((current in TRY_BOTH || current == HealthParser.SLEEP) && p.size >= 7 && p[1].toInt() and 0xFF == current) {
             val n = (p[5].toInt() and 0xFF) or ((p[6].toInt() and 0xFF) shl 8)
             // Workouts come with a count of 0 and the data length in bytes 9-12 instead.
             val bytes = if (p.size >= 13) (p[9].toInt() and 0xFF) or ((p[10].toInt() and 0xFF) shl 8) or
@@ -232,6 +231,7 @@ object HealthSync {
         io.execute {
             try { Energy.update(app) } catch (e: Exception) { WatchLink.log("Energy level failed: ${e.message}") }
             try { HealthAlerts.check(app) } catch (e: Exception) { WatchLink.log("Health alert check failed: ${e.message}") }
+            Backup.autoIfDue(app)
             main.post {
                 prefs().edit().putLong("last", System.currentTimeMillis()).apply()
                 val past = if (pastDaysTotal > 0) ", $pastDaysTotal older day(s) fetched" else ""

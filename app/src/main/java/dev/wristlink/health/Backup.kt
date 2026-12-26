@@ -5,8 +5,15 @@ import android.content.Context
 import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import android.provider.DocumentsContract
+import dev.wristlink.MainActivity
+import dev.wristlink.PhoneNotify
+import dev.wristlink.Prefs
+import dev.wristlink.R
+import dev.wristlink.WatchLink
 import java.io.File
 import java.io.IOException
+import java.time.LocalDate
 
 /**
  * All health data in one file you keep yourself, for a new or reset phone (Android's own backup is off, so nothing
@@ -16,6 +23,41 @@ object Backup {
     private val TABLES = listOf("samples", "steps", "sleep", "sessions", "routes", "workouts")
     private const val COPY = "restore.db"
 
+    private const val WEEK_MS = 7 * 86_400_000L
+    /** Weekly backups kept in the folder. */
+    private const val KEEP = 4
+
+    /** After a sync, on a background thread: the weekly copy into the folder you chose. Says so once when it fails. */
+    fun autoIfDue(ctx: Context) {
+        if (Prefs.backupFolder(ctx) == null || System.currentTimeMillis() - Prefs.backupAt(ctx) < WEEK_MS) return
+        try {
+            saveToFolder(ctx)
+            WatchLink.log("Automatic backup saved")
+        } catch (e: Exception) {
+            WatchLink.log("Automatic backup failed: ${e.message}")
+            if (Prefs.backupFailed(ctx)) return
+            Prefs.setBackupFailed(ctx)
+            PhoneNotify.show(ctx, PhoneNotify.CHANNEL_REMINDERS, 32, ctx.getString(R.string.auto_backup_failed_title),
+                ctx.getString(R.string.auto_backup_failed_text), MainActivity.ROUTE_TODAY)
+        }
+    }
+
+    /** A new file in the chosen folder; then the oldest of its own files go, never anything else. */
+    @Synchronized
+    fun saveToFolder(ctx: Context) {
+        val tree = Uri.parse(Prefs.backupFolder(ctx) ?: throw IOException("no folder chosen"))
+        val r = ctx.contentResolver
+        val dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        val doc = DocumentsContract.createDocument(r, dir, "application/octet-stream", "wristlink-health-" + LocalDate.now() + ".db")
+            ?: throw IOException("no access to the folder")
+        fun delete(u: Uri) = try { DocumentsContract.deleteDocument(r, u) } catch (e: Exception) { false } // already gone
+        try { save(ctx, doc) } catch (e: Exception) { delete(doc); throw e }
+        val made = Prefs.backupFiles(ctx) + doc.toString()
+        made.dropLast(KEEP).forEach { delete(Uri.parse(it)) }
+        Prefs.setBackupDone(ctx, made.takeLast(KEEP))
+    }
+
+    @Synchronized
     fun save(ctx: Context, to: Uri) {
         val tmp = File(ctx.cacheDir, "backup.db")
         tmp.delete()
