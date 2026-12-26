@@ -37,8 +37,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -402,7 +400,7 @@ private fun WatchSettingsCard(ctx: Context, onOpen: (String) -> Unit) {
             Text(stringResource(if (connected) R.string.on_watch_reading else R.string.on_watch_offline),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp))
-            return@Card
+            return@PlainCard
         }
         if (raise != null) {
             ToggleRow(null, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.raise_wake),
