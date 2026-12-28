@@ -234,6 +234,21 @@ object Prefs {
     /** The day (epoch day) today's advice was sent, or known to be impossible. */
     fun morningDone(c: Context) = sp(c).getLong("morningDone", 0)
     fun setMorningDone(c: Context, day: Long) = sp(c).edit().putLong("morningDone", day).apply()
+    /** Sunday (epoch day) of the last review sent; without one nothing counts as missed. */
+    fun weekDone(c: Context) = sp(c).getLong("weekDone", Long.MAX_VALUE)
+    fun setWeekDone(c: Context, day: Long) = sp(c).edit().putLong("weekDone", day).apply()
+
+    /** The outdoor workout running on the watch, so a restart of the app can go on with its route. */
+    class OpenWorkout(val begun: String, val route: Long, val sentM: Int)
+    fun openWorkout(c: Context): OpenWorkout? = sp(c).run {
+        val begun = getString("openBegun", null) ?: return@run null
+        val age = System.currentTimeMillis() - getLong("openAt", 0)
+        if (age in 0..2 * 3_600_000L) OpenWorkout(begun, getLong("openRoute", 0), getInt("openSent", 0)) else null
+    }
+    fun setOpenWorkout(c: Context, w: OpenWorkout?) = sp(c).edit().apply {
+        if (w == null) remove("openBegun")
+        else putString("openBegun", w.begun).putLong("openRoute", w.route).putInt("openSent", w.sentM).putLong("openAt", System.currentTimeMillis())
+    }.apply()
     fun weekOn(c: Context) = sp(c).getBoolean("weekOn", true)
     fun weekAt(c: Context) = sp(c).getInt("weekAt", 19 * 60)
     fun setWeek(c: Context, on: Boolean, at: Int) = sp(c).edit().putBoolean("weekOn", on).putInt("weekAt", at).apply()

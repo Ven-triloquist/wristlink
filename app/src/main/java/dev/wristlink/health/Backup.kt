@@ -44,14 +44,16 @@ object Backup {
 
     /** A new file in the chosen folder; then the oldest of its own files go, never anything else. */
     @Synchronized
-    fun saveToFolder(ctx: Context) {
-        val tree = Uri.parse(Prefs.backupFolder(ctx) ?: throw IOException("no folder chosen"))
+    fun saveToFolder(ctx: Context, folder: String? = Prefs.backupFolder(ctx)) {
+        val tree = Uri.parse(folder ?: throw IOException("no folder chosen"))
         val r = ctx.contentResolver
         val dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         val doc = DocumentsContract.createDocument(r, dir, "application/octet-stream", "wristlink-health-" + LocalDate.now() + ".db")
             ?: throw IOException("no access to the folder")
         fun delete(u: Uri) = try { DocumentsContract.deleteDocument(r, u) } catch (e: Exception) { false } // already gone
         try { save(ctx, doc) } catch (e: Exception) { delete(doc); throw e }
+        // A new folder only takes over once a backup in it worked.
+        if (folder != Prefs.backupFolder(ctx)) Prefs.setBackupFolder(ctx, folder)
         val made = Prefs.backupFiles(ctx) + doc.toString()
         made.dropLast(KEEP).forEach { delete(Uri.parse(it)) }
         Prefs.setBackupDone(ctx, made.takeLast(KEEP))

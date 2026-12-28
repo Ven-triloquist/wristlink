@@ -16,8 +16,13 @@ class AdviceTest {
     }
 
     @Test fun reviewComesOnSunday() { // 1 and 8 March 2026 are Sundays
-        assertEquals(at(8, 19), Advice.nextWeek(at(3, 12), 1140))
-        assertEquals(at(8, 19), Advice.nextWeek(at(8, 18), 1140))
-        assertEquals(at(8, 19), Advice.nextWeek(at(1, 19), 1140))
+        assertEquals(at(8, 19), Advice.nextWeek(at(3, 12), 1140, false))
+        assertEquals(at(8, 19), Advice.nextWeek(at(8, 18), 1140, false))
+        assertEquals(at(8, 19), Advice.nextWeek(at(1, 19), 1140, true))
+        // Missed: still the same evening, or Monday from 8:00.
+        assertEquals(at(1, 21, 2), Advice.nextWeek(at(1, 21), 1140, false))
+        assertEquals(at(2, 8), Advice.nextWeek(at(2, 3), 1140, false))
+        assertEquals(at(2, 12, 2), Advice.nextWeek(at(2, 12), 1140, false))
+        assertEquals(at(8, 19), Advice.nextWeek(at(2, 12), 1140, true))
     }
 }

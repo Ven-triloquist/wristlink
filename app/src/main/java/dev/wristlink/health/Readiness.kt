@@ -41,7 +41,8 @@ object Readiness {
         }
         val level = when {
             signs.size >= 2 || up >= 10 || (sleepMin != null && sleepMin < 5 * 60) -> Level.EASY
-            signs.isEmpty() && up <= 2 && (sleepMin == null || sleepMin >= 6 * 60 + 30) -> Level.TRAIN
+            // Without sleep there is no telling whether the night was long enough for a hard workout.
+            signs.isEmpty() && up <= 2 && sleepMin != null && sleepMin >= 6 * 60 + 30 -> Level.TRAIN
             else -> Level.NORMAL
         }
         return Result(level, signs, last.rest, usual)

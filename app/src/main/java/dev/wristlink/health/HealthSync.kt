@@ -49,6 +49,8 @@ object HealthSync {
     private var current = -1
     private var requestedOffset = 0
     private var stored = 0
+    /** The watch answered at least one request of this sync. */
+    private var answered = false
     /** True while fetching older days of [current] (flag 0). */
     private var history = false
     private var historyDays = 0
@@ -86,6 +88,7 @@ object HealthSync {
         this.onEnd = onEnd
         startedAt = SystemClock.elapsedRealtime()
         stored = 0
+        answered = false
         pastDaysTotal = 0
         queue.clear(); queue.addAll(ORDER)
         WatchLink.log("Health sync started")
@@ -157,6 +160,7 @@ object HealthSync {
     }
 
     private fun onData(p: ByteArray) {
+        answered = true
         if ((current in TRY_BOTH || current == HealthParser.SLEEP) && p.size >= 7 && p[1].toInt() and 0xFF == current) {
             val n = (p[5].toInt() and 0xFF) or ((p[6].toInt() and 0xFF) shl 8)
             // Workouts come with a count of 0 and the data length in bytes 9-12 instead.
@@ -233,9 +237,9 @@ object HealthSync {
             try { HealthAlerts.check(app) } catch (e: Exception) { WatchLink.log("Health alert check failed: ${e.message}") }
             Backup.autoIfDue(app)
             main.post {
-                prefs().edit().putLong("last", System.currentTimeMillis()).apply()
+                if (answered) prefs().edit().putLong("last", System.currentTimeMillis()).apply()
                 val past = if (pastDaysTotal > 0) ", $pastDaysTotal older day(s) fetched" else ""
-                WatchLink.log("Health sync done ($stored records$past) in %.1f s".format(took))
+                WatchLink.log((if (answered) "Health sync done" else "Health sync failed, no answers") + " ($stored records$past) in %.1f s".format(took))
                 onUpdated?.invoke()
                 ended()
             }

@@ -24,6 +24,7 @@ back: system back = top-bar back; back on a tab goes to Today first. Tabs and pa
 - Icon style: Filled (material-icons-core) plus Material Symbols drawables.
 
 ## Decisions and exceptions
+- 2026-12-28: Today opens on the user's own cards. Advice and the weekly review are folded one-line rows (FoldRow) in one card under the first row of cards; only urgent readings (Insight.urgent) are shown in full above them.
 - 2026-12-10: gradients deepened so white text is readable (stress was 1.6:1). Watch card moved off violet to brand blue, Exercise to pink, so violet only means sleep (and the strength category).
 - 2026-12-10: settings rows use plain grey icons; a row keeps a measurement colour only when it is about that measurement.
 - 2026-12-11: 0.17.4 was too dark; light ends brightened to 3:1+ (large-text level). Workout cards use heightIn so large fonts fit. Exercise gets a "Done recently" list (phone sessions + watch workouts).

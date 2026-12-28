@@ -2,6 +2,7 @@ package dev.wristlink.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,6 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -57,6 +61,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -422,21 +427,49 @@ private fun ExplainCard(metric: Metric, why: List<String>, todo: Insight?, onOpe
     }
 }
 
+/** One line of advice; a tap opens the reasons and the button. */
+@Composable
+internal fun FoldRow(title: String, tone: Tone, content: @Composable () -> Unit) {
+    var open by rememberSaveable(title) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = stringResource(if (open) R.string.fold_hide else R.string.fold_show)) { open = !open }
+                .heightIn(min = 48.dp).padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(R.drawable.ic_bulb), null, Modifier.size(18.dp), tint = toneColor(tone))
+            Spacer(Modifier.width(12.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (open) Column(Modifier.padding(start = 48.dp, end = 18.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+    }
+}
+
+/** The explanation and button of an insight whose title is already on screen. */
+@Composable
+internal fun InsightBody(ins: Insight, onOpen: (String) -> Unit) {
+    Text(ins.text, style = MaterialTheme.typography.bodyMedium)
+    if (ins.action != null && ins.actionLabel != null) {
+        TextButton(onClick = { onOpen(ins.action) }, contentPadding = PaddingValues(horizontal = 0.dp)) { Text(ins.actionLabel) }
+    }
+}
+
+@Composable
+private fun toneColor(t: Tone) = when (t) { Tone.GOOD -> StatusColors.good; Tone.WARN -> StatusColors.warn; Tone.INFO -> MaterialTheme.colorScheme.primary }
+
 /** One finding or piece of advice, with a button when there is something to start or open. */
 @Composable
 internal fun InsightRow(ins: Insight, onOpen: (String) -> Unit) {
     Row(verticalAlignment = Alignment.Top) {
-        val c = when (ins.tone) { Tone.GOOD -> StatusColors.good; Tone.WARN -> StatusColors.warn; Tone.INFO -> MaterialTheme.colorScheme.primary }
+        val c = toneColor(ins.tone)
         Box(Modifier.padding(top = 2.dp).size(26.dp).background(c.copy(alpha = 0.15f), CircleShape), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.ic_bulb), null, Modifier.size(15.dp), tint = c)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             if (ins.title != null) Text(ins.title, style = MaterialTheme.typography.titleMedium)
-            Text(ins.text, style = MaterialTheme.typography.bodyMedium)
-            if (ins.action != null && ins.actionLabel != null) {
-                TextButton(onClick = { onOpen(ins.action) }, contentPadding = PaddingValues(horizontal = 0.dp)) { Text(ins.actionLabel) }
-            }
+            InsightBody(ins, onOpen)
         }
     }
 }

@@ -25,7 +25,8 @@ class ReadinessTest {
 
     @Test fun oneSignIsANormalDayTwoAreAnEasyOne() {
         assertEquals(Level.TRAIN, Readiness.judge(Night(61, 41.0), usual, 450, false).level)
-        assertEquals(Level.TRAIN, Readiness.judge(Night(58, null), usual, null, false).level)
+        assertEquals(Level.TRAIN, Readiness.judge(Night(58, null), usual, 450, false).level)
+        assertEquals(Level.NORMAL, Readiness.judge(Night(58, 40.0), usual, null, false).level)
         assertEquals(Level.NORMAL, Readiness.judge(Night(60, 40.0), usual, 450, true).level)
         assertEquals(Level.NORMAL, Readiness.judge(Night(60, 40.0), usual, 370, false).level)
         val tired = Readiness.judge(Night(60, 30.0), usual, 450, true)

@@ -271,7 +271,7 @@ object WatchLink {
         Reminders.pushMoveReminder(app)
         WatchSetup.pushAll(app)
         readLive()
-        if (workoutSince != null) expectProgress(SILENCE_MS)
+        if (workoutSince != null) { pauseUnsure = WorkoutGps.isPaused; expectProgress(SILENCE_MS) }
         main.removeCallbacks(poll)
         main.postDelayed(poll, POLL_MS)
         main.removeCallbacks(healthTimer)
@@ -408,9 +408,18 @@ object WatchLink {
     /** The phone's distance when the watch was last heard. */
     private var heardM = 0
     /** Metres in one silent stretch: less = standing still, more = in a car. In between you’re still at it. */
-    private val STILL_GOING = 200..5000
+    internal val STILL_GOING = 200..5000
+    /** The watch wants phone GPS for this workout. */
+    private var outdoor = false
+    /** The link dropped during a pause, so the watch's "resumed" may have been lost. */
+    private var pauseUnsure = false
+    private const val MAX_PAUSE_MS = 60 * 60_000L
     private val workoutSilent = Runnable {
-        if (workoutSince == null || WorkoutGps.isPaused) return@Runnable
+        if (workoutSince == null) return@Runnable
+        if (WorkoutGps.isPaused && SystemClock.elapsedRealtime() - heardAt < MAX_PAUSE_MS) {
+            expectProgress(SILENCE_MS)
+            return@Runnable
+        }
         val m = WorkoutGps.distanceIfRecording() ?: 0
         if (m - heardM in STILL_GOING) {
             log("Watch: silent about the workout, but you’re still moving (%d m), so the phone keeps recording".format(m - heardM))
@@ -442,8 +451,10 @@ object WatchLink {
         // A new workout while the last one never ended: don't add it to that route.
         val begun = "%d %d %d".format(w.day, w.hour, w.minute)
         if (workoutSince != null && begun != workoutBegun && now - heardAt > 60_000) endWorkout()
-        workoutBegun = begun
         heardAt = now
+        // The same workout again after a restart of the app: go on with its route.
+        if (workoutSince == null && Prefs.openWorkout(app)?.begun == begun) goOnWithWorkout()
+        workoutBegun = begun
         expectProgress(SILENCE_MS)
         if (workoutSince == null) {
             workoutSince = now
@@ -451,12 +462,32 @@ object WatchLink {
             heardM = 0
             replies = 0
             phoneBase = null
+            outdoor = false
+            Prefs.setOpenWorkout(app, null)
             log("Watch: workout started (type %d, operate %d)".format(w.sport, w.operate))
         }
         if (w.operate == 1 && key != lastGpsAsk) {
             lastGpsAsk = key
+            outdoor = true
             WorkoutGps.start(app)
+            rememberWorkout()
         }
+    }
+
+    private fun rememberWorkout() = Prefs.setOpenWorkout(app, Prefs.OpenWorkout(workoutBegun, WorkoutGps.routeStart, sentM))
+
+    /** The app restarted, or ended the workout itself after a long silence, while the watch is still at it. */
+    private fun goOnWithWorkout() {
+        val w = Prefs.openWorkout(app) ?: return
+        log("Watch: the workout is still running, going on with its route")
+        workoutSince = SystemClock.elapsedRealtime()
+        workoutBegun = w.begun
+        outdoor = true
+        sentM = w.sentM
+        replies = 0
+        phoneBase = null
+        WorkoutGps.start(app, w.route)
+        heardM = WorkoutGps.recordedM ?: 0
     }
 
     /** Distance last sent to the watch in this workout; it never goes down. */
@@ -473,6 +504,9 @@ object WatchLink {
      */
     private fun onWorkoutProgress(v: ByteArray) {
         heardAt = SystemClock.elapsedRealtime()
+        if (workoutSince == null && PhoneWorkout.status.phase == PhoneWorkout.Phase.IDLE) goOnWithWorkout()
+        if (pauseUnsure && WorkoutGps.isPaused) { log("Watch: workout goes on after the pause"); WorkoutGps.resume() }
+        pauseUnsure = false
         expectProgress(SILENCE_MS)
         if (WorkoutGps.problem != null) WorkoutGps.start(app) // location may be switched on by now
         val watchM = Ido.workoutProgressDistance(v)
@@ -487,6 +521,7 @@ object WatchLink {
         }
         sentM = maxOf(sentM, m)
         conn?.send(Ido.workoutProgressReply(sentM), "workout distance", quiet = true)
+        if (outdoor && workoutSince != null) rememberWorkout()
         // The first 4 minutes in full (that is when the watch says "GPS lost"), then about once every 3 minutes.
         if (replies++ < 15 || replies % 10 == 0)
             log("Workout distance: watch %d m, phone %s, sent %d m".format(watchM, phoneM?.let { "$it m" } ?: "no GPS fix yet", sentM))
@@ -495,6 +530,7 @@ object WatchLink {
     private fun onWorkoutEnd() {
         conn?.send(Ido.workoutOk(0x13), "workout end OK")
         log("Watch: workout ended")
+        Prefs.setOpenWorkout(app, null)
         endWorkout()
     }
 
@@ -547,6 +583,7 @@ object WatchLink {
             Ido.isWorkoutEnd(v) -> onWorkoutEnd()
             Ido.isWorkoutPause(v) -> {
                 conn?.send(Ido.workoutOk(0x14), "workout pause OK"); log("Watch: workout paused"); WorkoutGps.pause()
+                pauseUnsure = false; heardAt = SystemClock.elapsedRealtime()
             }
             Ido.isWorkoutResume(v) -> {
                 conn?.send(Ido.workoutOk(0x15), "workout resume OK"); log("Watch: workout resumed"); WorkoutGps.resume()

@@ -93,10 +93,10 @@ object HealthAlerts {
     /** Two readings further apart than this don't count as "in a row". */
     private const val PAIR_S = 2400L
 
-    /** Readings above [limit] while [still], when the one before it was too. */
+    /** Readings of [limit] or more while [still], when the one before it was too. */
     internal fun twiceHigh(s: List<HealthParser.Sample>, limit: Int, still: (Long) -> Boolean): List<HealthParser.Sample> =
         s.zipWithNext().filter { (a, b) ->
-            a.value > limit && b.value > limit && b.time - a.time <= PAIR_S && still(a.time) && still(b.time)
+            a.value >= limit && b.value >= limit && b.time - a.time <= PAIR_S && still(a.time) && still(b.time)
         }.map { it.second }
 
     /**

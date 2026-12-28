@@ -53,7 +53,11 @@ class Bucket(
 
 enum class Tone { GOOD, INFO, WARN }
 
-class Insight(val text: String, val tone: Tone, val action: String? = null, val actionLabel: String? = null, val title: String? = null)
+/** [urgent]: a reading to look at right away, shown in full at the top of Today. */
+class Insight(
+    val text: String, val tone: Tone, val action: String? = null, val actionLabel: String? = null, val title: String? = null,
+    val urgent: Boolean = false,
+)
 
 class Stat(val label: String, val value: String)
 

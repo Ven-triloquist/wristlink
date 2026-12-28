@@ -85,6 +85,11 @@ class HealthDb private constructor(ctx: Context, name: String = "health.db") : S
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    /** Distance and points (as stored) of the route that began at [start], to go on with it. */
+    fun routeText(start: Long): Pair<Int, String>? = readableDatabase.rawQuery(
+        "SELECT distance, points FROM routes WHERE start = ?", arrayOf("$start"),
+    ).use { c -> if (c.moveToNext()) c.getInt(0) to c.getString(1).orEmpty() else null }
+
     fun recentRoutes(limit: Int): List<Route> = readableDatabase.rawQuery(
         "SELECT start, end_time, distance, points FROM routes ORDER BY start DESC LIMIT $limit", null,
     ).use { c ->

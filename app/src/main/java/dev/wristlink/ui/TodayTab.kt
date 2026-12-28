@@ -242,18 +242,27 @@ fun TodayTab(
             }
         }
 
-        if (advice.isNotEmpty() && !editing) item(key = "advice") {
-            SectionCard(stringResource(R.string.now_title)) { advice.forEach { InsightRow(it, onOpen) } }
+        // Only a reading to look at right away goes above your own cards.
+        val (urgent, tips) = advice.partition { it.urgent }
+        if (urgent.isNotEmpty() && !editing) item(key = "urgent") {
+            SectionCard(stringResource(R.string.now_title)) { urgent.forEach { InsightRow(it, onOpen) } }
         }
-        if (review != null && !editing) item(key = "review") {
-            SectionCard(stringResource(R.string.review_title)) {
-                review.lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                InsightRow(review.tip, onOpen)
+        fun tipsCard() {
+            if (!editing && (tips.isNotEmpty() || review != null)) item(key = "tips") {
+                PlainCard(Modifier.fillMaxWidth()) {
+                    tips.forEach { FoldRow(it.title ?: it.text, it.tone) { InsightBody(it, onOpen) } }
+                    if (review != null) FoldRow(stringResource(R.string.review_title), Tone.INFO) {
+                        review.lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                        InsightBody(review.tip, onOpen)
+                    }
+                }
             }
         }
 
         val shown = if (editing) layout else layout.filter { it.shown }
-        for (row in rows(shown)) {
+        val cardRows = rows(shown)
+        if (cardRows.isEmpty()) tipsCard()
+        cardRows.forEachIndexed { n, row ->
             item(key = row.joinToString { it.card.key }) {
                 val cell: @Composable (CardSlot) -> Unit = { slot ->
                     val i = layout.indexOfFirst { it.card == slot.card }
@@ -272,6 +281,7 @@ fun TodayTab(
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
+            if (n == 0) tipsCard()
         }
         if (!editing) item {
             Text(

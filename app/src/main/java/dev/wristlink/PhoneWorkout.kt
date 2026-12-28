@@ -29,6 +29,10 @@ object PhoneWorkout {
     private var pausedAt = 0L
     private var hr = 0
     private var steps = 0
+    /** Progress messages in a row without an answer from the watch: 10 minutes' worth means its "ended" got lost. */
+    private var unanswered = 0
+    private const val MAX_UNANSWERED = 300
+    private var heardM = 0
 
     private val statusValue = mutableStateOf(Status(Phase.IDLE, 0, 0, 0, 0))
     var status: Status
@@ -51,7 +55,7 @@ object PhoneWorkout {
         if (WatchLink.state != WatchLink.State.CONNECTED) { WatchLink.log("Workout not started: watch not connected"); return false }
         val t = LocalDateTime.now()
         session = Ido.Session(t.dayOfMonth, t.hour, t.minute, t.second)
-        sport = type; hr = 0; steps = 0; pausedTotal = 0; startedAt = 0
+        sport = type; hr = 0; steps = 0; pausedTotal = 0; startedAt = 0; unanswered = 0; heardM = 0
         update(Phase.STARTING)
         WatchLink.send(Ido.appWorkoutStart(session!!, type), "start workout on watch (type $type)")
         main.postDelayed(noStart, 6_000)
@@ -70,6 +74,13 @@ object PhoneWorkout {
                 val meters = WorkoutGps.distanceIfRecording() ?: 0
                 WatchLink.sendQuiet(Ido.appWorkoutProgress(s, seconds(), 0, meters / 10))
                 update()
+                if (++unanswered >= MAX_UNANSWERED) {
+                    if (meters - heardM !in WatchLink.STILL_GOING) {
+                        WatchLink.log("Watch: no answer about the workout any more, ending it on the phone")
+                        return finishLocal(true)
+                    }
+                    unanswered = 0; heardM = meters
+                }
             }
             main.postDelayed(this, 2_000)
         }
@@ -136,6 +147,7 @@ object PhoneWorkout {
                 }
             }
             0x02 -> {
+                unanswered = 0; heardM = WorkoutGps.distanceIfRecording() ?: heardM
                 if (v.size >= 11) { steps = Ido.appWorkoutLiveSteps(v); hr = Ido.appWorkoutLiveHr(v); update() }
             }
             0x03 -> WatchLink.log("Watch: workout ended (summary received)")

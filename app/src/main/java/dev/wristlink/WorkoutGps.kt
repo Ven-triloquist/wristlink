@@ -40,7 +40,12 @@ object WorkoutGps {
     var problem: Int? = null
         private set
 
+    /** Start (seconds) of the route being recorded, 0 when none; it is the route's key in the database. */
+    val routeStart get() = if (recording) startedAt / 1000 else 0L
+
     private var savedAt = 0L
+    /** When GPS last gave a position (elapsedRealtime), good or not. */
+    private var fixAt = 0L
     private var startedAt = 0L
     private var startedElapsedNs = 0L
     private var distanceM = 0.0
@@ -53,8 +58,10 @@ object WorkoutGps {
     /** A new point is kept once you moved at least this far (metres). */
     private const val MIN_STEP_M = 5f
     private const val MISSING_ID = 21
-    /** Safety stop in case the watch's "workout ended" never arrives. */
+    /** Safety stop in case the watch's "workout ended" never arrives. Still moving = another hour. */
     private const val MAX_DURATION_MS = 4 * 3_600_000L
+    private const val EXTRA_MS = 3_600_000L
+    private var safetyM = 0.0
 
     fun hasPermission(c: Context) =
         c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -66,7 +73,8 @@ object WorkoutGps {
     private val listener = LocationListener { loc -> onLocation(loc) }
 
     @SuppressLint("MissingPermission")
-    fun start(ctx: Context) {
+    /** [goOn]: the route to continue after a restart of the app (its [routeStart]), 0 for a new one. */
+    fun start(ctx: Context, goOn: Long = 0) {
         app = ctx.applicationContext
         if (recording) return
         if (!hasPermission(app)) return fail(R.string.route_no_permission, "no location permission")
@@ -81,7 +89,17 @@ object WorkoutGps {
         last = null
         points.setLength(0)
         pointCount = 0
+        val old = if (goOn > 0) try { HealthDb.get(app).routeText(goOn) } catch (e: Exception) { null } else null
+        if (old != null && old.second.isNotEmpty()) {
+            startedElapsedNs -= (startedAt - goOn * 1000) * 1_000_000
+            startedAt = goOn * 1000
+            distanceM = old.first.toDouble()
+            points.append(old.second)
+            pointCount = old.second.count { it == ';' } + 1
+        }
+        safetyM = distanceM
         savedAt = android.os.SystemClock.elapsedRealtime()
+        fixAt = savedAt
         try {
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2_000L, 0f, listener, Looper.getMainLooper())
             WatchLink.log("Phone GPS: recording the route")
@@ -91,7 +109,7 @@ object WorkoutGps {
         }
         if (problem != null) app.getSystemService(NotificationManager::class.java)?.cancel(MISSING_ID) // solved
         problem = null
-        recordedM = 0
+        recordedM = distanceM.toInt()
         main.removeCallbacks(safetyStop)
         main.postDelayed(safetyStop, MAX_DURATION_MS)
     }
@@ -104,18 +122,26 @@ object WorkoutGps {
         tellMissing(reason)
     }
 
-    private fun tellMissing(reason: Int) {
-        val title = app.getString(R.string.route_missing_title); val text = app.getString(reason)
+    private fun tellMissing(reason: Int, titleId: Int = R.string.route_missing_title) {
+        val title = app.getString(titleId); val text = app.getString(reason)
         PhoneNotify.show(app, PhoneNotify.CHANNEL_WALKS, MISSING_ID, title, text)
         if (!Prefs.isQuietNow(app)) WatchLink.forward(app.getString(R.string.app_name), title, text, Prefs.defaultIcon(app))
     }
 
-    private val safetyStop = Runnable {
-        WatchLink.log("Phone GPS: no “workout ended” from the watch after 4 hours, saving the route")
-        stop(app)
+    private val safetyStop = object : Runnable {
+        override fun run() {
+            if (distanceM - safetyM >= 200) {
+                safetyM = distanceM
+                main.postDelayed(this, EXTRA_MS)
+                return
+            }
+            WatchLink.log("Phone GPS: no “workout ended” from the watch and not moving any more, saving the route")
+            stop(app)
+        }
     }
 
     private fun onLocation(loc: Location) {
+        fixAt = android.os.SystemClock.elapsedRealtime()
         if (!recording || paused) return
         if (loc.hasAccuracy() && loc.accuracy > MAX_ACCURACY_M) return
         val prev = last
@@ -153,7 +179,10 @@ object WorkoutGps {
                     PhoneNotify.show(app, PhoneNotify.CHANNEL_WALKS, 20, app.getString(R.string.route_saved_title),
                         app.getString(R.string.route_saved_text, "%.2f".format(meters / 1000.0)), "activity/$start")
                 }
-            } catch (e: Exception) { WatchLink.log("Phone GPS: couldn’t save the route (${e.message})") }
+            } catch (e: Exception) {
+                WatchLink.log("Phone GPS: couldn’t save the route (${e.message})")
+                if (done != null) main.post { tellMissing(R.string.route_not_saved) }
+            }
         }
     }
 
@@ -186,5 +215,8 @@ object WorkoutGps {
             return
         }
         save("Phone GPS: route saved, %.2f km, %d points".format(distanceM / 1000.0, pointCount))
+        // Android cuts off the GPS in the background without “Allow all the time”.
+        if (!hasBackgroundPermission(app) && android.os.SystemClock.elapsedRealtime() - fixAt > 2 * 60_000L)
+            tellMissing(R.string.route_not_always, R.string.route_cut_title)
     }
 }

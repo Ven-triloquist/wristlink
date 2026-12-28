@@ -118,10 +118,9 @@ fun SettingsTab(
             backupBusy = true
             autoResult = try {
                 ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                Prefs.setBackupFolder(ctx, uri.toString())
-                withContext(Dispatchers.IO) { Backup.saveToFolder(ctx) }
+                withContext(Dispatchers.IO) { Backup.saveToFolder(ctx, uri.toString()) }
                 null
-            } catch (e: Exception) { Prefs.setBackupFolder(ctx, null); failed(e) }
+            } catch (e: Exception) { failed(e) }
             backupBusy = false
             changed()
         }
@@ -176,9 +175,11 @@ fun SettingsTab(
                 ToggleSettingRow(null, R.drawable.ic_heart, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.auto_backup),
                     when {
                         backupBusy -> stringResource(R.string.backup_busy)
+                        autoResult != null -> autoResult!!
                         Prefs.backupFailed(ctx) -> stringResource(R.string.auto_backup_failed)
                         else -> stringResource(R.string.auto_backup_on, java.time.Instant.ofEpochMilli(Prefs.backupAt(ctx)).atZone(java.time.ZoneId.systemDefault())
-                            .format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)))
+                            .format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))) +
+                            if (Prefs.syncInterval(ctx) == 0) ". " + stringResource(R.string.waits_for_sync) else ""
                     }, folder != null, off = autoResult ?: stringResource(R.string.auto_backup_off),
                     onClick = { if (!backupBusy) { autoResult = null; pickFolder.launch(null) } },
                 ) { on -> if (!backupBusy) { autoResult = null; if (on) pickFolder.launch(null) else { Prefs.setBackupFolder(ctx, null); changed() } } }
@@ -198,7 +199,8 @@ fun SettingsTab(
                 fun saveMorning(on: Boolean, at: Int) { Prefs.setMorning(ctx, on, at); Advice.schedule(ctx); changed() }
                 ToggleSettingRow(
                     null, R.drawable.ic_bulb, MaterialTheme.colorScheme.onSurfaceVariant, morningTitle,
-                    stringResource(R.string.morning_advice_detail, Setup.hm(morningAt)), Prefs.morningOn(ctx),
+                    stringResource(R.string.morning_advice_detail, Setup.hm(morningAt)) +
+                        if (Prefs.syncInterval(ctx) == 0) ". " + stringResource(R.string.waits_for_sync) else "", Prefs.morningOn(ctx),
                     onClick = { pickTime(ctx, morningTitle, morningAt) { saveMorning(true, it) } },
                 ) { saveMorning(it, morningAt) }
                 val reviewTitle = stringResource(R.string.week_review)

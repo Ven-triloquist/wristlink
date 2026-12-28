@@ -55,13 +55,14 @@ object Coach {
         val out = ArrayList<Insight>()
 
         if (values(db, HealthParser.SPO2, 1).count { it.value < 90 } >= 2)
-            out += Insight(ctx.getString(R.string.now_spo2), Tone.WARN, "metric/SPO2", ctx.getString(R.string.now_look))
+            out += Insight(ctx.getString(R.string.now_spo2), Tone.WARN, "metric/SPO2", ctx.getString(R.string.now_look), ctx.getString(R.string.now_spo2_title), urgent = true)
 
         // A fast heart without a reason in the last two hours: say it while it matters.
         val sessions = loadActivities(ctx).filter { !it.breathing }.map { it.start..it.end }
         day.heartRate.filter { it.time > now() - 2 * 3600 && it.value >= 100 && around(it.time, sessions, day.steps) == Around.STILL }
             .maxByOrNull { it.value }?.let {
-                out += Insight(ctx.getString(R.string.now_hr_still, it.value, clock(it.time)), Tone.WARN, "breathe/sigh", ctx.getString(R.string.action_sigh))
+                out += Insight(ctx.getString(R.string.now_hr_still, it.value, clock(it.time)), Tone.WARN, "breathe/sigh", ctx.getString(R.string.action_sigh),
+                    ctx.getString(R.string.now_hr_still_title), urgent = true)
             }
 
         // From breakfast to the evening: the day's answer first, then what's left to do.
@@ -75,32 +76,35 @@ object Coach {
         val restUsual = Cardio.restingHr(ctx)
         val tired = when {
             energy != null && energy < 30 && !easy && (known == null || h >= 12) ->
-                Insight(ctx.getString(R.string.now_energy_low, energy), Tone.WARN, "breathe/sigh", ctx.getString(R.string.action_sigh))
+                Insight(ctx.getString(R.string.now_energy_low, energy), Tone.WARN, "breathe/sigh", ctx.getString(R.string.action_sigh), ctx.getString(R.string.now_energy_low_title))
             known == null && restNow != null && restUsual != null && restNow >= restUsual + 6 ->
-                Insight(ctx.getString(R.string.now_rest_high, restNow, restUsual), Tone.WARN, "metric/HEART", ctx.getString(R.string.now_look))
+                Insight(ctx.getString(R.string.now_rest_high, restNow, restUsual), Tone.WARN, "metric/HEART", ctx.getString(R.string.now_look), ctx.getString(R.string.now_rest_high_title))
             else -> null
         }
         tired?.let { out += it }
 
         val peak = stressPeak(db)
         if (peak != null && (h == peak || h == peak - 1))
-            out += Insight(ctx.getString(R.string.now_stress, "%02d:00".format(peak)), Tone.INFO, "breathe/sigh", ctx.getString(R.string.action_sigh))
+            out += Insight(ctx.getString(R.string.now_stress, "%02d:00".format(peak)), Tone.INFO, "breathe/sigh", ctx.getString(R.string.action_sigh),
+                ctx.getString(R.string.now_stress_title, "%02d:00".format(peak)))
 
-        if (h >= 21 || h < 5) out += Insight(ctx.getString(R.string.now_evening), Tone.INFO, "breathe/relax", ctx.getString(R.string.action_relax))
+        if (h >= 21 || h < 5) out += Insight(ctx.getString(R.string.now_evening), Tone.INFO, "breathe/relax", ctx.getString(R.string.action_relax), ctx.getString(R.string.now_evening_title))
         else if (tired == null && !easy) {
             val left = Prefs.exerciseGoal(ctx) - week.weekMin
             val days = 8 - LocalDate.now().dayOfWeek.value
             val perDay = ceil(left / days.toDouble()).toInt()
             val plan = ctx.getString(R.string.now_plan)
+            fun walk(min: String) = ctx.getString(R.string.now_walk_title, min)
             out += when {
-                left <= 0 -> Insight(ctx.getString(R.string.now_week_done, week.weekMin), Tone.GOOD, "fitness", plan)
-                perDay > 45 -> Insight(ctx.getString(R.string.now_week_behind, left), Tone.INFO, "fitness", plan)
-                days == 1 -> Insight(ctx.getString(R.string.now_week_last, left), Tone.INFO, "fitness", plan)
-                else -> Insight(ctx.getString(R.string.now_week, left, days, perDay), Tone.INFO, "fitness", plan)
+                left <= 0 -> Insight(ctx.getString(R.string.now_week_done, week.weekMin), Tone.GOOD, "fitness", plan, ctx.getString(R.string.now_week_done_title))
+                perDay > 45 -> Insight(ctx.getString(R.string.now_week_behind, left), Tone.INFO, "fitness", plan, walk("20–30"))
+                days == 1 -> Insight(ctx.getString(R.string.now_week_last, left), Tone.INFO, "fitness", plan, walk("$left"))
+                else -> Insight(ctx.getString(R.string.now_week, left, days, perDay), Tone.INFO, "fitness", plan, walk("$perDay"))
             }
             val steps = Prefs.stepGoal(ctx) - day.totalSteps
             if (h >= 15 && day.totalSteps > 0 && steps in 1..4000)
-                out += Insight(ctx.getString(R.string.now_steps, "%,d".format(steps), ceil(steps / 100.0).toInt()), Tone.INFO)
+                out += Insight(ctx.getString(R.string.now_steps, "%,d".format(steps), ceil(steps / 100.0).toInt()), Tone.INFO,
+                    title = ctx.getString(R.string.now_steps_title, "%,d".format(steps)))
         }
         // Why there is no answer today only matters in the morning, and only if there's room.
         if (known == null && h < 12) ready?.let { out += it.insight }
@@ -140,7 +144,13 @@ object Coach {
         }
         return when (r.level) {
             Readiness.Level.TRAIN -> ready(R.string.ready_train_title, listOf(ctx.getString(R.string.ready_why_rested, r.rest)), ctx.getString(R.string.ready_train), Tone.GOOD, "fitness", R.string.now_plan)
-            Readiness.Level.NORMAL -> ready(R.string.ready_normal_title, why, ctx.getString(R.string.ready_normal), Tone.INFO)
+            Readiness.Level.NORMAL -> ready(R.string.ready_normal_title, why.ifEmpty {
+                listOf(when {
+                    sleep == null -> ctx.getString(R.string.ready_why_no_sleep)
+                    sleep < 6 * 60 + 30 -> ctx.getString(R.string.ready_why_sleep_bit, duration(sleep))
+                    else -> ctx.getString(R.string.ready_why_rest_bit, r.rest, r.usualRest)
+                })
+            }, ctx.getString(R.string.ready_normal), Tone.INFO)
             Readiness.Level.EASY -> ready(R.string.ready_easy_title, why, ctx.getString(R.string.ready_easy), Tone.WARN, "breathe/coherent", R.string.action_coherent)
             Readiness.Level.LEARNING -> ready(R.string.ready_learning_title, emptyList(), ctx.getString(R.string.ready_learning, r.nightsLeft), Tone.INFO)
             Readiness.Level.NO_NIGHT -> ready(R.string.ready_none_title, emptyList(), ctx.getString(R.string.ready_none), Tone.INFO)

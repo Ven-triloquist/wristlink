@@ -33,7 +33,7 @@ object Advice {
     fun schedule(ctx: Context) {
         val now = LocalDateTime.now()
         plan(ctx, 2, ACTION_MORNING, nextMorning(now, Prefs.morningAt(ctx), Prefs.morningDone(ctx) == now.toLocalDate().toEpochDay()).takeIf { Prefs.morningOn(ctx) })
-        plan(ctx, 3, ACTION_WEEK, nextWeek(now, Prefs.weekAt(ctx)).takeIf { Prefs.weekOn(ctx) })
+        plan(ctx, 3, ACTION_WEEK, nextWeek(now, Prefs.weekAt(ctx), Prefs.weekDone(ctx) >= lastSunday(now.toLocalDate()).toEpochDay()).takeIf { Prefs.weekOn(ctx) })
     }
 
     private fun plan(ctx: Context, code: Int, action: String, at: LocalDateTime?) {
@@ -53,7 +53,13 @@ object Advice {
         return if (t.isAfter(first.plusHours(WINDOW_H))) first.plusDays(1) else t
     }
 
-    internal fun nextWeek(now: LocalDateTime, atMin: Int): LocalDateTime {
+    private fun lastSunday(d: LocalDate) = d.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
+
+    /** Sunday at the chosen time. A missed one ([done] is false: phone off, say) still comes until the end of Monday, not at night. */
+    internal fun nextWeek(now: LocalDateTime, atMin: Int, done: Boolean): LocalDateTime {
+        val sunday = lastSunday(now.toLocalDate())
+        if (!done && !now.isBefore(sunday.atStartOfDay().plusMinutes(atMin.toLong())) && now.toLocalDate() <= sunday.plusDays(1))
+            return if (now.toLocalDate() == sunday) now.plusMinutes(2) else maxOf(now.plusMinutes(2), sunday.plusDays(1).atTime(8, 0))
         val t = now.toLocalDate().with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY)).atStartOfDay().plusMinutes(atMin.toLong())
         return if (t.isAfter(now)) t else t.plusWeeks(1)
     }
@@ -87,7 +93,10 @@ object Advice {
     }
 
     private fun week(ctx: Context) {
-        val r = loadWeekReview(ctx, reviewDay(ctx) ?: return) ?: return
+        val day = reviewDay(ctx) ?: return
+        if (Prefs.weekDone(ctx) == day.toEpochDay()) return
+        Prefs.setWeekDone(ctx, day.toEpochDay())
+        val r = loadWeekReview(ctx, day) ?: return
         send(ctx, 31, ctx.getString(R.string.review_title), (r.lines + r.tip.text).joinToString("\n"), r.tip.text)
     }
 

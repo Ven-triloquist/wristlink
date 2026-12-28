@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.29.0
+- **Your numbers first on Today**: the advice and the weekly review no longer fill the top of the screen. They are one line each under your first card, and a tap opens the reasons. Only a reading you should look at right away, like low blood oxygen, still comes first
+- **Honest morning advice**: “Good day to train hard” now needs a measured night of sleep. Without one you get a normal day and the reason, and every “Normal day” says why
+- **Routes survive more**: recording goes on after the app restarts, after a pause where the watch lost contact, and on hikes longer than 4 hours. When part of a route is missing or can’t be saved, you hear why
+- **Workouts started from the phone** end by themselves when the watch stops answering for 10 minutes and you’re no longer moving
+- **Tapping a message during a workout or breathing exercise** no longer throws it away. The page opens when you’re done
+- **Weekly review**: still comes when your phone was off on Sunday evening
+- **Sync**: one where the watch gives no answer no longer counts as done
+- **Weekly backup**: choosing a new folder that doesn’t work keeps the old one. Settings also says when “Manual only” sync holds up the backup or the morning advice
+
 ## 0.28.0
 - **Morning advice**: one clear answer on Today, your phone and your watch: a good day to train hard, a normal day, or take it easy, with the reasons. It compares last night’s resting heart rate, HRV and sleep and yesterday’s training with your own normal. It needs a few nights with the watch on, and says so when it can’t tell. It’s an indication, not medical advice
 - **Weekly review**: on Sunday evening you get your week in a few lines and one tip for the next. You choose the time of both messages, or turn them off, in Settings
