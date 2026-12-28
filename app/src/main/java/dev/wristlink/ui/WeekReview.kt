@@ -14,7 +14,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** The week in a few lines, and the one thing that helps most next week. */
-class WeekReview(val lines: List<String>, val tip: Insight)
+class WeekReview(val title: String, val lines: List<String>, val tip: Insight)
 
 internal enum class WeekTip { REST, SLEEP, EXERCISE, STEPS, WEAR, KEEP }
 
@@ -62,17 +62,20 @@ fun loadWeekReview(ctx: Context, day: LocalDate): WeekReview? {
             ctx.getString(when { restBefore == null || abs(d) < 2 -> R.string.review_rest; d > 0 -> R.string.review_rest_up; else -> R.string.review_rest_down }, it, abs(d))
         },
     )
+    // On Monday the reviewed week is last week, and the tip is for the week that just began.
+    val over = LocalDate.now() >= monday.plusDays(7)
+    fun withWeek(id: Int, vararg a: Any) = ctx.getString(if (over) R.string.review_for_this else R.string.review_for_next, ctx.getString(id, *a))
     val tip = when (weekTip(week.weekMin, goal, sleepAvg, nights.size, if (rest != null && restBefore != null) rest - restBefore else null, steps, stepGoal)) {
-        WeekTip.REST -> Insight(ctx.getString(R.string.review_tip_rest), Tone.WARN)
-        WeekTip.SLEEP -> Insight(ctx.getString(R.string.review_tip_sleep), Tone.WARN, "workout/wind_down", ctx.getString(R.string.action_wind_down))
+        WeekTip.REST -> Insight(withWeek(R.string.review_tip_rest), Tone.WARN)
+        WeekTip.SLEEP -> Insight(withWeek(R.string.review_tip_sleep), Tone.WARN, "workout/wind_down", ctx.getString(R.string.action_wind_down))
         WeekTip.EXERCISE -> {
             // A step up from this week, in three goes, not the whole goal at once.
             val next = minOf(goal, week.weekMin + 45)
-            Insight(ctx.getString(R.string.review_tip_exercise, next, (next + 2) / 3), Tone.INFO, "fitness", ctx.getString(R.string.now_plan))
+            Insight(withWeek(R.string.review_tip_exercise, next, (next + 2) / 3), Tone.INFO, "fitness", ctx.getString(R.string.now_plan))
         }
-        WeekTip.STEPS -> Insight(ctx.getString(R.string.review_tip_steps, "%,d".format(minOf(stepGoal, ((steps ?: 0) + 1500) / 500 * 500))), Tone.INFO)
-        WeekTip.WEAR -> Insight(ctx.getString(R.string.review_tip_wear), Tone.INFO)
-        WeekTip.KEEP -> Insight(ctx.getString(R.string.review_tip_keep), Tone.GOOD)
+        WeekTip.STEPS -> Insight(withWeek(R.string.review_tip_steps, "%,d".format(minOf(stepGoal, ((steps ?: 0) + 1500) / 500 * 500))), Tone.INFO)
+        WeekTip.WEAR -> Insight(withWeek(R.string.review_tip_wear), Tone.INFO)
+        WeekTip.KEEP -> Insight(withWeek(R.string.review_tip_keep), Tone.GOOD)
     }
-    return WeekReview(lines, tip)
+    return WeekReview(ctx.getString(if (over) R.string.review_title_last else R.string.review_title), lines, tip)
 }

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.29.1
+- **Weekly review on Monday** now says “Last week”, and its tip is for “This week”. It still said “Next week” from the night before
+
 ## 0.29.0
 - **Your numbers first on Today**: the advice and the weekly review no longer fill the top of the screen. They are one line each under your first card, and a tap opens the reasons. Only a reading you should look at right away, like low blood oxygen, still comes first
 - **Honest morning advice**: “Good day to train hard” now needs a measured night of sleep. Without one you get a normal day and the reason, and every “Normal day” says why

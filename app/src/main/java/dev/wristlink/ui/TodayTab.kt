@@ -251,7 +251,7 @@ fun TodayTab(
             if (!editing && (tips.isNotEmpty() || review != null)) item(key = "tips") {
                 PlainCard(Modifier.fillMaxWidth()) {
                     tips.forEach { FoldRow(it.title ?: it.text, it.tone) { InsightBody(it, onOpen) } }
-                    if (review != null) FoldRow(stringResource(R.string.review_title), Tone.INFO) {
+                    if (review != null) FoldRow(review.title, Tone.INFO) {
                         review.lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
                         InsightBody(review.tip, onOpen)
                     }

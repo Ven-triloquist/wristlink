@@ -97,7 +97,7 @@ object Advice {
         if (Prefs.weekDone(ctx) == day.toEpochDay()) return
         Prefs.setWeekDone(ctx, day.toEpochDay())
         val r = loadWeekReview(ctx, day) ?: return
-        send(ctx, 31, ctx.getString(R.string.review_title), (r.lines + r.tip.text).joinToString("\n"), r.tip.text)
+        send(ctx, 31, r.title, (r.lines + r.tip.text).joinToString("\n"), r.tip.text)
     }
 
     /** A watch message holds about 150 characters, so it gets its own short text. */
