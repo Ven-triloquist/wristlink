@@ -30,10 +30,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,6 +69,7 @@ import dev.wristlink.R
 import dev.wristlink.Updater
 import dev.wristlink.WatchLink
 import dev.wristlink.health.HealthSync
+import dev.wristlink.health.Water
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -77,6 +80,7 @@ import java.time.format.DateTimeFormatter
 enum class TodayCard(val key: String, val defaultWide: Boolean) {
     ACTIVITY("activity", true), ENERGY("energy", false), HEART("heart", false), SLEEP("sleep", false), SPO2("spo2", false),
     STRESS("stress", false), HRV("hrv", false), BREATHING("breathing", false), NOISE("noise", false),
+    WATER("water", true),
     EXERCISE("exercise", true),
 }
 
@@ -168,6 +172,7 @@ fun TodayTab(
         TodayCard.HRV -> onOpenMetric(Metric.HRV)
         TodayCard.BREATHING -> onOpenMetric(Metric.BREATHING)
         TodayCard.NOISE -> onOpenMetric(Metric.NOISE)
+        TodayCard.WATER -> onOpenMetric(Metric.WATER)
         TodayCard.EXERCISE -> onOpenExercise()
     }
 
@@ -272,7 +277,7 @@ fun TodayTab(
                         onSize = { change(slot.card) { it.copy(wide = !it.wide) } },
                         onShow = { change(slot.card) { it.copy(shown = !it.shown) } },
                     ) {
-                        CardContent(slot, day, week, goal, Prefs.exerciseGoal(ctx), onClick = if (editing) ({}) else ({ open(slot.card) }))
+                        CardContent(slot, day, week, goal, Prefs.exerciseGoal(ctx), editing, onClick = if (editing) ({}) else ({ open(slot.card) }))
                     }
                 }
                 if (row.size == 1 && row[0].wide) cell(row[0])
@@ -331,7 +336,7 @@ private fun EditButton(icon: Painter, label: String, enabled: Boolean, onClick: 
 }
 
 @Composable
-private fun CardContent(slot: CardSlot, day: DayHealth, week: ExerciseWeek?, goal: Int, exerciseGoal: Int, onClick: () -> Unit) {
+private fun CardContent(slot: CardSlot, day: DayHealth, week: ExerciseWeek?, goal: Int, exerciseGoal: Int, editing: Boolean, onClick: () -> Unit) {
     when (slot.card) {
         TodayCard.ACTIVITY -> if (slot.wide) ActivityCard(day, goal, onClick) else {
             val pct = 100 * day.totalSteps / goal.coerceAtLeast(1)
@@ -403,6 +408,23 @@ private fun CardContent(slot: CardSlot, day: DayHealth, week: ExerciseWeek?, goa
                 detail = if (s.isEmpty()) stringResource(R.string.no_readings) else stringResource(R.string.loudest_db, s.maxOf { it.value }),
                 onClick = onClick) {
                 if (s.size > 1) LineChart(s, Color.White, height = 40.dp, fullDay = false, showGrid = false, showDots = false)
+            }
+        }
+        TodayCard.WATER -> {
+            val ctx = LocalContext.current
+            val ml = day.water.sumOf { it.value }
+            val target = Prefs.waterGoal(ctx)
+            Box {
+                GradientTile(stringResource(R.string.water), Gradients.water, icon = R.drawable.ic_glass,
+                    value = Water.litres(ml), unit = "/ " + stringResource(R.string.litres_n, Water.litres(target)), caption = stringResource(R.string.today_title),
+                    detail = if (ml >= target) stringResource(R.string.widget_water_done) else stringResource(R.string.water_left, Water.litres(target - ml)),
+                    onClick = onClick) {
+                    Box(Modifier.padding(end = 60.dp)) { Gauge(ml / target.toFloat()) }
+                }
+                if (!editing) FilledIconButton(
+                    onClick = { Water.tap(ctx) }, modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).size(48.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color.White, contentColor = Gradients.water.last()),
+                ) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.water_add, Prefs.waterSize(ctx))) }
             }
         }
         TodayCard.EXERCISE -> if (slot.wide) WeekCard(week, exerciseGoal, onClick) else {

@@ -8,6 +8,7 @@ import dev.wristlink.Prefs
 import dev.wristlink.R
 import dev.wristlink.health.HealthDb
 import dev.wristlink.health.HealthParser
+import dev.wristlink.health.Water
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -25,17 +26,18 @@ enum class Metric(@StringRes val title: Int, @DrawableRes val icon: Int, val sam
     HRV(R.string.hrv_long, R.drawable.ic_wave, HealthParser.HRV),
     BREATHING(R.string.breathing_rate, R.drawable.ic_air, HealthParser.BREATHING),
     NOISE(R.string.noise, R.drawable.ic_volume, HealthParser.NOISE),
-    ENERGY(R.string.energy, R.drawable.ic_battery, HealthParser.ENERGY);
+    ENERGY(R.string.energy, R.drawable.ic_battery, HealthParser.ENERGY),
+    WATER(R.string.water, R.drawable.ic_glass, HealthParser.WATER);
 
     val color: Color get() = when (this) {
         STEPS -> MetricColors.steps; HEART -> MetricColors.heart; SLEEP -> MetricColors.sleep; SPO2 -> MetricColors.spo2
         STRESS -> MetricColors.stress; HRV -> MetricColors.hrv; BREATHING -> MetricColors.breathing; NOISE -> MetricColors.noise
-        ENERGY -> MetricColors.energy
+        ENERGY -> MetricColors.energy; WATER -> MetricColors.water
     }
     val gradient: List<Color> get() = when (this) {
         STEPS -> Gradients.activity; HEART -> Gradients.heart; SLEEP -> Gradients.sleep; SPO2 -> Gradients.spo2
         STRESS -> Gradients.stress; HRV -> Gradients.hrv; BREATHING -> Gradients.breathing; NOISE -> Gradients.noise
-        ENERGY -> Gradients.energy
+        ENERGY -> Gradients.energy; WATER -> Gradients.water
     }
     /** Fixed chart scale, where it makes sense. */
     val fixedRange: Pair<Int, Int>? get() = when (this) {
@@ -53,10 +55,10 @@ class Bucket(
 
 enum class Tone { GOOD, INFO, WARN }
 
-/** [urgent]: a reading to look at right away, shown in full at the top of Today. */
+/** [urgent]: a reading to look at right away, shown in full at the top of Today. [discreet]: not for the home screen widget. */
 class Insight(
     val text: String, val tone: Tone, val action: String? = null, val actionLabel: String? = null, val title: String? = null,
-    val urgent: Boolean = false,
+    val urgent: Boolean = false, val discreet: Boolean = false,
 )
 
 class Stat(val label: String, val value: String)
@@ -107,6 +109,7 @@ fun loadMetric(ctx: Context, metric: Metric, period: Period, end: LocalDate): Me
     return when (metric) {
         Metric.STEPS -> steps(ctx, db, period, end, days, from, to, prevFrom)
         Metric.SLEEP -> sleep(ctx, db, period, end, days, from, to, prevFrom)
+        Metric.WATER -> water(ctx, db, period, end, days, from, to)
         else -> samples(ctx, db, metric, period, end, days, from, to, prevFrom)
     }
 }
@@ -187,6 +190,36 @@ private fun steps(ctx: Context, db: HealthDb, period: Period, end: LocalDate, da
             Stat(g(R.string.goal_reached), "$goalDays/${withData.size}"),
         ),
         buckets, emptyList(), null, null, insights, withData.isEmpty(),
+    )
+}
+
+// ---------------- water ----------------
+
+private fun water(ctx: Context, db: HealthDb, period: Period, end: LocalDate, days: List<LocalDate>, from: Long, to: Long): MetricData {
+    val g = Strings(ctx)
+    val s = db.samplesBetween(HealthParser.WATER, from, to)
+    val goal = Prefs.waterGoal(ctx)
+    val unit = g(R.string.litres_unit)
+    fun litres(ml: Int) = g(R.string.litres_n, Water.litres(ml))
+    if (period == Period.DAY) {
+        val hourly = IntArray(24).also { a -> s.forEach { a[hourOf(it.time)] += it.value } }
+        val total = hourly.sum()
+        return MetricData(
+            Water.litres(total), unit, g(R.string.pct_of_goal, 100 * total / goal, litres(goal)),
+            if (s.isEmpty()) emptyList() else listOf(Stat(g(R.string.water_times), "${s.size}"), Stat(g(R.string.water_last), clock(s.last().time))),
+            (0 until 24).map { h -> Bucket(end, h, hourly[h].toFloat()) }, emptyList(), null, null, emptyList(), s.isEmpty(),
+        )
+    }
+    val perDay = s.groupBy { dateOf(it.time) }.mapValues { e -> e.value.sumOf { it.value } }
+    val reached = perDay.count { it.value >= goal }
+    // Only days you tracked: a day without taps says nothing about what you drank.
+    val insights = mutableListOf<Insight>()
+    if (perDay.isNotEmpty()) insights += Insight(g(R.string.ins_water_days, reached, perDay.size), if (reached * 2 >= perDay.size) Tone.GOOD else Tone.INFO)
+    if (perDay.size >= 3) perDay.minBy { it.value }.let { insights += Insight(g(R.string.ins_water_low, shortDay(it.key), litres(it.value)), Tone.INFO) }
+    return MetricData(
+        Water.litres(if (perDay.isEmpty()) 0 else perDay.values.average().roundToInt()), unit, g(R.string.water_average),
+        listOf(Stat(g(R.string.water_days), "${perDay.size}"), Stat(g(R.string.goal_reached), "$reached/${perDay.size}")),
+        days.map { Bucket(it, null, perDay[it]?.toFloat()) }, emptyList(), null, null, insights, perDay.isEmpty(),
     )
 }
 

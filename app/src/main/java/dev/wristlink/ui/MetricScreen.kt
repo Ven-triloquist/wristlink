@@ -45,6 +45,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -69,6 +70,7 @@ import dev.wristlink.Prefs
 import dev.wristlink.R
 import dev.wristlink.WatchLink
 import dev.wristlink.health.HealthSync
+import dev.wristlink.health.Water
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -88,7 +90,11 @@ fun MetricScreen(metric: Metric, refresh: Int, onBack: () -> Unit, onOpen: (Stri
     var data by remember { mutableStateOf<MetricData?>(null) }
     var todo by remember { mutableStateOf<Insight?>(null) }
     var why by remember { mutableStateOf<List<String>>(emptyList()) }
-    LaunchedEffect(metric, refresh) { todo = withContext(Dispatchers.IO) { Coach.forMetric(ctx, metric) } }
+    var waterMl by remember { mutableIntStateOf(0) }
+    LaunchedEffect(metric, refresh) {
+        todo = withContext(Dispatchers.IO) { Coach.forMetric(ctx, metric) }
+        if (metric == Metric.WATER) waterMl = withContext(Dispatchers.IO) { Water.today(ctx) }
+    }
     LaunchedEffect(metric, period, end) { selected = null; why = emptyList() }
     LaunchedEffect(metric, period, end, refresh) {
         data = withContext(Dispatchers.IO) { loadMetric(ctx, metric, period, end) }
@@ -103,7 +109,8 @@ fun MetricScreen(metric: Metric, refresh: Int, onBack: () -> Unit, onOpen: (Stri
                 title = { Text(stringResource(metric.title)) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
                 actions = {
-                    IconButton(
+                    // Nothing to sync for water: you enter it yourself.
+                    if (metric != Metric.WATER) IconButton(
                         enabled = WatchLink.state == WatchLink.State.CONNECTED && !HealthSync.running,
                         onClick = { WatchLink.syncHealthNow() },
                     ) { Icon(Icons.Filled.Refresh, stringResource(R.string.sync_now)) }
@@ -140,6 +147,7 @@ fun MetricScreen(metric: Metric, refresh: Int, onBack: () -> Unit, onOpen: (Stri
                 }
             }
             item { Hero(metric, d) }
+            if (metric == Metric.WATER && end == LocalDate.now()) item(key = "water") { WaterCard(waterMl) }
             if (d.empty) {
                 item {
                     Text(stringResource(R.string.no_data_period), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -231,6 +239,7 @@ private fun valueText(ctx: android.content.Context, metric: Metric, b: Bucket): 
     return when (metric) {
         Metric.STEPS -> "%,d %s".format(v.toInt(), ctx.getString(R.string.steps_unit))
         Metric.SLEEP -> duration((v * 60).toInt())
+        Metric.WATER -> ctx.getString(R.string.litres_n, Water.litres(v.toInt()))
         Metric.HEART -> "%d bpm".format(v.toInt()) + rangeText(b)
         Metric.SPO2 -> "%d%%".format(v.toInt()) + rangeText(b)
         Metric.HRV -> "%d ms".format(v.toInt()) + rangeText(b)
@@ -261,7 +270,7 @@ private fun ChartCard(metric: Metric, period: Period, d: MetricData, selected: I
         }
         // what the selected bar says, or a hint
         val sel = selected?.let { d.buckets.getOrNull(it) }
-        val lineChart = period == Period.DAY && metric != Metric.STEPS && d.samples.size > 1
+        val lineChart = period == Period.DAY && metric != Metric.STEPS && metric != Metric.WATER && d.samples.size > 1
         Text(
             when {
                 sel != null -> bucketLabel(period, sel) + " · " + valueText(ctx, metric, sel)
@@ -282,10 +291,11 @@ private fun ChartCard(metric: Metric, period: Period, d: MetricData, selected: I
             val goal = when {
                 metric == Metric.STEPS && period != Period.DAY -> Prefs.stepGoal(ctx).toFloat()
                 metric == Metric.SLEEP -> 8f
+                metric == Metric.WATER && period != Period.DAY -> Prefs.waterGoal(ctx).toFloat()
                 else -> null
             }
             PeriodChart(
-                d.buckets, metric.color, range = metric !in setOf(Metric.STEPS, Metric.SLEEP), goal = goal,
+                d.buckets, metric.color, range = metric !in setOf(Metric.STEPS, Metric.SLEEP, Metric.WATER), goal = goal,
                 selected = selected, onSelect = onSelect, fixed = metric.fixedRange, stacked = metric == Metric.SLEEP,
             )
             if (period == Period.DAY) AxisHours() else DayLabels(d.buckets, period)

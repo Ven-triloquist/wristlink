@@ -6,6 +6,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import dev.wristlink.WatchLink
+import dev.wristlink.widget.Kind
+import dev.wristlink.widget.Widgets
 import java.time.LocalDate
 import java.util.concurrent.Executors
 
@@ -65,7 +67,7 @@ object HealthSync {
     private var startedAt = 0L
     /** Called once when this sync ends, whatever the outcome (for the background alarm). */
     private var onEnd: (() -> Unit)? = null
-    private fun ended() { val f = onEnd; onEnd = null; f?.invoke() }
+    private fun ended() { val f = onEnd; onEnd = null; f?.invoke(); Widgets.update(app) }
 
     /** Called after a sync finished and data was stored. */
     var onUpdated: (() -> Unit)? = null
@@ -92,6 +94,7 @@ object HealthSync {
         pastDaysTotal = 0
         queue.clear(); queue.addAll(ORDER)
         WatchLink.log("Health sync started")
+        Widgets.update(app, Kind.WATCH)
         WatchLink.checkClock()
         // 32 slots of (type, offset u32); unused slots stay zero.
         val summary = ByteArray(160)

@@ -8,6 +8,7 @@ import dev.wristlink.health.HealthDb
 import dev.wristlink.health.HealthParser
 import dev.wristlink.health.Readiness
 import dev.wristlink.health.WalkAnalysis
+import dev.wristlink.health.Water
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -78,7 +79,7 @@ object Coach {
             energy != null && energy < 30 && !easy && (known == null || h >= 12) ->
                 Insight(ctx.getString(R.string.now_energy_low, energy), Tone.WARN, "breathe/sigh", ctx.getString(R.string.action_sigh), ctx.getString(R.string.now_energy_low_title))
             known == null && restNow != null && restUsual != null && restNow >= restUsual + 6 ->
-                Insight(ctx.getString(R.string.now_rest_high, restNow, restUsual), Tone.WARN, "metric/HEART", ctx.getString(R.string.now_look), ctx.getString(R.string.now_rest_high_title))
+                Insight(ctx.getString(R.string.now_rest_high, restNow, restUsual), Tone.WARN, "metric/HEART", ctx.getString(R.string.now_look), ctx.getString(R.string.now_rest_high_title), discreet = true)
             else -> null
         }
         tired?.let { out += it }
@@ -86,7 +87,7 @@ object Coach {
         val peak = stressPeak(db)
         if (peak != null && (h == peak || h == peak - 1))
             out += Insight(ctx.getString(R.string.now_stress, "%02d:00".format(peak)), Tone.INFO, "breathe/sigh", ctx.getString(R.string.action_sigh),
-                ctx.getString(R.string.now_stress_title, "%02d:00".format(peak)))
+                ctx.getString(R.string.now_stress_title, "%02d:00".format(peak)), discreet = true)
 
         if (h >= 21 || h < 5) out += Insight(ctx.getString(R.string.now_evening), Tone.INFO, "breathe/relax", ctx.getString(R.string.action_relax), ctx.getString(R.string.now_evening_title))
         else if (tired == null && !easy) {
@@ -194,6 +195,7 @@ object Coach {
         Metric.BREATHING -> R.string.mean_breathing
         Metric.NOISE -> R.string.mean_noise
         Metric.ENERGY -> R.string.mean_energy
+        Metric.WATER -> R.string.mean_water
     }
 
     /** Why the number looks the way it does in this period, from what else was measured then. */
@@ -288,7 +290,7 @@ object Coach {
                 stressUp()?.let { out += it }
                 if (out.isEmpty()) out += g(R.string.why_energy_normal)
             }
-            Metric.SLEEP -> Unit
+            Metric.SLEEP, Metric.WATER -> Unit
         }
         return out
     }
@@ -340,6 +342,11 @@ object Coach {
                     it.value < 60 -> say(R.string.ins_energy_mid, Tone.INFO)
                     else -> act(R.string.ins_energy_high, Tone.GOOD, "fitness", R.string.now_plan)
                 }
+            }
+            Metric.WATER -> Water.today(ctx).let { ml ->
+                val left = Prefs.waterGoal(ctx) - ml
+                if (left <= 0) say(R.string.do_water_done, Tone.GOOD)
+                else say(R.string.do_water_left, Tone.INFO, Water.litres(left), ceil(left / Prefs.waterSize(ctx).toDouble()).toInt(), Prefs.waterSize(ctx))
             }
             Metric.SLEEP -> act(R.string.do_sleep, Tone.INFO, "workout/wind_down", R.string.action_wind_down)
         }

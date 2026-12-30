@@ -22,6 +22,8 @@ object HealthParser {
     const val HRV = 0x10
     /** Not from the watch: worked out by [Energy], kept with the other readings. */
     const val ENERGY = 0x100
+    /** Not from the watch: ml per finished bottle or glass, see [Water]. */
+    const val WATER = 0x101
 
     data class Sample(val type: Int, val time: Long, val value: Int)
     data class StepSlot(val time: Long, val steps: Int, val distanceM: Int, val kcal: Int, val activeKcal: Int)

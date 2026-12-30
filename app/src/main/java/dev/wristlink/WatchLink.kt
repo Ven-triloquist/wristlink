@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import dev.wristlink.health.HealthSync
+import dev.wristlink.widget.Kind
+import dev.wristlink.widget.Widgets
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -159,6 +161,7 @@ object WatchLink {
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
             addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_DATE_CHANGED)
         }, Context.RECEIVER_EXPORTED)
     }
 
@@ -168,6 +171,7 @@ object WatchLink {
      */
     private val phoneEvents = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_DATE_CHANGED) { Widgets.update(app); return } // a new day starts at zero
             if (intent.action != BluetoothAdapter.ACTION_STATE_CHANGED) { sendClock(); return }
             when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
                 BluetoothAdapter.STATE_OFF -> conn?.let { log("Bluetooth was switched off"); it.close() }
@@ -594,7 +598,11 @@ object WatchLink {
             Ido.isFindPhone(v) -> onFindPhone(Ido.findPhoneStarts(v))
             Ido.isMusicButton(v) -> onWatchButton(v)
             Ido.isQuickReplyPick(v) -> onQuickReplyPick(v)
-            Ido.parseBattery(v) != null -> { batteryInfo = Ido.parseBattery(v); battery = batteryInfo?.level; changed() }
+            Ido.parseBattery(v) != null -> {
+                val before = battery
+                batteryInfo = Ido.parseBattery(v); battery = batteryInfo?.level; changed()
+                if (battery != before) Widgets.update(app, Kind.WATCH)
+            }
             Ido.parseLive(v) != null -> { live = Ido.parseLive(v); changed() }
             Ido.isBrightnessNotice(v) -> Unit // button press / battery saver changed the screen; nothing to do
             Ido.isEvent(v) && v[2] == EVENT_WEATHER_WANTED -> Weather.onWatchAsks(app)
@@ -790,7 +798,7 @@ object WatchLink {
         }
     }
 
-    private fun updateState(s: State) { state = s; changed() }
+    private fun updateState(s: State) { state = s; changed(); if (::app.isInitialized) Widgets.update(app, Kind.WATCH) }
 
     // ---- sending ----
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home screen widgets only: same values as LightColors in ui/Theme.kt (the launcher can’t read those). -->
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_text">#111521</color>
+    <color name="widget_soft">#5A6275</color>
+</resources>

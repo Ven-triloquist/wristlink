@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.30.0
+- **Home screen widgets**: six of them. Today (one line of advice with steps, sleep, energy and exercise), Goals (three rings), Steps this week, Water, Quick start (walk, breathe, desk break) and Watch (battery and sync). Add them in Settings → Home screen widgets, or by holding your home screen. Heart rate, stress and blood oxygen stay off, because others can see your home screen
+- **Water**: tap + when you finish a bottle or glass, on Today or on the widget. You choose the size and your daily target, and see your day, week and month
+- **Drink reminder** says how far you are and when you’re behind, and stays quiet once you reach your target. Don’t track water? Then it stays the simple reminder it was
+
 ## 0.29.1
 - **Weekly review on Monday** now says “Last week”, and its tip is for “This week”. It still said “Next week” from the night before
 

@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import dev.wristlink.ui.WristLinkApp
 import dev.wristlink.ui.WristLinkTheme
+import dev.wristlink.widget.Widgets
 
 class MainActivity : ComponentActivity() {
 
@@ -28,6 +29,7 @@ class MainActivity : ComponentActivity() {
         if (Updater.state.value !is Updater.State.Downloading && Updater.state.value != Updater.State.Installing) Updater.cleanup(this)
         Updater.schedule(this)
         Advice.schedule(this)
+        Widgets.publishPreviews(applicationContext)
         if (savedInstanceState == null) handleOpen(intent)
         enableEdgeToEdge()
         setContent {
@@ -58,6 +60,12 @@ class MainActivity : ComponentActivity() {
         WatchLink.syncIfStale(this)
         Updater.checkNowAndThen(this)
         resumeTick.intValue++
+    }
+
+    /** Goals, language or your details may have changed in the app. */
+    override fun onPause() {
+        super.onPause()
+        Widgets.update(applicationContext)
     }
 
     companion object {

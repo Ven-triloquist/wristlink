@@ -62,7 +62,9 @@ jobs:
 
       # One GitHub release per version (tag v<version>), notes from CHANGELOG.md.
       # Pushing again without changing the version replaces that release's APK.
+      # Only main publishes; a run on another branch just builds and tests.
       - name: Publish release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

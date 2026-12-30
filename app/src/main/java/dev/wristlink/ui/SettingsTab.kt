@@ -86,7 +86,7 @@ private enum class Dialog { NONE, GOAL, WEEK_GOAL, SYNC, MOVE, DRINK, LANGUAGE, 
 
 @Composable
 fun SettingsTab(
-    refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenAdvanced: () -> Unit, onOpenProfile: () -> Unit,
+    refresh: Int, changed: () -> Unit, modifier: Modifier, onOpenAdvanced: () -> Unit, onOpenProfile: () -> Unit, onOpenWidgets: () -> Unit,
     scrollToUpdates: Boolean = false, onScrolled: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
@@ -267,6 +267,8 @@ fun SettingsTab(
         item {
             PlainCard(Modifier.fillMaxWidth()) {
                 SectionTitle(stringResource(R.string.section_more))
+                SettingRow(null, R.drawable.ic_widgets, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.widgets_title),
+                    stringResource(R.string.widgets_detail), onOpenWidgets)
                 @Suppress("UNUSED_VARIABLE") val shortcutSave = WatchLink.lastSave // re-read the label once the watch confirms
                 SettingRow(null, R.drawable.ic_watch, MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.watch_shortcut),
                     shortcutLabel(Prefs.watchShortcut(ctx))) { dialog = Dialog.BUTTON }
@@ -446,7 +448,7 @@ private fun AlertRow(
 // ---- dialogs ----
 
 @Composable
-private fun SliderDialog(
+internal fun SliderDialog(
     title: String, initial: Int, min: Int, max: Int, step: Int, label: @Composable (Int) -> String,
     onClose: () -> Unit, note: String? = null, onSave: (Int) -> Unit,
 ) {

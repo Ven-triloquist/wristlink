@@ -86,6 +86,8 @@ object MetricColors {
     val battery = Color(0xFF2FBF71)
     val noise = Color(0xFF7CB342)
     val energy = Color(0xFFDB2777)
+    val water = Color(0xFF0284C7)
+    val exercise = Color(0xFFEC4899)
     /** Sleep stages drawn on the sleep tile itself. */
     val sleepAwakeOnTile = Color(0xFFFFD166)
     val sleepRemOnTile = Color(0xFF7FE3FF)
@@ -133,6 +135,7 @@ object Gradients {
     val breathing = listOf(Color(0xFF0891B2), Color(0xFF0E7490))
     val noise = listOf(Color(0xFF65A30D), Color(0xFF4D7C0F))
     val energy = listOf(Color(0xFFDB2777), Color(0xFFA21CAF))
+    val water = listOf(Color(0xFF0284C7), Color(0xFF0369A1))
     val watch = listOf(Color(0xFF3B82F6), Color(0xFF2563EB))
     val exercise = listOf(Color(0xFFEC4899), Color(0xFFDB2777))
     val quick = listOf(Color(0xFFEA580C), Color(0xFFC2410C))

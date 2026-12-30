@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -202,15 +203,21 @@ fun categoryName(ctx: Context, cat: String) = ctx.getString(
 
 /** Things to do: breathing, guided workouts, the exercise library. What was done is behind the week card (ActivitiesScreen). */
 @Composable
-fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
+fun ExerciseTab(refresh: Int, modifier: Modifier, startSport: Int?, onStartSportShown: () -> Unit, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     Library.init(ctx)
     var week by remember { mutableStateOf<ExerciseWeek?>(null) }
     LaunchedEffect(refresh) { week = withContext(Dispatchers.IO) { loadExerciseWeek(ctx) } }
     var filter by rememberSaveable { mutableStateOf("all") }
+    var sport by rememberSaveable { mutableIntStateOf(dev.wristlink.WatchSetup.sports(ctx).firstOrNull() ?: 52) }
+    val list = rememberLazyListState()
+    LaunchedEffect(startSport) {
+        if (startSport != null) { sport = startSport; list.scrollToItem(1); onStartSportShown() }
+    }
 
     LazyColumn(
         modifier,
+        state = list,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -223,7 +230,7 @@ fun ExerciseTab(refresh: Int, modifier: Modifier, onOpen: (String) -> Unit) {
         if (WorkoutGps.recordedM != null) item { RecordingRow() }
         else if (!WorkoutGps.hasBackgroundPermission(ctx)) item { NoRouteRow() }
 
-        item { WatchWorkoutCard() }
+        item { WatchWorkoutCard(sport) { sport = it } }
 
         item { SectionHeader(stringResource(R.string.section_breathing), stringResource(R.string.section_breathing_detail)) }
         item {
@@ -302,11 +309,10 @@ private fun NoRouteRow() {
 
 /** Start a workout on the watch from the phone, and follow it here. */
 @Composable
-private fun WatchWorkoutCard() {
+private fun WatchWorkoutCard(sport: Int, onSport: (Int) -> Unit) {
     val ctx = LocalContext.current
     val st = dev.wristlink.PhoneWorkout.status
     val connected = dev.wristlink.WatchLink.state == dev.wristlink.WatchLink.State.CONNECTED
-    var sport by rememberSaveable { mutableStateOf(dev.wristlink.WatchSetup.sports(ctx).firstOrNull() ?: 52) }
     PlainCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.watch_workout_start_title), style = MaterialTheme.typography.titleMedium)
@@ -314,8 +320,8 @@ private fun WatchWorkoutCard() {
                 Text(stringResource(if (connected) R.string.watch_workout_start_detail else R.string.setup_offline),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
-                    items(dev.wristlink.WatchSetup.sports(ctx)) { t ->
-                        FilterChip(sport == t, { sport = t }, { Text(dev.wristlink.WatchSetup.sportName(ctx, t)) })
+                    items((dev.wristlink.WatchSetup.sports(ctx) + sport).distinct()) { t ->
+                        FilterChip(sport == t, { onSport(t) }, { Text(dev.wristlink.WatchSetup.sportName(ctx, t)) })
                     }
                 }
                 Button(onClick = { dev.wristlink.PhoneWorkout.start(ctx, sport) }, enabled = connected) {

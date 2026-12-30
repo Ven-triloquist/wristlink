@@ -88,10 +88,17 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
         if (openUpdates > updatesOpened && !inSession) { updatesOpened = openUpdates; show(emptyList()); tab = Tab.SETTINGS; scrollToUpdates = true }
     }
 
-    // A message was tapped: straight to its page, or to Today when it has none.
+    /** Sport to have ready on the Exercise tab (the widget's Walk button). */
+    var startSport by remember { mutableStateOf<Int?>(null) }
+    // A message or widget was tapped: straight to its page or tab, or to Today when it has none.
     LaunchedEffect(openRoute, inSession) {
         if (openRoute != null && !inSession) {
-            if (openRoute.isEmpty()) { show(emptyList()); tab = Tab.TODAY } else show(listOf(openRoute))
+            when (openRoute.substringBefore('/')) {
+                "" -> { show(emptyList()); tab = Tab.TODAY }
+                "tab" -> { show(emptyList()); tab = Tab.valueOf(openRoute.substringAfter('/')) }
+                "start" -> { show(emptyList()); tab = Tab.EXERCISE; startSport = openRoute.substringAfter('/').toIntOrNull() }
+                else -> show(listOf(openRoute))
+            }
             onRouteOpened()
         }
     }
@@ -109,6 +116,7 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
         route == "advanced" -> AdvancedScreen(refresh, onBack = ::back)
         route == "activities" -> ActivitiesScreen(data, onBack = ::back, onOpen = ::open)
         route.startsWith("activity/") -> arg.toLongOrNull()?.let { ActivityScreen(it, onBack = ::back, onOpen = ::open) } ?: back()
+        route == "widgets" -> WidgetsScreen(onBack = ::back)
         route == "profile" -> ProfileScreen(onBack = ::back)
         route == "fitness" -> FitnessScreen(data, onBack = ::back, onOpen = ::open)
         route.startsWith("metric/") ->
@@ -152,9 +160,9 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
             places.SaveableStateProvider(tab.name) { when (tab) {
                 Tab.TODAY -> TodayTab(data, m, onOpenMetric = { open("metric/" + it.name) }, onOpenWatch = { tab = Tab.WATCH },
                     onOpenExercise = { open("activities") }, onOpenSettings = { tab = Tab.SETTINGS }, onOpen = ::open)
-                Tab.EXERCISE -> ExerciseTab(data, m, onOpen = ::open)
+                Tab.EXERCISE -> ExerciseTab(data, m, startSport, onStartSportShown = { startSport = null }, onOpen = ::open)
                 Tab.WATCH -> WatchTab(refresh, changed, m, onOpenApps = { open("apps") }, onOpen = { open(it) })
-                Tab.SETTINGS -> SettingsTab(refresh, changed, m, onOpenAdvanced = { open("advanced") }, onOpenProfile = { open("profile") },
+                Tab.SETTINGS -> SettingsTab(refresh, changed, m, onOpenAdvanced = { open("advanced") }, onOpenProfile = { open("profile") }, onOpenWidgets = { open("widgets") },
                     scrollToUpdates = scrollToUpdates, onScrolled = { scrollToUpdates = false })
             } }
         }

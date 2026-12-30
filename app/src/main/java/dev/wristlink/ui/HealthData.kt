@@ -64,6 +64,7 @@ class DayHealth(
     val noise: List<HealthParser.Sample>,
     val energy: List<HealthParser.Sample>,
     val sleep: HealthParser.SleepSession?,
+    val water: List<HealthParser.Sample>,
 ) {
     val totalSteps get() = steps.sumOf { it.steps }
     val totalKm get() = steps.sumOf { it.distanceM } / 1000.0
@@ -78,7 +79,7 @@ fun loadDay(ctx: Context, day: LocalDate): DayHealth {
         db.steps(day), db.samples(HealthParser.HEART_RATE, day), db.samples(HealthParser.SPO2, day),
         db.samples(HealthParser.STRESS, day), db.samples(HealthParser.HRV, day),
         db.samples(HealthParser.BREATHING, day), db.samples(HealthParser.NOISE, day),
-        db.samples(HealthParser.ENERGY, day), db.sleep(day),
+        db.samples(HealthParser.ENERGY, day), db.sleep(day), db.samples(HealthParser.WATER, day),
     )
 }
 

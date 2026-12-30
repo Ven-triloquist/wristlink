@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import dev.wristlink.health.Water
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -64,11 +65,20 @@ object Reminders {
 
     private fun fireDrink(ctx: Context) {
         val title = ctx.getString(R.string.drink_title)
-        val text = ctx.getString(R.string.drink_text)
         WatchLink.init(ctx)
+        val ml = Water.today(ctx)
+        val goal = Prefs.waterGoal(ctx)
+        val now = LocalDateTime.now()
+        val sofar = when (Water.nudge(ml, goal, Prefs.drinkStart(ctx), Prefs.drinkEnd(ctx), now.hour * 60 + now.minute)) {
+            Water.Nudge.NONE -> { WatchLink.log("Drink reminder skipped: today's target is reached"); return }
+            Water.Nudge.PLAIN -> null
+            Water.Nudge.SO_FAR -> R.string.drink_text_sofar
+            Water.Nudge.BEHIND -> R.string.drink_text_behind
+        }
+        val text = if (sofar == null) ctx.getString(R.string.drink_text) else ctx.getString(sofar, Water.litres(ml), Water.litres(goal))
         if (Prefs.isQuietNow(ctx)) return
         if (!WatchLink.forward(ctx.getString(R.string.app_name), title, text, Prefs.defaultIcon(ctx))) {
-            PhoneNotify.show(ctx, PhoneNotify.CHANNEL_REMINDERS, 3, title, text)
+            PhoneNotify.show(ctx, PhoneNotify.CHANNEL_REMINDERS, 3, title, text, "metric/WATER")
         }
     }
 

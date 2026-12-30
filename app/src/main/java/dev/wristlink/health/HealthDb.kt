@@ -159,6 +159,9 @@ class HealthDb private constructor(ctx: Context, name: String = "health.db") : S
         return r.samples.size + r.steps.size + (if (r.sleep != null) 1 else 0)
     }
 
+    fun deleteSample(s: HealthParser.Sample) =
+        writableDatabase.delete("samples", "type = ? AND time = ?", arrayOf("${s.type}", "${s.time}"))
+
     // ---- queries for one calendar day ----
 
     private fun bounds(day: LocalDate): Pair<Long, Long> {

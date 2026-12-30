@@ -183,6 +183,18 @@ object Prefs {
         .putBoolean("drinkOn", on).putInt("drinkStart", start).putInt("drinkEnd", end).putInt("drinkInterval", interval).apply()
     val DRINK_INTERVALS = listOf(30, 60, 90, 120, 180)
 
+    // ---- water you drink (ml) ----
+
+    fun waterSize(c: Context) = sp(c).getInt("waterSize", 500)
+    fun setWaterSize(c: Context, ml: Int) = sp(c).edit().putInt("waterSize", ml).apply()
+    val WATER_SIZES = listOf(200, 250, 330, 500, 750, 1000)
+    fun waterGoal(c: Context) = sp(c).getInt("waterGoal", 1500)
+    fun setWaterGoal(c: Context, ml: Int) = sp(c).edit().putInt("waterGoal", ml).apply()
+
+    /** App version and language the widget picker's pictures were made for. */
+    fun widgetPreviews(c: Context) = sp(c).getString("widgetPreviews", "").orEmpty()
+    fun setWidgetPreviews(c: Context, v: String) = sp(c).edit().putString("widgetPreviews", v).apply()
+
     // ---- health alerts ----
 
     fun alertOn(c: Context, key: String, default: Boolean) = sp(c).getBoolean("alert_$key", default)
