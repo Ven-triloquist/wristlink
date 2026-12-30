@@ -21,7 +21,6 @@ import dev.wristlink.MainActivity
 import dev.wristlink.Prefs
 import dev.wristlink.R
 import dev.wristlink.WatchLink
-import dev.wristlink.WatchService
 import dev.wristlink.health.HealthDb
 import dev.wristlink.health.HealthSync
 import dev.wristlink.health.Water
@@ -68,12 +67,7 @@ class WidgetActions : BroadcastReceiver() {
         val ctx = context.applicationContext
         when (intent.action) {
             WATER -> { val pending = goAsync(); Water.tap(ctx) { pending?.finish() } }
-            // A widget tap may start the background link; once connected, that syncs by itself.
-            SYNC -> {
-                WatchLink.init(ctx)
-                WatchService.ensureRunning(ctx)
-                if (WatchLink.state == WatchLink.State.CONNECTED) WatchLink.syncHealthNow()
-            }
+            SYNC -> { val pending = goAsync(); WatchLink.connectAndSync(ctx) { pending?.finish() } }
         }
     }
 
@@ -122,8 +116,10 @@ object Widgets {
         io.execute {
             try {
                 val now = "${ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode} ${Locale.getDefault().language}"
-                if (Prefs.widgetPreviews(ctx) == now) return@execute
                 val m = AppWidgetManager.getInstance(ctx)
+                // Android 15 forgets the pictures when the phone restarts.
+                val there = m.getInstalledProvidersForPackage(ctx.packageName, null).all { it.generatedPreviewCategories != 0 }
+                if (there && Prefs.widgetPreviews(ctx) == now) return@execute
                 val d = sample(ctx)
                 val ok = Kind.entries.map { m.setWidgetPreview(ComponentName(ctx, it.provider), AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, views(ctx, it, d)) }
                 if (ok.all { it }) Prefs.setWidgetPreviews(ctx, now)
@@ -140,15 +136,15 @@ object Widgets {
         val syncDay = Instant.ofEpochMilli(last).atZone(z).toLocalDate()
         val synced = when {
             last == 0L -> ctx.getString(R.string.not_synced)
-            syncDay == today -> ctx.getString(R.string.synced_ago, clock(last / 1000))
-            else -> ctx.getString(R.string.synced_ago, shortDay(syncDay))
+            syncDay == today -> ctx.getString(R.string.widget_synced, clock(last / 1000))
+            else -> ctx.getString(R.string.widget_synced, shortDay(syncDay))
         }
         val connected = WatchLink.state == WatchLink.State.CONNECTED
         val status = when {
             HealthSync.running -> ctx.getString(R.string.widget_syncing)
             connected -> synced
             WatchLink.state == WatchLink.State.CONNECTING -> ctx.getString(R.string.widget_looking)
-            else -> ctx.getString(R.string.watch_not_connected)
+            else -> ctx.getString(R.string.widget_offline)
         }
         // The watch's own widget changes often and needs none of the measurements.
         if (kinds.all { it == Kind.WATCH || it == Kind.QUICK })
@@ -178,7 +174,7 @@ object Widgets {
     private fun sample(ctx: Context): Data {
         val today = LocalDate.now()
         val steps = listOf(6240, 8410, 4930, 9120, 7350, 8060, 5480)
-        val synced = ctx.getString(R.string.synced_ago, "14:10")
+        val synced = ctx.getString(R.string.widget_synced, "14:10")
         return Data(synced, ctx.getString(R.string.now_walk_title, "20"), 5480, 8000, duration(438), 64, "14:00", 95, 150, 1000, 1500,
             steps.mapIndexed { i, n -> today.minusDays(6L - i) to n }, true, synced, 81)
     }
@@ -262,11 +258,11 @@ object Widgets {
                 setTextViewText(R.id.label, date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(2))
             })
         }
-        // Today isn't over yet, so it would pull the average down.
+        // Today isn't over yet, so it would pull the average down; it counts for the goal once that is reached.
         val full = d.week.dropLast(1).mapNotNull { it.second }
-        val measured = d.week.mapNotNull { it.second }
+        val counted = full + listOfNotNull(d.week.lastOrNull()?.second?.takeIf { it >= d.stepGoal })
         setTextViewText(R.id.detail, if (full.isEmpty()) "" else
-            ctx.getString(R.string.widget_steps_note, n(full.average().toInt()), measured.count { it >= d.stepGoal }, measured.size))
+            ctx.getString(R.string.widget_steps_note, n(full.average().toInt()), counted.count { it >= d.stepGoal }, counted.size))
     }
 
     private fun water(ctx: Context, d: Data) = layout(ctx, R.layout.widget_water, "metric/WATER").apply {

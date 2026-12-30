@@ -91,6 +91,12 @@ fun MetricScreen(metric: Metric, refresh: Int, onBack: () -> Unit, onOpen: (Stri
     var todo by remember { mutableStateOf<Insight?>(null) }
     var why by remember { mutableStateOf<List<String>>(emptyList()) }
     var waterMl by remember { mutableIntStateOf(0) }
+    // Left open past midnight: a page that showed today moves along to the new day.
+    var today by rememberSaveable { mutableStateOf(LocalDate.now()) }
+    LaunchedEffect(refresh) {
+        val now = LocalDate.now()
+        if (now != today) { if (end == today) end = now; today = now }
+    }
     LaunchedEffect(metric, refresh) {
         todo = withContext(Dispatchers.IO) { Coach.forMetric(ctx, metric) }
         if (metric == Metric.WATER) waterMl = withContext(Dispatchers.IO) { Water.today(ctx) }
@@ -150,7 +156,7 @@ fun MetricScreen(metric: Metric, refresh: Int, onBack: () -> Unit, onOpen: (Stri
             if (metric == Metric.WATER && end == LocalDate.now()) item(key = "water") { WaterCard(waterMl) }
             if (d.empty) {
                 item {
-                    Text(stringResource(R.string.no_data_period), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text(stringResource(if (metric == Metric.WATER) R.string.water_none else R.string.no_data_period), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth().padding(24.dp))
                 }
                 if (metric == Metric.SLEEP) item { SleepMissingCard() }
@@ -504,7 +510,7 @@ private fun BreakdownCard(metric: Metric, period: Period, d: MetricData) {
             }
             return@SectionCard
         }
-        val rows = d.buckets.filter { it.value != null && (metric != Metric.STEPS || it.value > 0f) }.let { if (period == Period.DAY) it else it.reversed() }
+        val rows = d.buckets.filter { it.value != null && (metric !in setOf(Metric.STEPS, Metric.WATER) || it.value > 0f) }.let { if (period == Period.DAY) it else it.reversed() }
         if (rows.isEmpty()) {
             Text(stringResource(R.string.no_data_period), color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@SectionCard

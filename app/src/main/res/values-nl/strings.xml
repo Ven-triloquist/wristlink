@@ -947,7 +947,7 @@
     <string name="widget_water">Water</string>
     <string name="widget_water_about">Hoeveel je dronk, en een + voor het volgende flesje</string>
     <string name="widget_quick">Snel starten</string>
-    <string name="widget_quick_about">Een wandeling, ademoefening of bureaupauze met één tik</string>
+    <string name="widget_quick_about">Direct naar een wandeling, ademoefening of bureaupauze</string>
     <string name="widget_watch">Horloge</string>
     <string name="widget_watch_about">Batterij, laatste synchronisatie en een synchroniseerknop</string>
     <string name="widget_syncing">Synchroniseren…</string>
@@ -968,4 +968,7 @@
     <string name="widget_breathe">Ademen</string>
     <string name="widget_break">Bureaupauze</string>
     <string name="widget_battery">Batterij horloge</string>
+    <string name="water_none">Nog niets toegevoegd in deze periode.</string>
+    <string name="widget_synced">Bijgewerkt %1$s</string>
+    <string name="widget_offline">Niet verbonden</string>
 </resources>

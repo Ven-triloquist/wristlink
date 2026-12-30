@@ -69,8 +69,10 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
     Library.init(ctx)
     // Every tab and page keeps its scroll position and choices while another one is on top; a closed page starts fresh.
     val places = rememberSaveableStateHolder()
+    // Raised when a message or widget opens a page, so it starts fresh (today), even if it was already open.
+    var opened by rememberSaveable { mutableIntStateOf(0) }
     fun show(pages: List<String>) {
-        stack.forEachIndexed { i, r -> if (pages.getOrNull(i) != r) places.removeState("$i:$r") }
+        stack.forEachIndexed { i, r -> if (pages.getOrNull(i) != r) places.removeState("$i:$opened:$r") }
         stackText = pages.joinToString("|")
     }
     fun open(route: String) = show(stack + route)
@@ -82,7 +84,7 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
     // The update notification was tapped: straight to Settings → Updates.
     var scrollToUpdates by remember { mutableStateOf(false) }
     // Never out of a running workout or breathing session: the page opens when that is closed.
-    val inSession = stack.lastOrNull()?.substringBefore('/') in setOf("play", "practice", "breathe")
+    val inSession = stack.lastOrNull()?.substringBefore('/') in setOf("play", "practice", "breathe") && sessionBusy.value
     var updatesOpened by remember { mutableIntStateOf(0) }
     LaunchedEffect(openUpdates, inSession) {
         if (openUpdates > updatesOpened && !inSession) { updatesOpened = openUpdates; show(emptyList()); tab = Tab.SETTINGS; scrollToUpdates = true }
@@ -97,7 +99,7 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
                 "" -> { show(emptyList()); tab = Tab.TODAY }
                 "tab" -> { show(emptyList()); tab = Tab.valueOf(openRoute.substringAfter('/')) }
                 "start" -> { show(emptyList()); tab = Tab.EXERCISE; startSport = openRoute.substringAfter('/').toIntOrNull() }
-                else -> show(listOf(openRoute))
+                else -> { show(emptyList()); opened++; show(listOf(openRoute)) }
             }
             onRouteOpened()
         }
@@ -106,7 +108,7 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
     val route = stack.lastOrNull()
     val arg = route?.substringAfter('/', "").orEmpty()
     // The bottom bar stays put; only what is above it belongs to one tab.
-    if (route != null) places.SaveableStateProvider("${stack.lastIndex}:$route") { when {
+    if (route != null) places.SaveableStateProvider("${stack.lastIndex}:$opened:$route") { when {
         route == "apps" -> AppsScreen(onBack = ::back)
         route == "alarms" -> AlarmsScreen(onBack = ::back)
         route == "watch-health" -> WatchHealthScreen(onBack = ::back)

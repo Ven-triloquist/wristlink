@@ -948,7 +948,7 @@
     <string name="widget_water">Water</string>
     <string name="widget_water_about">How much you drank, and a + for the next bottle</string>
     <string name="widget_quick">Quick start</string>
-    <string name="widget_quick_about">A walk, a breathing exercise or a desk break in one tap</string>
+    <string name="widget_quick_about">Straight to a walk, a breathing exercise or a desk break</string>
     <string name="widget_watch">Watch</string>
     <string name="widget_watch_about">Battery, last sync and a sync button</string>
     <string name="widget_syncing">Syncing…</string>
@@ -969,4 +969,7 @@
     <string name="widget_breathe">Breathe</string>
     <string name="widget_break">Desk break</string>
     <string name="widget_battery">Watch battery</string>
+    <string name="water_none">Nothing added in this period yet.</string>
+    <string name="widget_synced">Synced %1$s</string>
+    <string name="widget_offline">Not connected</string>
 </resources>

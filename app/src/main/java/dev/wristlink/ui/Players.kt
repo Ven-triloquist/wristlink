@@ -139,6 +139,12 @@ private fun RoundControl(@DrawableRes icon: Int?, label: String, big: Boolean = 
 private fun mmss(seconds: Int) = "%d:%02d".format(seconds / 60, seconds % 60)
 
 /** Guided workout: a figure per exercise, countdown, rest breaks and spoken cues. */
+/** A workout or breathing exercise is going on, with something to lose when another page opens. */
+internal val sessionBusy = mutableStateOf(false)
+
+@Composable
+private fun Busy(busy: Boolean) = DisposableEffect(busy) { sessionBusy.value = busy; onDispose { sessionBusy.value = false } }
+
 @Composable
 fun WorkoutPlayer(workout: Library.Workout, onClose: () -> Unit) {
     val ctx = LocalContext.current
@@ -156,6 +162,7 @@ fun WorkoutPlayer(workout: Library.Workout, onClose: () -> Unit) {
     var confirmStop by remember { mutableStateOf(false) }
     val startedAt = rememberSaveable { System.currentTimeMillis() / 1000 }
     val gradient = Gradients.forCategory(workout.category)
+    Busy(!finished)
 
     fun save() {
         if (saved || activeMs < 30_000) return
@@ -363,6 +370,7 @@ fun BreathingPlayer(b: Library.Breathing, onClose: () -> Unit) {
     fun save(seconds: Int) = HealthDb.get(ctx).addSession(startedAt, "breathing", b.id, seconds)
     val cycleMs = (b.cycleSeconds * 1000).toLong().coerceAtLeast(1000)
     val gradient = Gradients.breathe
+    Busy(started && !finished)
 
     // Where in the cycle are we?
     val inCycle = elapsed % cycleMs

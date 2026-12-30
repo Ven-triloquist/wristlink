@@ -61,6 +61,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.wristlink.Advice
 import dev.wristlink.Prefs
@@ -418,7 +419,7 @@ private fun CardContent(slot: CardSlot, day: DayHealth, week: ExerciseWeek?, goa
                 GradientTile(stringResource(R.string.water), Gradients.water, icon = R.drawable.ic_glass,
                     value = Water.litres(ml), unit = "/ " + stringResource(R.string.litres_n, Water.litres(target)), caption = stringResource(R.string.today_title),
                     detail = if (ml >= target) stringResource(R.string.widget_water_done) else stringResource(R.string.water_left, Water.litres(target - ml)),
-                    onClick = onClick) {
+                    onClick = onClick, textEnd = 60.dp) {
                     Box(Modifier.padding(end = 60.dp)) { Gauge(ml / target.toFloat()) }
                 }
                 if (!editing) FilledIconButton(
@@ -510,7 +511,9 @@ private fun Chip(value: String, label: String) {
 @Composable
 private fun GradientTile(
     title: String, colors: List<Color>, @DrawableRes icon: Int? = null, vector: ImageVector? = null,
-    value: String, unit: String, caption: String?, detail: String, onClick: () -> Unit, chart: @Composable () -> Unit,
+    value: String, unit: String, caption: String?, detail: String, onClick: () -> Unit,
+    /** Keeps the text clear of a button in the corner. */
+    textEnd: Dp = 0.dp, chart: @Composable () -> Unit,
 ) {
     GradientCard(colors, onClick, Modifier.fillMaxWidth().height(190.dp)) {
         Column(Modifier.padding(16.dp)) {
@@ -533,8 +536,8 @@ private fun GradientTile(
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
                 }
             }
-            if (caption != null) Text(caption, style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = OnGradient.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (caption != null) Text(caption, Modifier.padding(end = textEnd), style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1)
+            Text(detail, Modifier.padding(end = textEnd), style = MaterialTheme.typography.bodySmall, color = OnGradient.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.weight(1f))
             chart()
         }

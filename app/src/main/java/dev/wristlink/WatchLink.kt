@@ -53,7 +53,11 @@ object WatchLink {
     private val batteryValue = mutableStateOf<Int?>(null)
     var battery: Int?
         get() = batteryValue.value
-        private set(v) { batteryValue.value = v }
+        private set(v) {
+            val new = batteryValue.value != v
+            batteryValue.value = v
+            if (new && ::app.isInitialized) Widgets.update(app, Kind.WATCH)
+        }
 
     /** Notification icon IDs (IDO notify_type) the watch reported, in the watch's order. */
     private val iconsValue = mutableStateOf<List<Int>>(emptyList())
@@ -283,7 +287,27 @@ object WatchLink {
     }
 
     /** Health data sync shortly after connecting, then at the interval chosen in Settings. */
-    private val healthTimer = Runnable { scheduledSync(null) }
+    private val healthTimer = Runnable {
+        val asked = syncAsked
+        syncAsked = null
+        if (asked != null) { HealthSync.start(app, asked); scheduleNextSync() } else scheduledSync(null)
+    }
+
+    /** A sync asked for while the watch wasn't connected (the widget's button): runs once it is, also with "manual only". */
+    private var syncAsked: (() -> Unit)? = null
+
+    /** Syncs now, connecting first if needed. [done] runs once: after the sync, or when the watch isn't found in time. */
+    fun connectAndSync(ctx: Context, done: () -> Unit) = main.post {
+        init(ctx)
+        var open = true
+        val once = { if (open) { open = false; done() } }
+        if (state == State.CONNECTED) HealthSync.start(app, once)
+        else {
+            syncAsked = once
+            if (Prefs.forwarding(app)) WatchService.ensureRunning(app) else connect()
+        }
+        main.postDelayed({ if (syncAsked === once) syncAsked = null; once() }, 45_000)
+    }
 
     private fun scheduledSync(onEnd: (() -> Unit)?) {
         if (Prefs.syncInterval(app) > 0) HealthSync.start(app, onEnd) else onEnd?.invoke() // "manual only" skips automatic syncs
@@ -599,9 +623,7 @@ object WatchLink {
             Ido.isMusicButton(v) -> onWatchButton(v)
             Ido.isQuickReplyPick(v) -> onQuickReplyPick(v)
             Ido.parseBattery(v) != null -> {
-                val before = battery
                 batteryInfo = Ido.parseBattery(v); battery = batteryInfo?.level; changed()
-                if (battery != before) Widgets.update(app, Kind.WATCH)
             }
             Ido.parseLive(v) != null -> { live = Ido.parseLive(v); changed() }
             Ido.isBrightnessNotice(v) -> Unit // button press / battery saver changed the screen; nothing to do
