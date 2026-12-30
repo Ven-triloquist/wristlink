@@ -138,13 +138,16 @@ private fun RoundControl(@DrawableRes icon: Int?, label: String, big: Boolean = 
 
 private fun mmss(seconds: Int) = "%d:%02d".format(seconds / 60, seconds % 60)
 
-/** Guided workout: a figure per exercise, countdown, rest breaks and spoken cues. */
-/** A workout or breathing exercise is going on, with something to lose when another page opens. */
-internal val sessionBusy = mutableStateOf(false)
+/**
+ * A workout or breathing exercise is going on, with something to lose when another page opens.
+ * True until the player says otherwise: after a restart it isn't drawn yet when a waiting page wants to open.
+ */
+internal val sessionBusy = mutableStateOf(true)
 
 @Composable
-private fun Busy(busy: Boolean) = DisposableEffect(busy) { sessionBusy.value = busy; onDispose { sessionBusy.value = false } }
+private fun Busy(busy: Boolean) = DisposableEffect(busy) { sessionBusy.value = busy; onDispose { sessionBusy.value = true } }
 
+/** Guided workout: a figure per exercise, countdown, rest breaks and spoken cues. */
 @Composable
 fun WorkoutPlayer(workout: Library.Workout, onClose: () -> Unit) {
     val ctx = LocalContext.current

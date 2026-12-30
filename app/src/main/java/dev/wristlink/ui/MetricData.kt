@@ -214,12 +214,13 @@ private fun water(ctx: Context, db: HealthDb, period: Period, end: LocalDate, da
     // Only days you tracked: a day without taps says nothing about what you drank. Today counts once its target is reached.
     val done = perDay.filter { it.key != LocalDate.now() || it.value >= goal }
     val reached = done.count { it.value >= goal }
+    val shown = done.ifEmpty { perDay }
     val insights = mutableListOf<Insight>()
     if (done.isNotEmpty()) insights += Insight(g(R.string.ins_water_days, reached, done.size), if (reached * 2 >= done.size) Tone.GOOD else Tone.INFO)
     if (done.size >= 3) done.minBy { it.value }.let { insights += Insight(g(R.string.ins_water_low, shortDay(it.key), litres(it.value)), Tone.INFO) }
     return MetricData(
-        Water.litres(done.ifEmpty { perDay }.values.let { if (it.isEmpty()) 0 else it.average().roundToInt() }), unit, g(R.string.water_average),
-        listOf(Stat(g(R.string.water_days), "${done.size}"), Stat(g(R.string.goal_reached), "$reached/${done.size}")),
+        Water.litres(shown.values.let { if (it.isEmpty()) 0 else it.average().roundToInt() }), unit, g(R.string.water_average),
+        listOf(Stat(g(R.string.water_days), "${perDay.size}"), Stat(g(R.string.goal_reached), "$reached/${shown.size}")),
         days.map { Bucket(it, null, perDay[it]?.toFloat()) }, emptyList(), null, null, insights, perDay.isEmpty(),
     )
 }

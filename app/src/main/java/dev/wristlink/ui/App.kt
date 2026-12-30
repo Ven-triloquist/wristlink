@@ -84,8 +84,14 @@ fun WristLinkApp(resumeTick: Int, openUpdates: Int, openRoute: String?, onRouteO
     // The update notification was tapped: straight to Settings → Updates.
     var scrollToUpdates by remember { mutableStateOf(false) }
     // Never out of a running workout or breathing session: the page opens when that is closed.
-    val inSession = stack.lastOrNull()?.substringBefore('/') in setOf("play", "practice", "breathe") && sessionBusy.value
+    val onPlayer = stack.lastOrNull()?.substringBefore('/') in setOf("play", "practice", "breathe")
     var updatesOpened by remember { mutableIntStateOf(0) }
+    // Tapped during the session: also leave its "done" screen up until you close it.
+    var waiting by remember { mutableStateOf(false) }
+    val inSession = onPlayer && (sessionBusy.value || waiting)
+    LaunchedEffect(openRoute, openUpdates, onPlayer) {
+        waiting = onPlayer && sessionBusy.value && (openRoute != null || openUpdates > updatesOpened)
+    }
     LaunchedEffect(openUpdates, inSession) {
         if (openUpdates > updatesOpened && !inSession) { updatesOpened = openUpdates; show(emptyList()); tab = Tab.SETTINGS; scrollToUpdates = true }
     }
